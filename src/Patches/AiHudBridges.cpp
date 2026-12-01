@@ -50,6 +50,10 @@ namespace ExtraUtilities::Lua::Patches
         using OpenShimClearAllAiUnitTuningFn = BOOL(WINAPI*)();
         using OpenShimSetTurretAimPitchEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetRallyPointsAllowedInNetworkFn = BOOL(WINAPI*)(BOOL);
+        using OpenShimSetMruNetworkEnabledFn = BOOL(WINAPI*)(BOOL);
+        using OpenShimPollMruDeployChangeFn = BOOL(WINAPI*)(DWORD*, BOOL*);
+        using OpenShimSetMruRemoteDeployedFn = int(WINAPI*)(DWORD, BOOL);
+        using OpenShimGetLocalMruDeployStatesFn = int(WINAPI*)(DWORD*, int*, int);
         using OpenShimSetAttackRevealEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetJumpSnipeCrouchEnabledFn = BOOL(WINAPI*)(BOOL);
 		using OpenShimResetMissionHookOverridesFn = BOOL(WINAPI*)();
@@ -194,6 +198,43 @@ namespace ExtraUtilities::Lua::Patches
                 "OpenShimSetRallyPointsAllowedInNetwork",
                 "[EXU::UnitVo] OpenShim rally-point network opt-in bridge unavailable" };
             return bridge.Get();
+        }
+
+        OpenShimSetMruNetworkEnabledFn ResolveMruNetworkBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimSetMruNetworkEnabledFn> bridge{
+                "OpenShimSetMruNetworkEnabled",
+                "[EXU::UnitVo] OpenShim MRU network opt-in bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimPollMruDeployChangeFn ResolveMruPollBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimPollMruDeployChangeFn> bridge{
+                "OpenShimPollMruDeployChange",
+                "[EXU::UnitVo] OpenShim MRU deploy poll bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimSetMruRemoteDeployedFn ResolveMruSetDeployedBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimSetMruRemoteDeployedFn> bridge{
+                "OpenShimSetMruRemoteDeployed",
+                "[EXU::UnitVo] OpenShim MRU deploy relay bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimGetLocalMruDeployStatesFn ResolveMruStatesBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimGetLocalMruDeployStatesFn> bridge{
+                "OpenShimGetLocalMruDeployStates",
+                "[EXU::UnitVo] OpenShim MRU deploy states bridge unavailable" };
+            return bridge.Get();
+        }
+
+        void PushMruHandle(lua_State* L, DWORD handle)
+        {
+            lua_pushlightuserdata(L, reinterpret_cast<void*>(static_cast<uintptr_t>(handle)));
         }
 
         OpenShimSetAttackRevealEnabledFn ResolveAttackRevealBridge()
@@ -662,6 +703,85 @@ namespace ExtraUtilities::Lua::Patches
         }
 
         lua_pushboolean(L, 0);
+        return 1;
+    }
+
+    // Lets the MRU class run in this network-game mission (co-op). Every
+    // machine must opt in. OpenShim clears it on every mission reset.
+    // Returns false when OpenShim is missing or refuses.
+    int SetMruNetworkEnabled(lua_State* L)
+    {
+        const BOOL requested = lua_toboolean(L, 1) ? TRUE : FALSE;
+        if (OpenShimSetMruNetworkEnabledFn fn = ResolveMruNetworkBridge())
+        {
+            lua_pushboolean(L, fn(requested) ? 1 : 0);
+            return 1;
+        }
+
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+
+    // Next deploy change of this machine's own MRUs: handle, deployed; or nil.
+    int PollMruDeployChange(lua_State* L)
+    {
+        if (OpenShimPollMruDeployChangeFn fn = ResolveMruPollBridge())
+        {
+            DWORD handle = 0;
+            BOOL deployed = FALSE;
+            if (fn(&handle, &deployed))
+            {
+                PushMruHandle(L, handle);
+                lua_pushboolean(L, deployed ? 1 : 0);
+                return 2;
+            }
+        }
+
+        lua_pushnil(L);
+        return 1;
+    }
+
+    // Applies an owner's relayed deploy state to the local copy of its MRU.
+    // 1 changed, 0 unchanged, -1 not resolved (retry a bounded number of
+    // times), -2 refused or OpenShim missing.
+    int SetMruDeployed(lua_State* L)
+    {
+        const BZR::handle h = CheckHandle(L, 1);
+        const BOOL requested = lua_toboolean(L, 2) ? TRUE : FALSE;
+        if (OpenShimSetMruRemoteDeployedFn fn = ResolveMruSetDeployedBridge())
+        {
+            lua_pushinteger(L, fn(static_cast<DWORD>(h), requested));
+            return 1;
+        }
+
+        lua_pushinteger(L, -2);
+        return 1;
+    }
+
+    // This machine's own MRUs: { { handle = h, deployed = bool }, ... }.
+    int GetMruDeployStates(lua_State* L)
+    {
+        constexpr int kCapacity = 64;
+        DWORD handles[kCapacity] = {};
+        int deployed[kCapacity] = {};
+        int count = 0;
+        if (OpenShimGetLocalMruDeployStatesFn fn = ResolveMruStatesBridge())
+            count = fn(handles, deployed, kCapacity);
+        if (count < 0)
+            count = 0;
+        if (count > kCapacity)
+            count = kCapacity;
+
+        lua_createtable(L, count, 0);
+        for (int i = 0; i < count; ++i)
+        {
+            lua_createtable(L, 0, 2);
+            PushMruHandle(L, handles[i]);
+            lua_setfield(L, -2, "handle");
+            lua_pushboolean(L, deployed[i] ? 1 : 0);
+            lua_setfield(L, -2, "deployed");
+            lua_rawseti(L, -2, i + 1);
+        }
         return 1;
     }
 
