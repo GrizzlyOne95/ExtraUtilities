@@ -6108,6 +6108,45 @@ function exu.SetTurretAimPitchEnabled(enabled) end
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowRallyPoints(allowed) end
 
+--- Lets the OpenShim MRU class (`classLabel = "mru"`) run in this
+--- network-game mission (co-op). Every machine must opt in. Cleared on every
+--- mission reset. Each machine then services its own craft; the MRU's owner
+--- deploys, drops pods and drains the gauge. Relay the owner's deploy state
+--- with PollMruDeployChange / SetMruDeployed (OpenShim Docs/MRU_CLASS.md
+--- "Multiplayer").
+--- ```lua
+--- local accepted = exu.SetMruNetworkEnabled(true)
+--- ```
+--- @param enabled boolean
+--- @return boolean accepted false when OpenShim is missing or refuses
+function exu.SetMruNetworkEnabled(enabled) end
+
+--- Owner side: the next deploy change of this machine's own MRUs (latest
+--- state per handle), to send to the other machines. nil when none.
+--- ```lua
+--- local h, deployed = exu.PollMruDeployChange()
+--- ```
+--- @return userdata|nil handle
+--- @return boolean|nil deployed
+function exu.PollMruDeployChange() end
+
+--- Receiver side: applies the owner's relayed deploy state to this
+--- machine's copy of the MRU.
+--- ```lua
+--- local r = exu.SetMruDeployed(h, true)
+--- ```
+--- @param h userdata MRU handle
+--- @param deployed boolean
+--- @return integer result 1 changed, 0 unchanged, -1 not resolved (retry a bounded number of times), -2 refused or OpenShim missing
+function exu.SetMruDeployed(h, deployed) end
+
+--- This machine's own MRUs and their deploy states, for a resync (at most 64).
+--- ```lua
+--- for _, s in ipairs(exu.GetMruDeployStates()) do print(s.handle, s.deployed) end
+--- ```
+--- @return table states { { handle = userdata, deployed = boolean }, ... }
+function exu.GetMruDeployStates() end
+
 --- ```lua
 --- local accepted = exu.SetUnderAttackAlertMode(2)
 --- ```
