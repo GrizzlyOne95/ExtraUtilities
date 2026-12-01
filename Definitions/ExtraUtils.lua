@@ -748,7 +748,8 @@ function exu.SelectOne(h) end
 --- The engine's own command menu handles the press on its next render, so it picks
 --- whatever item the open menu shows in that slot (submenus open as usual).
 --- Local only: presses the key on this machine. Returns false on an unsupported game build.
---- Has no effect unless called.
+--- `true` means the key byte was written, not that an item ran: call it from Update
+--- (which runs between the input update and the menu render) and check the result next update.
 --- ```lua
 --- exu.SelectOne(mru)
 --- -- on a later update, once the menu shows the unit's items:
