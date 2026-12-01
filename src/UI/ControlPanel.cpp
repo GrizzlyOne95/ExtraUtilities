@@ -1258,4 +1258,199 @@ namespace ExtraUtilities::Lua::ControlPanel
 		}
 		return 0;
 	}
+
+	// Command-menu keys. ControlPanel::Render (GOG 0x004A08E0) reads the
+	// COMMAND_CONTROLS bytes through BUTTON_MAP: a set byte for slot i picks
+	// menu item i (decomp FUN_004a08e0 lines 1355-1377; slot command id at
+	// ControlPanel+0x102C+i*0x18, label from CommandNameTable line 1396).
+	// The per-frame input update FUN_006210a0 zeroes every bound byte before
+	// it ORs in key edges, so a byte set here acts like one key press seen by
+	// the next Render.
+	namespace
+	{
+		constexpr size_t kCommandMenuSlotCount = 10;
+		constexpr size_t kCommandControlsSize = 52;
+		constexpr size_t kCommandSlotStride = 0x18;
+		constexpr uintptr_t kPanelSelectedCountOffset = 0x188; // FUN_004a08e0 lines 512-528
+		constexpr uintptr_t kPanelSlotCommandOffset = 0x102C;  // FUN_004a08e0 lines 1355, 980
+		constexpr int kCommandNameCount = 26;                  // 0 No Action .. 25 Decloak
+
+		// No network gate: EXU APIs leave multiplayer opt-in to the calling script.
+		bool IsCommandMenuApiAllowed() noexcept
+		{
+			return RuntimeGate::IsSupported();
+		}
+
+		// Change-only decision log for the supported-build gate.
+		void LogCommandMenuGateChange(bool allowed)
+		{
+			static int lastState = -1;
+			const int gateState = allowed ? 1 : 0;
+			if (gateState != lastState)
+			{
+				lastState = gateState;
+				Logging::LogMessage("exu: command menu API %s",
+					allowed ? "allowed (supported build)" : "refused (unsupported build)");
+			}
+		}
+
+		// Maps 1-9/0 and the named keys to a BUTTON_MAP index; -1 if unknown.
+		int CommandMenuKeyToButtonIndex(lua_State* L, int idx)
+		{
+			if (lua_type(L, idx) == LUA_TNUMBER)
+			{
+				const lua_Number value = lua_tonumber(L, idx);
+				const int digit = static_cast<int>(value);
+				if (static_cast<lua_Number>(digit) != value || digit < 0 || digit > 9)
+				{
+					return -1;
+				}
+				return digit == 0 ? 9 : digit - 1;
+			}
+
+			if (lua_type(L, idx) != LUA_TSTRING)
+			{
+				return -1;
+			}
+
+			const char* key = lua_tostring(L, idx);
+			if (key[0] >= '0' && key[0] <= '9' && key[1] == '\0')
+			{
+				const int digit = key[0] - '0';
+				return digit == 0 ? 9 : digit - 1;
+			}
+			if (std::strcmp(key, "space") == 0 || std::strcmp(key, "command") == 0)
+			{
+				return 10;
+			}
+			if (std::strcmp(key, "alt") == 0)
+			{
+				return 11;
+			}
+			if (std::strcmp(key, "back") == 0)
+			{
+				return 12;
+			}
+			return -1;
+		}
+
+		bool WriteCommandMenuButton(int buttonIndex) noexcept
+		{
+			__try
+			{
+				auto* const* buttonMap = reinterpret_cast<unsigned char* const*>(
+					static_cast<uintptr_t>(EngineAddresses::ControlPanel::CommandButtonMap));
+				unsigned char* target = buttonMap[buttonIndex];
+				const uintptr_t begin = EngineAddresses::ControlPanel::CommandControlsBegin;
+				const uintptr_t address = reinterpret_cast<uintptr_t>(target);
+				if (address < begin || address >= begin + kCommandControlsSize)
+				{
+					return false;
+				}
+				*target = 1;
+				return true;
+			}
+			__except (Seh::Filter(GetExceptionCode()))
+			{
+			}
+			return false;
+		}
+
+		struct CommandMenuSnapshot
+		{
+			int selectedCount;
+			int commandIds[kCommandMenuSlotCount];
+			const char* names[kCommandMenuSlotCount];
+		};
+
+		bool ReadCommandMenuSnapshot(CommandMenuSnapshot& snapshot) noexcept
+		{
+			__try
+			{
+				// 0x00978E20 is the ControlPanel object itself, not a pointer:
+				// static init FUN_004054e0 runs ctor FUN_0049f8e0 on it and registers
+				// dtor FUN_00866970 (which references 0x00978E20 at 0x00866973).
+				const uintptr_t panel = reinterpret_cast<uintptr_t>(controlPanel);
+				if (panel == 0)
+				{
+					return false;
+				}
+
+				const auto* nameTable = reinterpret_cast<const char* const*>(
+					static_cast<uintptr_t>(EngineAddresses::ControlPanel::CommandNameTable));
+				snapshot.selectedCount = *reinterpret_cast<const int*>(panel + kPanelSelectedCountOffset);
+				for (size_t slot = 0; slot < kCommandMenuSlotCount; ++slot)
+				{
+					const int id = *reinterpret_cast<const int*>(
+						panel + kPanelSlotCommandOffset + slot * kCommandSlotStride);
+					snapshot.commandIds[slot] = id;
+					snapshot.names[slot] = (id > 0 && id < kCommandNameCount) ? nameTable[id * 2] : nullptr;
+				}
+				return true;
+			}
+			__except (Seh::Filter(GetExceptionCode()))
+			{
+			}
+			return false;
+		}
+	}
+
+	int PressCommandMenuKey(lua_State* L)
+	{
+		const int buttonIndex = CommandMenuKeyToButtonIndex(L, 1);
+		if (buttonIndex < 0)
+		{
+			return luaL_argerror(L, 1, "expected 0-9, \"0\"-\"9\", \"space\", \"command\", \"alt\" or \"back\"");
+		}
+
+		const bool allowed = IsCommandMenuApiAllowed();
+		LogCommandMenuGateChange(allowed);
+		if (!allowed)
+		{
+			lua_pushboolean(L, 0);
+			return 1;
+		}
+
+		const bool pressed = WriteCommandMenuButton(buttonIndex);
+		if (!pressed)
+		{
+			Logging::LogMessage("exu: PressCommandMenuKey button %d -> failed", buttonIndex);
+		}
+		lua_pushboolean(L, pressed ? 1 : 0);
+		return 1;
+	}
+
+	int GetCommandMenuItems(lua_State* L)
+	{
+		CommandMenuSnapshot snapshot = {};
+		const bool allowed = IsCommandMenuApiAllowed();
+		LogCommandMenuGateChange(allowed);
+		if (!allowed || !ReadCommandMenuSnapshot(snapshot))
+		{
+			lua_pushnil(L);
+			return 1;
+		}
+
+		static constexpr const char* kSlotKeys[kCommandMenuSlotCount] = {
+			"1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+
+		lua_createtable(L, static_cast<int>(kCommandMenuSlotCount), 1);
+		lua_pushinteger(L, snapshot.selectedCount);
+		lua_setfield(L, -2, "selected");
+		for (size_t slot = 0; slot < kCommandMenuSlotCount; ++slot)
+		{
+			lua_createtable(L, 0, 3);
+			lua_pushstring(L, kSlotKeys[slot]);
+			lua_setfield(L, -2, "key");
+			lua_pushinteger(L, snapshot.commandIds[slot]);
+			lua_setfield(L, -2, "id");
+			if (snapshot.names[slot] != nullptr)
+			{
+				lua_pushstring(L, snapshot.names[slot]);
+				lua_setfield(L, -2, "name");
+			}
+			lua_rawseti(L, -2, static_cast<int>(slot + 1));
+		}
+		return 1;
+	}
 }

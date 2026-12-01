@@ -144,6 +144,12 @@ namespace ExtraUtilities::EngineAddresses
 			SelectNone = 0x004A6D50u,
 			// function: void __thiscall(ControlPanel*, GameObject*)
 			SelectAdd = 0x004A6C70u,
+			// unsigned char* [13] (static table)
+			CommandButtonMap = 0x008E7C50u,
+			// COMMAND_CONTROLS (static, 52 bytes)
+			CommandControlsBegin = 0x00919868u,
+			// struct { const char* name; int pad; } [26] (static table)
+			CommandNameTable = 0x008E7B00u,
 			// function: char __thiscall(void*)
 			HudPaletteSelector = 0x0047C070u,
 			// void* (static object)
@@ -1195,5 +1201,5 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
-	inline constexpr unsigned kEntryCount = 418u;
+	inline constexpr unsigned kEntryCount = 421u;
 }
