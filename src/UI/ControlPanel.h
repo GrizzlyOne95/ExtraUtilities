@@ -60,4 +60,6 @@ namespace ExtraUtilities::Lua::ControlPanel
 	int SelectAdd(lua_State* L);
 	int SelectNone(lua_State* L);
 	int SelectOne(lua_State* L);
+	int PressCommandMenuKey(lua_State* L);
+	int GetCommandMenuItems(lua_State* L);
 }

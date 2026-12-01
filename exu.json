@@ -327,6 +327,24 @@
         "description": "Adds a unit to the current command panel selection.",
         "pattern": null
       },
+      "CommandButtonMap": {
+        "address": "0x008E7C50",
+        "type": "unsigned char* [13] (static table)",
+        "description": "BUTTON_MAP: command-menu button index -> COMMAND_CONTROLS byte. 0-8 = mode_select[1..9] (keys 1-9), 9 = mode_select[0] (key 0), 10 = menu_press, 11 = alt_press, 12 = menu_back. ControlPanel::Render (0x004A08E0) sets *BUTTON_MAP[i]=1 on a click in rect i and consumes slot i when the byte is set (GOG decomp FUN_004a08e0 lines 412-430, 1355-1377).",
+        "pattern": null
+      },
+      "CommandControlsBegin": {
+        "address": "0x00919868",
+        "type": "COMMAND_CONTROLS (static, 52 bytes)",
+        "description": "Start of the command_controls input block. The per-frame input update FUN_006210a0 zeroes every bound byte, then ORs in key edges; Lua command-menu presses only write bytes inside [Begin, Begin+52).",
+        "pattern": null
+      },
+      "CommandNameTable": {
+        "address": "0x008E7B00",
+        "type": "struct { const char* name; int pad; } [26] (static table)",
+        "description": "Command id -> 'names' localisation key (0 = No Action ... 25 = Decloak). ControlPanel::Render labels a menu slot whose id < 0x1B with this table (GOG decomp FUN_004a08e0 line 1396).",
+        "pattern": null
+      },
       "HudPaletteSelector": {
         "address": "0x0047C070",
         "type": "function: char __thiscall(void*)",

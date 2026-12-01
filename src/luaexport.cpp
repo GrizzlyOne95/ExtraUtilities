@@ -702,6 +702,8 @@ namespace ExtraUtilities::Lua
 			{ "SelectAdd",  &ControlPanel::SelectAdd },
 			{ "SelectNone", &ControlPanel::SelectNone },
 			{ "SelectOne",  &ControlPanel::SelectOne },
+			{ "PressCommandMenuKey", &ControlPanel::PressCommandMenuKey },
+			{ "GetCommandMenuItems", &ControlPanel::GetCommandMenuItems },
 
 			// Environment
 			{ "GetFog",		   &Environment::GetFog },

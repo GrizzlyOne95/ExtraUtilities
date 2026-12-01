@@ -744,6 +744,30 @@ function exu.SelectNone() end
 --- @param h Handle
 function exu.SelectOne(h) end
 
+--- Presses a command-menu key for the local player, like pressing it on the keyboard.
+--- The engine's own command menu handles the press on its next render, so it picks
+--- whatever item the open menu shows in that slot (submenus open as usual).
+--- Local only: presses the key on this machine. Returns false on an unsupported game build.
+--- Has no effect unless called.
+--- ```lua
+--- exu.SelectOne(mru)
+--- -- on a later update, once the menu shows the unit's items:
+--- for _, item in ipairs(exu.GetCommandMenuItems() or {}) do
+---     if item.name == "Drop Off" then exu.PressCommandMenuKey(item.key) end
+--- end
+--- ```
+--- @param key integer|string 0-9, "0"-"9", "space" (or "command"), "alt" or "back"
+--- @return boolean pressed
+function exu.PressCommandMenuKey(key) end
+
+--- Returns the local player's current command-menu slots, or nil on an unsupported
+--- build. Fields: `selected` (number of selected units) and
+--- entries [1..10] as `{ key = "1".."9","0", id = integer, name = string|nil }`.
+--- `id` 0 means the slot is empty; `name` is the engine's command name key, the same text as the stock English label
+--- (for example "Go To", "Drop Off", "Get Repair") for ids 1-25, nil otherwise.
+--- @return table|nil
+function exu.GetCommandMenuItems() end
+
 --- Command Replacement
 ---
 --- These functions replace a stock command slot on a specific unit with Lua-driven behavior.
