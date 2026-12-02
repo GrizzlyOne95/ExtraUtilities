@@ -6147,6 +6147,21 @@ function exu.SetMruDeployed(h, deployed) end
 --- @return table states { { handle = userdata, deployed = boolean }, ... }
 function exu.GetMruDeployStates() end
 
+--- Network game: holds another machine's (remote) craft at `matrix` through
+--- this frame and the next, overriding its dead-reckoned and smoothed pose
+--- (for example a player's craft riding in a moving dropship hold). Call it
+--- every frame on every machine that should see the hold; stop calling to
+--- release. Has no effect on an object this machine owns: pin your own craft
+--- with SetTransform. Cleared on mission reset (OpenShim
+--- Docs/REMOTE_POSE_HOLD.md).
+--- ```lua
+--- local held = exu.HoldRemotePose(h, BuildDirectionalMatrix(pos, dir))
+--- ```
+--- @param h userdata remote object handle
+--- @param matrix userdata BZ matrix (rotation rows and position)
+--- @return boolean held false outside a network game, for a local, dead or deleted object, a non-orthonormal rotation, or when OpenShim is missing or older
+function exu.HoldRemotePose(h, matrix) end
+
 --- ```lua
 --- local accepted = exu.SetUnderAttackAlertMode(2)
 --- ```
