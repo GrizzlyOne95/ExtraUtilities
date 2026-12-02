@@ -54,6 +54,7 @@ namespace ExtraUtilities::Lua::Patches
         using OpenShimPollMruDeployChangeFn = BOOL(WINAPI*)(DWORD*, BOOL*);
         using OpenShimSetMruRemoteDeployedFn = int(WINAPI*)(DWORD, BOOL);
         using OpenShimGetLocalMruDeployStatesFn = int(WINAPI*)(DWORD*, int*, int);
+        using OpenShimHoldRemotePoseFn = BOOL(WINAPI*)(void*, const double*, const float*);
         using OpenShimSetAttackRevealEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetJumpSnipeCrouchEnabledFn = BOOL(WINAPI*)(BOOL);
 		using OpenShimResetMissionHookOverridesFn = BOOL(WINAPI*)();
@@ -229,6 +230,14 @@ namespace ExtraUtilities::Lua::Patches
             static constinit OpenShimBridge::CachedExport<OpenShimGetLocalMruDeployStatesFn> bridge{
                 "OpenShimGetLocalMruDeployStates",
                 "[EXU::UnitVo] OpenShim MRU deploy states bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimHoldRemotePoseFn ResolveHoldRemotePoseBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimHoldRemotePoseFn> bridge{
+                "OpenShimHoldRemotePose",
+                "[EXU::UnitVo] OpenShim remote pose hold bridge unavailable" };
             return bridge.Get();
         }
 
@@ -782,6 +791,29 @@ namespace ExtraUtilities::Lua::Patches
             lua_setfield(L, -2, "deployed");
             lua_rawseti(L, -2, i + 1);
         }
+        return 1;
+    }
+
+    // Holds another machine's (remote) object at `matrix` through this frame
+    // and the next; call it every frame to keep holding. OpenShim refuses
+    // outside a network game and for an object this machine owns. Returns
+    // false then, for a dead handle, or when OpenShim lacks the export.
+    int HoldRemotePose(lua_State* L)
+    {
+        const BZR::handle h = CheckHandle(L, 1);
+        const BZR::MAT_3D m = CheckMatrix(L, 2);
+        OpenShimHoldRemotePoseFn fn = ResolveHoldRemotePoseBridge();
+        BZR::GameObject* obj = fn ? BZR::GameObject::GetObj(h) : nullptr;
+        if (!obj)
+        {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+
+        const double pos[3] = { m.posit_x, m.posit_y, m.posit_z };
+        const float rot[9] = { m.right_x, m.right_y, m.right_z, m.up_x, m.up_y, m.up_z,
+                               m.front_x, m.front_y, m.front_z };
+        lua_pushboolean(L, fn(obj, pos, rot) ? 1 : 0);
         return 1;
     }
 

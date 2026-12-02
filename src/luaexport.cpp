@@ -1157,6 +1157,7 @@ namespace ExtraUtilities::Lua
 			{ "PollMruDeployChange", &Patches::PollMruDeployChange },
 			{ "SetMruDeployed", &Patches::SetMruDeployed },
 			{ "GetMruDeployStates", &Patches::GetMruDeployStates },
+			{ "HoldRemotePose", &Patches::HoldRemotePose },
 			{ "SetAttackRevealEnabled", &Patches::SetAttackRevealEnabled },
 			{ "SetJumpSnipeCrouch", &Patches::SetJumpSnipeCrouch },
 			{ "SetPlant", &Plant::SetPlant },
