@@ -210,6 +210,24 @@ namespace ExtraUtilities::Lua::Patches
             return bridge.Get();
         }
 
+        using OpenShimQueryBoolFn = BOOL(WINAPI*)();
+
+        OpenShimQueryBoolFn ResolveAllPeersMatchBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimQueryBoolFn> bridge{
+                "OpenShimAllPeersMatch",
+                "[EXU::UnitVo] OpenShim all-peers-match query unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimQueryBoolFn ResolveMpGateLiftBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimQueryBoolFn> bridge{
+                "OpenShimMpGateLiftActive",
+                "[EXU::UnitVo] OpenShim MP gate-lift query unavailable" };
+            return bridge.Get();
+        }
+
         OpenShimSetMruNetworkEnabledFn ResolveMruNetworkBridge()
         {
             static constinit OpenShimBridge::CachedExport<OpenShimSetMruNetworkEnabledFn> bridge{
@@ -740,6 +758,24 @@ namespace ExtraUtilities::Lua::Patches
         }
 
         lua_pushboolean(L, 0);
+        return 1;
+    }
+
+    // Read-only: true only in a network game where every peer runs the same
+    // OpenShim build. False when OpenShim is missing (older build).
+    int OpenShimAllPeersMatch(lua_State* L)
+    {
+        OpenShimQueryBoolFn fn = ResolveAllPeersMatchBridge();
+        lua_pushboolean(L, (fn && fn()) ? 1 : 0);
+        return 1;
+    }
+
+    // Read-only: true while the host-announced OpenShim MP gate lift is active.
+    // False when OpenShim is missing (older build).
+    int OpenShimMpGateLiftActive(lua_State* L)
+    {
+        OpenShimQueryBoolFn fn = ResolveMpGateLiftBridge();
+        lua_pushboolean(L, (fn && fn()) ? 1 : 0);
         return 1;
     }
 
