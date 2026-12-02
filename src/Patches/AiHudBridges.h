@@ -68,6 +68,7 @@ namespace ExtraUtilities::Lua::Patches
 	int ClearAllAiUnitTuning(lua_State* L);
 	int SetTurretAimPitchEnabled(lua_State* L);
 	int AllowRallyPoints(lua_State* L);
+	int AllowAiStrandedCredit(lua_State* L);
 	int SetMruNetworkEnabled(lua_State* L);
 	int PollMruDeployChange(lua_State* L);
 	int SetMruDeployed(lua_State* L);

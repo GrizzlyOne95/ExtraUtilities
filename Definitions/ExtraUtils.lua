@@ -6108,6 +6108,13 @@ function exu.SetTurretAimPitchEnabled(enabled) end
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowRallyPoints(allowed) end
 
+--- Lets OpenShim's AI build-stall fix (AIStrandedCredit) run in this network-game
+--- mission (co-op). Call it on every machine, once per mission (after start and
+--- after a load). Cleared on every mission reset; the player's setting still decides.
+--- @param allowed boolean
+--- @return boolean accepted false when OpenShim is missing or refuses
+function exu.AllowAiStrandedCredit(allowed) end
+
 --- Lets the OpenShim MRU class (`classLabel = "mru"`) run in this
 --- network-game mission (co-op). Every machine must opt in. Cleared on every
 --- mission reset. Each machine then services its own craft; the MRU's owner
