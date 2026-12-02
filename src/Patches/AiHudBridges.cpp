@@ -717,9 +717,10 @@ namespace ExtraUtilities::Lua::Patches
 
     // Lets a co-op mission run OpenShim's AIStrandedCredit AI build-stall fix in
     // a network game. Every machine must call it (AI planning runs on each peer).
-    // OpenShim clears the opt-in on every mission reset, and the player's
-    // [Fixes] AIStrandedCredit still decides. Returns false when OpenShim is
-    // missing or refuses.
+    // Once opted in, the mission decides (each player's [Fixes] AIStrandedCredit
+    // is ignored in a network game). Each call restarts every team's stall clock;
+    // OpenShim clears the opt-in on every mission reset. Returns false when
+    // OpenShim is missing or refuses.
     int AllowAiStrandedCredit(lua_State* L)
     {
         const BOOL requested = lua_toboolean(L, 1) ? TRUE : FALSE;

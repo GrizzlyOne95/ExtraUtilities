@@ -6110,7 +6110,11 @@ function exu.AllowRallyPoints(allowed) end
 
 --- Lets OpenShim's AI build-stall fix (AIStrandedCredit) run in this network-game
 --- mission (co-op). Call it on every machine, once per mission (after start and
---- after a load). Cleared on every mission reset; the player's setting still decides.
+--- after a load). Once opted in, the mission decides: each player's
+--- `[Fixes] AIStrandedCredit` is ignored in the network game, so every peer runs
+--- the same rule. Each call restarts every AI team's stall clock; a peer that
+--- joins mid-game starts with fresh clocks, so call it again on every machine
+--- when a player joins. Cleared on every mission reset.
 --- @param allowed boolean
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowAiStrandedCredit(allowed) end
