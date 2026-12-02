@@ -6119,6 +6119,18 @@ function exu.AllowRallyPoints(allowed) end
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowAiStrandedCredit(allowed) end
 
+--- Read-only: true only in a network game where every peer announced the same
+--- OpenShim build. False in single player, with a mismatched peer, or when
+--- OpenShim is missing (older build).
+--- @return boolean
+function exu.OpenShimAllPeersMatch() end
+
+--- Read-only: true while the host-announced OpenShim multiplayer gate lift is
+--- active (all peers match and the host announced it). False otherwise or when
+--- OpenShim is missing (older build).
+--- @return boolean
+function exu.OpenShimMpGateLiftActive() end
+
 --- Lets the OpenShim MRU class (`classLabel = "mru"`) run in this
 --- network-game mission (co-op). Every machine must opt in. Cleared on every
 --- mission reset. Each machine then services its own craft; the MRU's owner
