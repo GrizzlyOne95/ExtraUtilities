@@ -1153,6 +1153,7 @@ namespace ExtraUtilities::Lua
 			{ "GetAiTargetScoringEnabled", &Patches::GetAiTargetScoringEnabled },
 			{ "SetTurretAimPitchEnabled", &Patches::SetTurretAimPitchEnabled },
 			{ "AllowRallyPoints", &Patches::AllowRallyPoints },
+			{ "AllowAiStrandedCredit", &Patches::AllowAiStrandedCredit },
 			{ "SetMruNetworkEnabled", &Patches::SetMruNetworkEnabled },
 			{ "PollMruDeployChange", &Patches::PollMruDeployChange },
 			{ "SetMruDeployed", &Patches::SetMruDeployed },

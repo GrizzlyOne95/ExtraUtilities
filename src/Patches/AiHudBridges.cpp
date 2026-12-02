@@ -50,6 +50,7 @@ namespace ExtraUtilities::Lua::Patches
         using OpenShimClearAllAiUnitTuningFn = BOOL(WINAPI*)();
         using OpenShimSetTurretAimPitchEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetRallyPointsAllowedInNetworkFn = BOOL(WINAPI*)(BOOL);
+        using OpenShimSetAiStrandedCreditAllowedInNetworkFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetMruNetworkEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimPollMruDeployChangeFn = BOOL(WINAPI*)(DWORD*, BOOL*);
         using OpenShimSetMruRemoteDeployedFn = int(WINAPI*)(DWORD, BOOL);
@@ -198,6 +199,14 @@ namespace ExtraUtilities::Lua::Patches
             static constinit OpenShimBridge::CachedExport<OpenShimSetRallyPointsAllowedInNetworkFn> bridge{
                 "OpenShimSetRallyPointsAllowedInNetwork",
                 "[EXU::UnitVo] OpenShim rally-point network opt-in bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimSetAiStrandedCreditAllowedInNetworkFn ResolveAiStrandedCreditNetworkBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimSetAiStrandedCreditAllowedInNetworkFn> bridge{
+                "OpenShimSetAiStrandedCreditAllowedInNetwork",
+                "[EXU::UnitVo] OpenShim AI stranded-credit network opt-in bridge unavailable" };
             return bridge.Get();
         }
 
@@ -706,6 +715,25 @@ namespace ExtraUtilities::Lua::Patches
     {
         const BOOL requested = lua_toboolean(L, 1) ? TRUE : FALSE;
         if (OpenShimSetRallyPointsAllowedInNetworkFn fn = ResolveRallyNetworkBridge())
+        {
+            lua_pushboolean(L, fn(requested) ? 1 : 0);
+            return 1;
+        }
+
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+
+    // Lets a co-op mission run OpenShim's AIStrandedCredit AI build-stall fix in
+    // a network game. Every machine must call it (AI planning runs on each peer).
+    // Once opted in, the mission decides (each player's [Fixes] AIStrandedCredit
+    // is ignored in a network game). Each call restarts every team's stall clock;
+    // OpenShim clears the opt-in on every mission reset. Returns false when
+    // OpenShim is missing or refuses.
+    int AllowAiStrandedCredit(lua_State* L)
+    {
+        const BOOL requested = lua_toboolean(L, 1) ? TRUE : FALSE;
+        if (OpenShimSetAiStrandedCreditAllowedInNetworkFn fn = ResolveAiStrandedCreditNetworkBridge())
         {
             lua_pushboolean(L, fn(requested) ? 1 : 0);
             return 1;
