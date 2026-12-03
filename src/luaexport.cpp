@@ -1153,6 +1153,7 @@ namespace ExtraUtilities::Lua
 			{ "GetAiTargetScoringEnabled", &Patches::GetAiTargetScoringEnabled },
 			{ "SetTurretAimPitchEnabled", &Patches::SetTurretAimPitchEnabled },
 			{ "AllowRallyPoints", &Patches::AllowRallyPoints },
+			{ "AllowCoopProductionSharing", &Patches::AllowCoopProductionSharing },
 			{ "AllowAiStrandedCredit", &Patches::AllowAiStrandedCredit },
 			{ "OpenShimAllPeersMatch", &Patches::OpenShimAllPeersMatch },
 			{ "OpenShimMpGateLiftActive", &Patches::OpenShimMpGateLiftActive },

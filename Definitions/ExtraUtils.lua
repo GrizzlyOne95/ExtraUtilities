@@ -6108,6 +6108,12 @@ function exu.SetTurretAimPitchEnabled(enabled) end
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowRallyPoints(allowed) end
 
+--- Shares scrap and pilot pools across human teams 1-4 in a network-game mission.
+--- The mission must call this on every peer. Cleared on every mission reset.
+--- @param allowed boolean
+--- @return boolean accepted false when OpenShim is missing or refuses
+function exu.AllowCoopProductionSharing(allowed) end
+
 --- Lets OpenShim's AI build-stall fix (AIStrandedCredit) run in this network-game
 --- mission (co-op). Call it on every machine, once per mission (after start and
 --- after a load). Once opted in, the mission decides: each player's
