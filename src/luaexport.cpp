@@ -1155,6 +1155,7 @@ namespace ExtraUtilities::Lua
 			{ "AllowRallyPoints", &Patches::AllowRallyPoints },
 			{ "AllowCoopProductionSharing", &Patches::AllowCoopProductionSharing },
 			{ "AllowAiStrandedCredit", &Patches::AllowAiStrandedCredit },
+			{ "AllowDepotMultiUnitService", &Patches::AllowDepotMultiUnitService },
 			{ "OpenShimAllPeersMatch", &Patches::OpenShimAllPeersMatch },
 			{ "OpenShimMpGateLiftActive", &Patches::OpenShimMpGateLiftActive },
 			{ "SetMruNetworkEnabled", &Patches::SetMruNetworkEnabled },
