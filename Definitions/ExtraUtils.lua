@@ -6119,6 +6119,15 @@ function exu.AllowRallyPoints(allowed) end
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowAiStrandedCredit(allowed) end
 
+--- Lets OpenShim's multi-unit depot servicing (`DepotMultiUnitService`) run in
+--- this network-game mission (co-op) for Hangars, Supply Depots, and combined
+--- Service Depots (`classLabel = "servicedepot"`). Every peer must opt in.
+--- Cleared on mission reset. Ignored in single player where `openshim.ini` owns
+--- the setting.
+--- @param allowed boolean
+--- @return boolean accepted false when OpenShim is missing or hooks did not install
+function exu.AllowDepotMultiUnitService(allowed) end
+
 --- Read-only: true only in a network game where every peer announced the same
 --- OpenShim build. False in single player, with a mismatched peer, or when
 --- OpenShim is missing (older build).

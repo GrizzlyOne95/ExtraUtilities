@@ -1154,6 +1154,7 @@ namespace ExtraUtilities::Lua
 			{ "SetTurretAimPitchEnabled", &Patches::SetTurretAimPitchEnabled },
 			{ "AllowRallyPoints", &Patches::AllowRallyPoints },
 			{ "AllowAiStrandedCredit", &Patches::AllowAiStrandedCredit },
+			{ "AllowDepotMultiUnitService", &Patches::AllowDepotMultiUnitService },
 			{ "OpenShimAllPeersMatch", &Patches::OpenShimAllPeersMatch },
 			{ "OpenShimMpGateLiftActive", &Patches::OpenShimMpGateLiftActive },
 			{ "SetMruNetworkEnabled", &Patches::SetMruNetworkEnabled },
