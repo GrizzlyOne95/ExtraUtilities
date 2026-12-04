@@ -32,6 +32,9 @@ namespace ExtraUtilities::Lua::GameObject
 	void ClearMaterialCache() noexcept;
 	void ResetObjectSurfaceRaycast() noexcept;
 	int RaycastObjectSurface(lua_State* L);
+	int RaycastTerrain(lua_State* L);
+	int HasLineOfSight(lua_State* L);
+	int ComputeFiringSolution(lua_State* L);
 
 	struct EntityAnimationInfo
 	{
