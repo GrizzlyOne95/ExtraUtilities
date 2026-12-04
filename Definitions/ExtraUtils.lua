@@ -6743,6 +6743,30 @@ function exu.SetBuildTimeLeft(h, seconds) end
 --- @return string? odf
 function exu.GetBuildingOdf(h) end
 
+--- True when the handle is a Craft currently playing its deploy transition (state 1).
+--- False for invalid handles, non-craft objects, or craft in any other deploy state.
+--- ```lua
+--- if not IsDeployed(recy) and not exu.IsDeploying(recy) then
+---     Follow(recy, player)
+--- end
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return boolean deploying
+function exu.IsDeploying(h) end
+
+--- True when the handle is a Craft currently in its undeployed state (state 0).
+--- False for invalid handles, non-craft objects, or craft that are deploying, deployed, or undeploying.
+--- ```lua
+--- if exu.IsUndeployed(recy) then
+---     Deploy(recy)
+--- end
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return boolean undeployed
+function exu.IsUndeployed(h) end
+
 --- Scrap a Scavenger currently holds, or nil for a non-scavenger.
 --- ```lua
 --- local held = exu.GetCurScrapHold(GetHandle("scav1"))

@@ -1283,6 +1283,8 @@ namespace ExtraUtilities::Lua
             { "GetCurrentParam", &ProducerScrap::GetCurrentParam },
             { "GetCurrentWhen", &ProducerScrap::GetCurrentWhen },
             { "GetCurrentWhere", &ProducerScrap::GetCurrentWhere },
+            { "IsDeploying", &ProducerScrap::IsDeploying },
+            { "IsUndeployed", &ProducerScrap::IsUndeployed },
             { "IsTerrainBuildable", &TerrainPlacementBindings::IsTerrainBuildable },
             { "RegisterConsoleCommand", &ConsoleRegistry::RegisterCommand },
             { "RegisterConsoleVariable", &ConsoleRegistry::RegisterVariable },
