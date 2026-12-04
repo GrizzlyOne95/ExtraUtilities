@@ -62,4 +62,15 @@ namespace ExtraUtilities::ProducerScrapCore
 	{
 		return count >= 1 && count <= kMaxPathPoints ? count - 1 : -1;
 	}
+
+	// Command priority for GameObject::curCmd.priority (0 = player-overridable,
+	// >= 1 = script-locked). Accepts finite integers in [0, kMaxScrapCapacity].
+	inline bool TryCommandPriority(double value, std::int32_t& out) noexcept
+	{
+		if (!std::isfinite(value) || value < 0.0 || value > kMaxScrapCapacity) return false;
+		const double truncated = std::trunc(value);
+		if (truncated != value) return false;
+		out = static_cast<std::int32_t>(truncated);
+		return true;
+	}
 }

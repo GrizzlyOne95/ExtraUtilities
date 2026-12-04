@@ -44,5 +44,11 @@ int main()
 
     assert(PathDestinationIndex(1) == 0 && PathDestinationIndex(2) == 1 && PathDestinationIndex(kMaxPathPoints) == kMaxPathPoints - 1);
     assert(PathDestinationIndex(0) == -1 && PathDestinationIndex(-5) == -1 && PathDestinationIndex(kMaxPathPoints + 1) == -1);
+
+    assert(TryCommandPriority(0.0, v) && v == 0);
+    assert(TryCommandPriority(1.0, v) && v == 1);
+    assert(TryCommandPriority(5.0, v) && v == 5);
+    assert(!TryCommandPriority(-1.0, v) && !TryCommandPriority(0.5, v) && !TryCommandPriority(nan, v) && !TryCommandPriority(inf, v));
+    assert(!TryCommandPriority(kMaxScrapCapacity + 1.0, v));
     return 0;
 }

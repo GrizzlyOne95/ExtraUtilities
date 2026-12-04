@@ -21,4 +21,7 @@ namespace ExtraUtilities::Lua::ProducerScrap
 	int GetCurrentParam(lua_State* L);
 	int GetCurrentWhen(lua_State* L);
 	int GetCurrentWhere(lua_State* L);
+	int GetCommandPriority(lua_State* L);
+	int SetCommandPriority(lua_State* L);
+	int AllBuildings(lua_State* L);
 }

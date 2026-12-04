@@ -6813,6 +6813,37 @@ function exu.GetCurrentWhen(h) end
 --- @return Vector? destination
 function exu.GetCurrentWhere(h) end
 
+--- Returns the priority of the unit's current command (0 = player-overridable, >= 1 = script-locked),
+--- or nil when the handle is invalid or the build is unsupported.
+--- ```lua
+--- local prio = exu.GetCommandPriority(GetHandle("tank1"))
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return integer? priority
+function exu.GetCommandPriority(h) end
+
+--- Updates the priority of the unit's current command in place without issuing a new command
+--- or interrupting the unit's active AI task.
+--- ```lua
+--- exu.SetCommandPriority(GetHandle("tank1"), 0) -- hand control back to player without interrupting
+--- ```
+--- @param h Handle
+--- @param priority integer Non-negative integer (0 = player-overridable, 1 = script-locked)
+--- @return boolean updated
+function exu.SetCommandPriority(h, priority) end
+
+--- Returns an iterator over all live building handles in the world (analogous to stock `AllObjects()`
+--- filtered by `IsBuilding(h)`).
+--- ```lua
+--- for h in exu.AllBuildings() do
+---     print(GetOdf(h))
+--- end
+--- ```
+--- @nodiscard
+--- @return fun(): Handle?
+function exu.AllBuildings() end
+
 --- Runs BZR's native rig placement validation, with its 10-unit X/Z clearance.
 --- Adjusts height to the engine floor, checks terrain/collisions and allied power range.
 --- Does not issue Build, spawn an object, check affordability/prerequisites, or reserve space.
