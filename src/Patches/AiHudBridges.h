@@ -68,6 +68,7 @@ namespace ExtraUtilities::Lua::Patches
 	int ClearAllAiUnitTuning(lua_State* L);
 	int SetTurretAimPitchEnabled(lua_State* L);
 	int AllowRallyPoints(lua_State* L);
+	int AllowCoopProductionSharing(lua_State* L);
 	int AllowAiStrandedCredit(lua_State* L);
 	int OpenShimAllPeersMatch(lua_State* L);
 	int OpenShimMpGateLiftActive(lua_State* L);
