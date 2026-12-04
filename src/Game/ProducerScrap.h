@@ -21,4 +21,7 @@ namespace ExtraUtilities::Lua::ProducerScrap
 	int GetCurrentParam(lua_State* L);
 	int GetCurrentWhen(lua_State* L);
 	int GetCurrentWhere(lua_State* L);
+
+	int IsDeploying(lua_State* L);
+	int IsUndeployed(lua_State* L);
 }

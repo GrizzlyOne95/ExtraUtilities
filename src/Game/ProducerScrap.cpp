@@ -63,7 +63,9 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		constexpr std::uintptr_t kMaxScrapOffset = 0x300;       // Scavenger
 		constexpr std::uintptr_t kCurScrapOffset = 0x304;       // Scavenger
 		constexpr std::uintptr_t kFinishBuildSlot = 0xA8;       // primary vtable
-		constexpr std::uintptr_t kDeployStateOffset = 0x228;    // switch in Producer simulate 0x5AC580
+		constexpr std::uintptr_t kDeployStateOffset = 0x228;    // Craft deploy state (0=undeployed, 1=deploying, 2=deployed, 3=undeploying; Craft::IsDeployed 0x4AE300 / IsUndeployed 0x4AE380 / Producer::Simulate 0x5AC580)
+		constexpr std::int32_t kDeployStateUndeployed = 0;
+		constexpr std::int32_t kDeployStateDeploying = 1;
 		constexpr std::int32_t kDeployStateDeployed = 2;        // the only case that calls UpdateBuild
 		constexpr std::uintptr_t kClassOdfOffset = 0x30;        // GameObjectClass, 8 chars
 		constexpr std::uintptr_t kCurrentCommandOffset = 0xA8;  // GameObject AiCmdInfo
@@ -122,8 +124,20 @@ namespace ExtraUtilities::Lua::ProducerScrap
 				Bytes(obj)[BZR::Ownership::distributedObjectOffset + BZR::Ownership::stateOffset] == BZR::Ownership::stateLocal;
 		}
 
+		bool IsCraftUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVCraft@@"); }
 		bool IsProducerUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVProducer@@"); }
 		bool IsScavengerUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVScavenger@@"); }
+
+		bool ReadDeployStateSeh(void* obj, std::int32_t& deployState) noexcept
+		{
+			__try
+			{
+				if (!IsCraftUnsafe(obj)) return false;
+				deployState = Field<std::int32_t>(obj, kDeployStateOffset);
+				return true;
+			}
+			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
 
 		bool ReadClassOdfUnsafe(const void* cls, char (&out)[9])
 		{
@@ -356,6 +370,22 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		void* obj = ObjectArg(L);
 		char odf[9]{};
 		return PushOdf(L, obj && ReadBuildingOdfSeh(obj, odf), odf);
+	}
+
+	int IsDeploying(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		std::int32_t deployState = -1;
+		lua_pushboolean(L, obj && ReadDeployStateSeh(obj, deployState) && deployState == kDeployStateDeploying);
+		return 1;
+	}
+
+	int IsUndeployed(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		std::int32_t deployState = -1;
+		lua_pushboolean(L, obj && ReadDeployStateSeh(obj, deployState) && deployState == kDeployStateUndeployed);
+		return 1;
 	}
 
 	int GetCurScrapHold(lua_State* L)
