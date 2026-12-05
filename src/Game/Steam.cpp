@@ -18,7 +18,9 @@
 
 #include "Steam.h"
 #include "Game/SteamIdentity.h"
+#include "bzr.h"
 
+#include <Windows.h>
 #include <string>
 #include "LuaHelpers.h"
 #include "Util/FeatureQualification.h"
@@ -26,10 +28,44 @@
 
 namespace ExtraUtilities::Lua::Steam
 {
+	namespace
+	{
+		// Asks the game's own steam_api.dll (SDK of SteamClient017/SteamUser019,
+		// the versions the exe requests) for the logged-in user, as OpenShim's
+		// SteamPublicListing does. 0 when Steam is not running for this process
+		// (GOG without Steam: the handles are 0) or the ID is not an individual.
+		uint64_t ReadLocalSteam64() noexcept
+		{
+			using FnHandle = int(__cdecl*)();
+			using FnClient = void*(__cdecl*)();
+			using FnGetUser = void*(__cdecl*)(void* client, int user, int pipe, const char* version);
+			using FnGetSteamId = uint64_t(__cdecl*)(void* steamUser);
+			const HMODULE dll = GetModuleHandleW(L"steam_api.dll");
+			if (!dll) return 0;
+			const auto user = reinterpret_cast<FnHandle>(GetProcAddress(dll, "SteamAPI_GetHSteamUser"));
+			const auto pipe = reinterpret_cast<FnHandle>(GetProcAddress(dll, "SteamAPI_GetHSteamPipe"));
+			const auto client = reinterpret_cast<FnClient>(GetProcAddress(dll, "SteamClient"));
+			const auto getUser = reinterpret_cast<FnGetUser>(GetProcAddress(dll, "SteamAPI_ISteamClient_GetISteamUser"));
+			const auto getId = reinterpret_cast<FnGetSteamId>(GetProcAddress(dll, "SteamAPI_ISteamUser_GetSteamID"));
+			if (!user || !pipe || !client || !getUser || !getId) return 0;
+			__try
+			{
+				const int u = user(), p = pipe();
+				void* const c = (u && p) ? client() : nullptr;
+				void* const steamUser = c ? getUser(c, u, p, "SteamUser019") : nullptr;
+				uint64_t out = 0;
+				return steamUser && SteamIdentity::Decode(1, getId(steamUser), out) ? out : 0;
+			}
+			__except (Seh::Filter(GetExceptionCode())) { return 0; }
+		}
+	}
+
 	int GetSteam64(lua_State* L)
 	{
-		std::string formattedSteam64 = std::to_string(steam64.Read());
-		lua_pushstring(L, formattedSteam64.c_str());
+		static uint64_t cached = 0; // the logged-in user cannot change mid-process
+		if (!cached) cached = ReadLocalSteam64();
+		const auto text = std::to_string(cached);
+		lua_pushlstring(L, text.data(), text.size());
 		return 1;
 	}
 }
