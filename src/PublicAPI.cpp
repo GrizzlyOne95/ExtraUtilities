@@ -74,6 +74,7 @@
 #include "Patches/TargetChangedCallback.h"
 #include "Patches/UnitDamage.h"
 #include "Patches/TowerPower.h"
+#include "Patches/UnitAggression.h"
 #include "Patches/UnitVo.h"
 #include "Scanner.h"
 #include "UI/ControlPanel.h"
@@ -208,6 +209,7 @@ namespace ExtraUtilities::Lua
 		Multiplayer::ResetMissionState();
 		Plant::ResetMissionState();
 		Patch::TowerPower::Reset();
+		Patch::UnitAggression::Reset();
 		Patch::AiTargetSelect::dispatchEnabled = false;
 		Patch::AiTargetSelect::scoreDispatchEnabled = false;
 	}
@@ -240,6 +242,7 @@ namespace ExtraUtilities::Lua
 			SmallCalls::ShutdownSatelliteOverride();
 			Patch::UnitDamage::Shutdown();
 			Patch::TowerPower::Shutdown();
+			Patch::UnitAggression::Shutdown();
 			ResetMissionScopedState();
 			Overlay::ShutdownOverlaySupport();
 			StaticGeometry::Shutdown();
@@ -263,6 +266,7 @@ namespace ExtraUtilities::Lua
 			try { BasicPatch::UnloadAllPatches(); } catch (...) {}
 			SmallCalls::ShutdownSatelliteOverride();
 			Patch::TowerPower::Shutdown();
+			Patch::UnitAggression::Shutdown();
 			ResetMissionScopedState();
 			VehicleControl::Shutdown();
 			PlayerControls::Shutdown();

@@ -22,6 +22,7 @@
 
 #include "Patches/GlobalTurbo.h"
 #include "Patches/TowerPower.h"
+#include "Patches/UnitAggression.h"
 #include "Util/Logging.h"
 #include "LuaHelpers.h"
 #include "Ogre/Ogre.h"
@@ -343,6 +344,51 @@ namespace ExtraUtilities::Lua::GameObject
         const auto field = isTurret ? Patch::TowerPower::Field::GunTower
                                     : Patch::TowerPower::Field::CommOrShieldTower;
         lua_pushboolean(L, Patch::TowerPower::Set(handle, field, powered) ? 1 : 0);
+        return 1;
+    }
+
+    // exu.SetUnitAggression(h, { difficulty = 0..4 }) -> boolean. Pins the
+    // unit's AI task difficulty (UnitTask::skill) instead of the per-tick
+    // stock choice. false for a dead handle, a missing/out-of-range
+    // difficulty, or when the UnitTask::Execute store did not qualify.
+    int SetUnitAggression(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+        lua_getfield(L, 2, "difficulty");
+        const bool hasDifficulty = lua_isnumber(L, -1) != 0;
+        const float difficulty = hasDifficulty ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
+        lua_pop(L, 1);
+        if (!hasDifficulty || !handle || BZR::GameObject::GetObj(handle) == nullptr)
+        {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        lua_pushboolean(L, Patch::UnitAggression::SetDifficulty(handle, difficulty) ? 1 : 0);
+        return 1;
+    }
+
+    // exu.GetUnitAggression(h) -> { difficulty = number } | nil (no override).
+    int GetUnitAggression(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        float difficulty = 0.0f;
+        if (!handle || !Patch::UnitAggression::TryGetDifficulty(handle, difficulty))
+        {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_createtable(L, 0, 1);
+        lua_pushnumber(L, difficulty);
+        lua_setfield(L, -2, "difficulty");
+        return 1;
+    }
+
+    // exu.ClearUnitAggression(h) -> boolean (true if an override was removed).
+    int ClearUnitAggression(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        lua_pushboolean(L, handle && Patch::UnitAggression::Clear(handle) ? 1 : 0);
         return 1;
     }
 
