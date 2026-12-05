@@ -6653,7 +6653,8 @@ function exu.TogglePower(handle, powered) end
 --- ```
 --- @param handle Handle
 --- @param params UnitAggression
---- @return boolean false for a dead handle, missing/out-of-range difficulty or an unsupported build
+--- @return boolean false for a dead handle, missing/out-of-range difficulty or an unsupported build.
+--- true for any live object, but only AI-tasked craft read it (buildings and pilots without a UnitTask ignore it)
 function exu.SetUnitAggression(handle, params) end
 
 --- The unit's aggression override, or nil when it runs on the stock difficulty.

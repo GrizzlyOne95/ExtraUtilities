@@ -56,6 +56,7 @@ namespace ExtraUtilities::Patch::UnitAggression
 		constexpr std::array<std::uint8_t, 8> kSkillStore = { 0xF3, 0x0F, 0x11, 0x81, 0x98, 0x00, 0x00, 0x00 };
 
 		std::unordered_map<std::uint32_t, float> g_overrides;
+		std::unordered_map<std::uint32_t, float> g_loggedApplies;
 		InlinePatch* g_site = nullptr;
 		bool g_failed = false;
 
@@ -68,8 +69,18 @@ namespace ExtraUtilities::Patch::UnitAggression
 			if (owner == nullptr || !Lua::GameObject::Detail::TryGetHandleFromObject(owner, handle))
 				return;
 			const auto it = g_overrides.find(handle);
-			if (it != g_overrides.end())
-				*reinterpret_cast<float*>(task + kTaskSkillOffset) = it->second;
+			if (it == g_overrides.end())
+				return;
+			float* skill = reinterpret_cast<float*>(task + kTaskSkillOffset);
+			// Change-only decision log: first time each (handle, value) lands.
+			const auto logged = g_loggedApplies.find(handle);
+			if (logged == g_loggedApplies.end() || logged->second != it->second)
+			{
+				g_loggedApplies[handle] = it->second;
+				Logging::LogMessage("exu: unit aggression applied handle=%08X skill %.2f -> %.2f",
+					static_cast<unsigned>(handle), *skill, it->second);
+			}
+			*skill = it->second;
 		}
 
 		__declspec(naked) void SkillStoreThunk()
@@ -187,6 +198,7 @@ namespace ExtraUtilities::Patch::UnitAggression
 	void Reset() noexcept
 	{
 		g_overrides.clear();
+		g_loggedApplies.clear();
 	}
 
 	void Shutdown() noexcept
