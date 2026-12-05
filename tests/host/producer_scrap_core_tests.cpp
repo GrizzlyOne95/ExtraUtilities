@@ -44,5 +44,12 @@ int main()
 
     assert(PathDestinationIndex(1) == 0 && PathDestinationIndex(2) == 1 && PathDestinationIndex(kMaxPathPoints) == kMaxPathPoints - 1);
     assert(PathDestinationIndex(0) == -1 && PathDestinationIndex(-5) == -1 && PathDestinationIndex(kMaxPathPoints + 1) == -1);
+    double progress = -1.0;
+    assert(TryBuildProgress(10.0f, 10.0f, progress) && progress == 0.0);
+    assert(TryBuildProgress(2.5f, 10.0f, progress) && progress == 0.75);
+    assert(TryBuildProgress(-0.5f, 10.0f, progress) && progress == 1.0);
+    assert(TryBuildProgress(30.0f, 10.0f, progress) && progress == 0.0);
+    assert(!TryBuildProgress(1.0f, 0.0f, progress) && !TryBuildProgress(1.0f, -2.0f, progress));
+    assert(!TryBuildProgress(static_cast<float>(nan), 10.0f, progress) && !TryBuildProgress(1.0f, static_cast<float>(inf), progress));
     return 0;
 }

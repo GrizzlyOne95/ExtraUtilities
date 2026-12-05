@@ -6796,6 +6796,39 @@ function exu.SetBuildTimeLeft(h, seconds) end
 --- @return string? odf
 function exu.GetBuildingOdf(h) end
 
+--- @class ExuActiveConstruction
+--- @field producer Handle Recycler, Factory, Armory or ConstructionRig doing the build.
+--- @field odf string ODF basename being built (up to eight characters).
+--- @field position Vector? ConstructionRig: the build site; other producers: the producer's position.
+--- @field team integer? Producer's team (stock GetTeamNum).
+--- @field timeLeft number? Seconds left, 0 once due.
+--- @field progress number? 0..1 from timeLeft and the ODF build time; nil when that time is not positive.
+
+--- True when h is a Producer whose build the engine is advancing this frame (deployed, busy, buildClass set).
+--- The engine has no GameObject for the thing being built until it finishes: Producer::UpdateBuild
+--- (2.2.301 0x5AEE30) only draws a ConstructionBlob, and FinishBuild (0x5AF160) creates the object.
+--- So pass the producer, not the future unit or building. False otherwise, including for a ConstructionRig
+--- still driving to its site and an undeployed Recycler/Factory.
+--- ```lua
+--- if exu.IsUnderConstruction(GetRecyclerHandle()) then print("recycler busy") end
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return boolean building
+function exu.IsUnderConstruction(h) end
+
+--- Every build the engine is advancing this frame, one entry per producer (see exu.IsUnderConstruction).
+--- Scans the object table, so call it on demand or a few times a second, not every frame for many scripts.
+--- Empty table when nothing is building or on an unsupported executable.
+--- ```lua
+--- for _, c in ipairs(exu.GetActiveConstructions()) do
+---     print(c.odf, c.team, c.timeLeft, c.progress)
+--- end
+--- ```
+--- @nodiscard
+--- @return ExuActiveConstruction[] constructions
+function exu.GetActiveConstructions() end
+
 --- True when the handle is a Craft currently playing its deploy transition (state 1).
 --- False for invalid handles, non-craft objects, or craft in any other deploy state.
 --- ```lua
