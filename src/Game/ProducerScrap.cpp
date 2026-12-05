@@ -19,6 +19,14 @@
 //     Simulate 0x5AC580 (slot +0x3C of Producer/Factory/Armory/ConstructionRig; Recycler's
 //       0x5B2E50 tail-calls it): "switch (+0x228) ... case 2: if (IsBusy()) UpdateBuild();"
 //       ConstructionRig ctor 0x49C940 sets +0x308 = 0, and BuildGoto ctor 0x49DFA0 calls StartBuild.
+//   GameObjectClass +0x54 buildTime: UpdateBuild 0x5AEE30 passes "+0x304 / *(+0x300 + 0x54)"
+//     clamped to 1 to the ConstructionBlob render list (AddBlob 0x49C0A0).
+//   No GameObject exists mid-build: UpdateBuild only feeds that blob; FinishBuild creates the
+//     object (1.5 Producer::FinishBuild 004ab3f5 -> GameObjectClass::Build; 1.5
+//     Producer::UpdateBuild 004ab2b0 -> ConstructionBlob::AddBlob). exu.IsUnderConstruction and
+//     exu.GetActiveConstructions therefore report the producer, not the future object.
+//   ConstructionRig +0x378 construction MAT_3D: GetConstructionMatrix 0x49D0B0 copies 0x40 bytes
+//     from it; UpdateBuild/FinishBuild build at this matrix (vtable +0xAC / +0xA8).
 //   Primary vtable slot +0xA8 read from the PE: Producer 0x8860C4, Recycler 0x886454,
 //   Factory 0x879388, ConstructionRig 0x877994 -> 0x5AF160; Armory 0x875CB0 -> 0x4732C0.
 //
@@ -68,6 +76,8 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		constexpr std::int32_t kDeployStateDeploying = 1;
 		constexpr std::int32_t kDeployStateDeployed = 2;        // the only case that calls UpdateBuild
 		constexpr std::uintptr_t kClassOdfOffset = 0x30;        // GameObjectClass, 8 chars
+		constexpr std::uintptr_t kClassBuildTimeOffset = 0x54;  // GameObjectClass buildTime (float seconds)
+		constexpr std::uintptr_t kRigMatrixOffset = 0x378;      // ConstructionRig construction MAT_3D
 		constexpr std::uintptr_t kCurrentCommandOffset = 0xA8;  // GameObject AiCmdInfo
 		constexpr std::int32_t kCmdBuild = 0x15;
 		constexpr std::size_t kMaxLabel = 64;
@@ -126,6 +136,7 @@ namespace ExtraUtilities::Lua::ProducerScrap
 
 		bool IsCraftUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVCraft@@"); }
 		bool IsProducerUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVProducer@@"); }
+		bool IsRigUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVConstructionRig@@"); }
 		bool IsScavengerUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVScavenger@@"); }
 
 		bool ReadDeployStateSeh(void* obj, std::int32_t& deployState) noexcept
@@ -207,6 +218,67 @@ namespace ExtraUtilities::Lua::ProducerScrap
 				return true;
 			}
 			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
+		// A build the engine is advancing this frame. Same gate as Simulate 0x5AC580:
+		// UpdateBuild runs only in deploy state 2 and when IsBusy 0x4723D0.
+		struct ActiveBuild
+		{
+			char odf[9];
+			float timeLeft;
+			float buildTime;
+			bool hasSite;           // ConstructionRig only
+			BZR::VECTOR_3D site;
+		};
+
+		bool ReadActiveBuildSeh(void* obj, ActiveBuild& out) noexcept
+		{
+			out = ActiveBuild{};
+			__try
+			{
+				if (!IsProducerUnsafe(obj)) return false;
+				const void* cls = Field<void*>(obj, kBuildClassOffset);
+				if (!cls || Field<std::int32_t>(obj, kDeployStateOffset) != kDeployStateDeployed) return false;
+				if (!reinterpret_cast<IsBusyFn>(EngineAddresses::ProducerEvents::IsBusy)(obj)) return false;
+				if (!ReadClassOdfUnsafe(cls, out.odf)) return false;
+				out.timeLeft = Field<float>(obj, kBuildTimeOffset);
+				out.buildTime = *reinterpret_cast<const float*>(static_cast<const unsigned char*>(cls) + kClassBuildTimeOffset);
+				if (IsRigUnsafe(obj))
+				{
+					const auto& m = Field<BZR::MAT_3D>(obj, kRigMatrixOffset);
+					if (std::isfinite(m.posit_x) && std::isfinite(m.posit_y) && std::isfinite(m.posit_z))
+					{
+						out.site = BZR::VECTOR_3D(static_cast<float>(m.posit_x), static_cast<float>(m.posit_y), static_cast<float>(m.posit_z));
+						out.hasSite = true;
+					}
+				}
+				return true;
+			}
+			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
+		bool IsUnderConstructionUnsafe(void* obj)
+		{
+			ActiveBuild build;
+			return ProducerCallsQualified() && ReadActiveBuildSeh(obj, build);
+		}
+
+		// Calls a stock Lua global f(h) and leaves its single result on the stack (nil on error).
+		void PushStockCall(lua_State* L, const char* name, BZR::handle h)
+		{
+			lua_getglobal(L, name);
+			if (!lua_isfunction(L, -1))
+			{
+				lua_pop(L, 1);
+				lua_pushnil(L);
+				return;
+			}
+			lua_pushlightuserdata(L, reinterpret_cast<void*>(h));
+			if (lua_pcall(L, 1, 1, 0) != 0)
+			{
+				lua_pop(L, 1);
+				lua_pushnil(L);
+			}
 		}
 
 		bool ReadScrapSeh(void* obj, std::int32_t& cur, std::int32_t& max) noexcept
@@ -370,6 +442,53 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		void* obj = ObjectArg(L);
 		char odf[9]{};
 		return PushOdf(L, obj && ReadBuildingOdfSeh(obj, odf), odf);
+	}
+
+	int IsUnderConstruction(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		lua_pushboolean(L, obj && IsUnderConstructionUnsafe(obj));
+		return 1;
+	}
+
+	int GetActiveConstructions(lua_State* L)
+	{
+		lua_newtable(L);
+		if (!RuntimeGate::IsSupported() || !ProducerCallsQualified()) return 1;
+		const int list = lua_gettop(L);
+		int n = 0;
+		for (std::uint32_t i = 0; i < BZR::GameObject::kArenaSlotCount; ++i)
+		{
+			void* obj = reinterpret_cast<void*>(BZR::GameObject::kArenaBase + i * BZR::GameObject::kArenaSlotSize);
+			if (!BZR::GameObject::IsLiveArenaObject(obj)) continue;
+			ActiveBuild build;
+			if (!ReadActiveBuildSeh(obj, build)) continue;
+			const BZR::handle h = BZR::GameObject::GetHandle(static_cast<BZR::GameObject*>(obj));
+			if (!h) continue;
+
+			lua_createtable(L, 0, 6);
+			lua_pushlightuserdata(L, reinterpret_cast<void*>(h));
+			lua_setfield(L, -2, "producer");
+			lua_pushstring(L, build.odf);
+			lua_setfield(L, -2, "odf");
+			if (build.hasSite) PushVector(L, build.site); else PushStockCall(L, "GetPosition", h);
+			lua_setfield(L, -2, "position");
+			PushStockCall(L, "GetTeamNum", h);
+			lua_setfield(L, -2, "team");
+			if (std::isfinite(build.timeLeft))
+			{
+				lua_pushnumber(L, build.timeLeft < 0.0f ? 0.0f : build.timeLeft);
+				lua_setfield(L, -2, "timeLeft");
+			}
+			double progress = 0.0;
+			if (Core::TryBuildProgress(build.timeLeft, build.buildTime, progress))
+			{
+				lua_pushnumber(L, progress);
+				lua_setfield(L, -2, "progress");
+			}
+			lua_rawseti(L, list, ++n);
+		}
+		return 1;
 	}
 
 	int IsDeploying(lua_State* L)
