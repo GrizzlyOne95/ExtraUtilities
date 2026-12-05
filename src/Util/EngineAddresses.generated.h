@@ -586,15 +586,6 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
-	namespace Steam
-	{
-		enum : uintptr_t
-		{
-			// uint64_t*
-			steam64 = 0x0260B1D0u,
-		};
-	}
-
 	namespace SaveGame
 	{
 		enum : uintptr_t
@@ -1216,5 +1207,5 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
-	inline constexpr unsigned kEntryCount = 425u;
+	inline constexpr unsigned kEntryCount = 424u;
 }

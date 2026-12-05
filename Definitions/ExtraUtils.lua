@@ -5164,7 +5164,8 @@ function exu.SetSatZoom(zoom) end
 ---
 --- These functions can get information from steam.
 
---- Gets the Steam 64 ID of the local player.
+--- Gets the Steam 64 ID of the local player as a decimal string, read from the game's Steam API.
+--- "0" when Steam is not running for the game (e.g. GOG without Steam).
 --- ```lua
 --- local steam64 = exu.GetSteam64()
 --- ```
