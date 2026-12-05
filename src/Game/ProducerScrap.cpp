@@ -19,6 +19,14 @@
 //     Simulate 0x5AC580 (slot +0x3C of Producer/Factory/Armory/ConstructionRig; Recycler's
 //       0x5B2E50 tail-calls it): "switch (+0x228) ... case 2: if (IsBusy()) UpdateBuild();"
 //       ConstructionRig ctor 0x49C940 sets +0x308 = 0, and BuildGoto ctor 0x49DFA0 calls StartBuild.
+//   GameObjectClass +0x54 buildTime: UpdateBuild 0x5AEE30 passes "+0x304 / *(+0x300 + 0x54)"
+//     clamped to 1 to the ConstructionBlob render list (AddBlob 0x49C0A0).
+//   No GameObject exists mid-build: UpdateBuild only feeds that blob; FinishBuild creates the
+//     object (1.5 Producer::FinishBuild 004ab3f5 -> GameObjectClass::Build; 1.5
+//     Producer::UpdateBuild 004ab2b0 -> ConstructionBlob::AddBlob). exu.IsUnderConstruction and
+//     exu.GetActiveConstructions therefore report the producer, not the future object.
+//   ConstructionRig +0x378 construction MAT_3D: GetConstructionMatrix 0x49D0B0 copies 0x40 bytes
+//     from it; UpdateBuild/FinishBuild build at this matrix (vtable +0xAC / +0xA8).
 //   Primary vtable slot +0xA8 read from the PE: Producer 0x8860C4, Recycler 0x886454,
 //   Factory 0x879388, ConstructionRig 0x877994 -> 0x5AF160; Armory 0x875CB0 -> 0x4732C0.
 //
@@ -39,10 +47,7 @@
 //   Lua SetCommand 0x504230: a string param goes through GameObjectClass::Find (FUN_004ff060)
 //   AiPath { const char* label @0; int count @4; float* points @8 ({x, z} pairs) }
 //
-// Build-menu selection (exu.GetSelectedBuildOption), GOG decompiles under
-// Battlezone_Source/BZ1/Redux/openshim_re_corpus/bzr_gog_best_effort:
-//   ModeList at GameObject +0x1A4: 11 mode values, enabledMask +0x2C, activeSlot +0x30
-//     (FUN_0049f430 returns obj + 0x1a4; ModeList::SetActive FUN_004723b0 writes +0x30)
+// Build-menu selection (exu.GetSelectedBuildOption); ModeList layout in ModeListLayout.h.
 //   ControlPanel::Render 0x4A08E0 copies the first selected object's 13 ModeList dwords to
 //     its own panel+0x113C every frame (lines 796-802), so the panel highlight is that object's.
 //   ConstructionRig::SetActiveMode 0x49D0E0 / Armory::SetActiveMode 0x472C10, class value
@@ -55,6 +60,7 @@
 
 #include "Game/ProducerScrap.h"
 #include "Game/ProducerScrapCore.h"
+#include "Game/ModeListLayout.h"
 #include "LuaHelpers.h"
 #include "Util/EngineAddresses.generated.h"
 #include "Util/FeatureQualification.h"
@@ -83,13 +89,12 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		constexpr std::int32_t kDeployStateDeploying = 1;
 		constexpr std::int32_t kDeployStateDeployed = 2;        // the only case that calls UpdateBuild
 		constexpr std::uintptr_t kClassOdfOffset = 0x30;        // GameObjectClass, 8 chars
+		constexpr std::uintptr_t kClassBuildTimeOffset = 0x54;  // GameObjectClass buildTime (float seconds)
+		constexpr std::uintptr_t kRigMatrixOffset = 0x378;      // ConstructionRig construction MAT_3D
 		constexpr std::uintptr_t kCurrentCommandOffset = 0xA8;  // GameObject AiCmdInfo
 		constexpr std::int32_t kCmdBuild = 0x15;
 		constexpr std::size_t kMaxLabel = 64;
-		constexpr std::uintptr_t kModeListOffset = 0x1A4;       // GameObject ModeList, see header comment
-		constexpr std::uintptr_t kModeListActiveSlotOffset = 0x1A4 + 0x30;
-		constexpr std::uint32_t kModeListSlots = 11;
-		constexpr std::uint32_t kLastNamedMode = 0x1A;          // values above are GameObjectClass*
+		constexpr std::uint32_t kLastNamedMode = 0x1A;          // ModeList values above are GameObjectClass*
 		constexpr std::uintptr_t kArmoryPageOffset = 0x378;     // Armory::SetActiveMode 0x472C10
 
 		struct AiCmdInfoLayout
@@ -146,6 +151,7 @@ namespace ExtraUtilities::Lua::ProducerScrap
 
 		bool IsCraftUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVCraft@@"); }
 		bool IsProducerUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVProducer@@"); }
+		bool IsRigUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVConstructionRig@@"); }
 		bool IsScavengerUnsafe(void* obj) { return MsvcRtti::HasBaseUnsafe(obj, ".?AVScavenger@@"); }
 
 		bool ReadDeployStateSeh(void* obj, std::int32_t& deployState) noexcept
@@ -227,6 +233,67 @@ namespace ExtraUtilities::Lua::ProducerScrap
 				return true;
 			}
 			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
+		// A build the engine is advancing this frame. Same gate as Simulate 0x5AC580:
+		// UpdateBuild runs only in deploy state 2 and when IsBusy 0x4723D0.
+		struct ActiveBuild
+		{
+			char odf[9];
+			float timeLeft;
+			float buildTime;
+			bool hasSite;           // ConstructionRig only
+			BZR::VECTOR_3D site;
+		};
+
+		bool ReadActiveBuildSeh(void* obj, ActiveBuild& out) noexcept
+		{
+			out = ActiveBuild{};
+			__try
+			{
+				if (!IsProducerUnsafe(obj)) return false;
+				const void* cls = Field<void*>(obj, kBuildClassOffset);
+				if (!cls || Field<std::int32_t>(obj, kDeployStateOffset) != kDeployStateDeployed) return false;
+				if (!reinterpret_cast<IsBusyFn>(EngineAddresses::ProducerEvents::IsBusy)(obj)) return false;
+				if (!ReadClassOdfUnsafe(cls, out.odf)) return false;
+				out.timeLeft = Field<float>(obj, kBuildTimeOffset);
+				out.buildTime = *reinterpret_cast<const float*>(static_cast<const unsigned char*>(cls) + kClassBuildTimeOffset);
+				if (IsRigUnsafe(obj))
+				{
+					const auto& m = Field<BZR::MAT_3D>(obj, kRigMatrixOffset);
+					if (std::isfinite(m.posit_x) && std::isfinite(m.posit_y) && std::isfinite(m.posit_z))
+					{
+						out.site = BZR::VECTOR_3D(static_cast<float>(m.posit_x), static_cast<float>(m.posit_y), static_cast<float>(m.posit_z));
+						out.hasSite = true;
+					}
+				}
+				return true;
+			}
+			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
+		bool IsUnderConstructionUnsafe(void* obj)
+		{
+			ActiveBuild build;
+			return ProducerCallsQualified() && ReadActiveBuildSeh(obj, build);
+		}
+
+		// Calls a stock Lua global f(h) and leaves its single result on the stack (nil on error).
+		void PushStockCall(lua_State* L, const char* name, BZR::handle h)
+		{
+			lua_getglobal(L, name);
+			if (!lua_isfunction(L, -1))
+			{
+				lua_pop(L, 1);
+				lua_pushnil(L);
+				return;
+			}
+			lua_pushlightuserdata(L, reinterpret_cast<void*>(h));
+			if (lua_pcall(L, 1, 1, 0) != 0)
+			{
+				lua_pop(L, 1);
+				lua_pushnil(L);
+			}
 		}
 
 		bool ReadScrapSeh(void* obj, std::int32_t& cur, std::int32_t& max) noexcept
@@ -326,20 +393,31 @@ namespace ExtraUtilities::Lua::ProducerScrap
 			__except (Seh::Filter(GetExceptionCode())) { return false; }
 		}
 
-		// The class a ConstructionRig or Armory has highlighted in its own ModeList,
-		// awaiting placement or a target. armoryPage is -1 for non-Armory producers.
+		// The class a ConstructionRig or Armory has highlighted in its own ModeList, awaiting
+		// placement or a target. Only the slots each class lists build items in are accepted
+		// (see ModeListLayout.h). armoryPage is -1 for a ConstructionRig.
 		bool ReadSelectedBuildOptionSeh(void* obj, std::uint32_t& slot, char (&odf)[9], std::int32_t& armoryPage) noexcept
 		{
+			namespace ML = ExtraUtilities::ModeListLayout;
+			std::uint32_t enabledMask = 0, mode = 0;
+			if (!ML::TryReadActive(obj, enabledMask, slot, mode) || mode <= kLastNamedMode) return false;
 			__try
 			{
-				if (!IsProducerUnsafe(obj)) return false;
-				slot = Field<std::uint32_t>(obj, kModeListActiveSlotOffset);
-				if (slot >= kModeListSlots) return false;
-				const std::uint32_t mode = Field<std::uint32_t>(obj, kModeListOffset + slot * sizeof(std::uint32_t));
-				if (mode <= kLastNamedMode) return false;
-				if (!ReadClassOdfUnsafe(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(mode)), odf) || !odf[0]) return false;
-				armoryPage = MsvcRtti::HasBaseUnsafe(obj, ".?AVArmory@@") ? Field<std::int32_t>(obj, kArmoryPageOffset) : -1;
-				return true;
+				if (MsvcRtti::HasBaseUnsafe(obj, ".?AVConstructionRig@@"))
+				{
+					if (slot < ML::kRigBuildFirstSlot || slot > ML::kRigBuildLastSlot) return false;
+					armoryPage = -1;
+				}
+				else if (MsvcRtti::HasBaseUnsafe(obj, ".?AVArmory@@"))
+				{
+					if (slot < ML::kArmoryBuildFirstSlot || slot > ML::kArmoryBuildLastSlot) return false;
+					armoryPage = Field<std::int32_t>(obj, kArmoryPageOffset);
+				}
+				else
+				{
+					return false;
+				}
+				return ReadClassOdfUnsafe(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(mode)), odf) && odf[0];
 			}
 			__except (Seh::Filter(GetExceptionCode())) { return false; }
 		}
@@ -410,13 +488,60 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		return PushOdf(L, obj && ReadBuildingOdfSeh(obj, odf), odf);
 	}
 
+	int IsUnderConstruction(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		lua_pushboolean(L, obj && IsUnderConstructionUnsafe(obj));
+		return 1;
+	}
+
+	int GetActiveConstructions(lua_State* L)
+	{
+		lua_newtable(L);
+		if (!RuntimeGate::IsSupported() || !ProducerCallsQualified()) return 1;
+		const int list = lua_gettop(L);
+		int n = 0;
+		for (std::uint32_t i = 0; i < BZR::GameObject::kArenaSlotCount; ++i)
+		{
+			void* obj = reinterpret_cast<void*>(BZR::GameObject::kArenaBase + i * BZR::GameObject::kArenaSlotSize);
+			if (!BZR::GameObject::IsLiveArenaObject(obj)) continue;
+			ActiveBuild build;
+			if (!ReadActiveBuildSeh(obj, build)) continue;
+			const BZR::handle h = BZR::GameObject::GetHandle(static_cast<BZR::GameObject*>(obj));
+			if (!h) continue;
+
+			lua_createtable(L, 0, 6);
+			lua_pushlightuserdata(L, reinterpret_cast<void*>(h));
+			lua_setfield(L, -2, "producer");
+			lua_pushstring(L, build.odf);
+			lua_setfield(L, -2, "odf");
+			if (build.hasSite) PushVector(L, build.site); else PushStockCall(L, "GetPosition", h);
+			lua_setfield(L, -2, "position");
+			PushStockCall(L, "GetTeamNum", h);
+			lua_setfield(L, -2, "team");
+			if (std::isfinite(build.timeLeft))
+			{
+				lua_pushnumber(L, build.timeLeft < 0.0f ? 0.0f : build.timeLeft);
+				lua_setfield(L, -2, "timeLeft");
+			}
+			double progress = 0.0;
+			if (Core::TryBuildProgress(build.timeLeft, build.buildTime, progress))
+			{
+				lua_pushnumber(L, progress);
+				lua_setfield(L, -2, "progress");
+			}
+			lua_rawseti(L, list, ++n);
+		}
+		return 1;
+	}
+
 	int GetSelectedBuildOption(lua_State* L)
 	{
 		void* obj = ObjectArg(L);
 		std::uint32_t slot = 0;
 		char odf[9]{};
 		std::int32_t armoryPage = -1;
-		if (!obj || !ReadSelectedBuildOptionSeh(obj, slot, odf, armoryPage))
+		if (!obj || !ProducerCallsQualified() || !ReadSelectedBuildOptionSeh(obj, slot, odf, armoryPage))
 		{
 			lua_pushnil(L);
 			return 1;

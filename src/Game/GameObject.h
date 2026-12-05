@@ -31,6 +31,8 @@ namespace ExtraUtilities::Lua::GameObject
 	// reload those materials before the next one.
 	void ClearMaterialCache() noexcept;
 	void ResetObjectSurfaceRaycast() noexcept;
+	// Restores tinted objects and forgets all unit tints (mission end).
+	void ResetUnitTints() noexcept;
 	int RaycastObjectSurface(lua_State* L);
 
 	struct EntityAnimationInfo
@@ -69,6 +71,9 @@ namespace ExtraUtilities::Lua::GameObject
 	int IsGunTowerPowered(lua_State* L);
 	int IsPowered(lua_State* L);
 	int TogglePower(lua_State* L);
+	int SetUnitAggression(lua_State* L);
+	int GetUnitAggression(lua_State* L);
+	int ClearUnitAggression(lua_State* L);
 	int IsObjectiveOn(lua_State* L);
 
 	int GetHandle(lua_State* L);
@@ -108,6 +113,10 @@ namespace ExtraUtilities::Lua::GameObject
 	int GetMaterialPassColors(lua_State* L);
 	int SetMaterialPassColors(lua_State* L);
 	int SetMaterialShaderVector(lua_State* L);
+	int SetUnitTint(lua_State* L);
+	int ClearUnitTint(lua_State* L);
+	int SetTeamColor(lua_State* L);
+	int ClearTeamColor(lua_State* L);
 	int EntityLocalPoint(lua_State* L);
 	int GetTargetTransform(lua_State* L);
     int CloneSurfaceMaterial(lua_State* L);

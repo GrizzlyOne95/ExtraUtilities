@@ -40,8 +40,13 @@ shipping GOG exe with pefile.
 ## API
 
 `exu.GetSelectedBuildOption(producer)` returns `{producer, odf, slot, menu?}` or
-nil. It is nil when the producer is not a Producer, its active slot holds no
-real `GameObjectClass` (RTTI checked), or the class has no ODF name. `menu` is
+nil. It is nil when the producer anchors do not qualify (the same gate as
+`exu.FinishBuild`), the producer is not a ConstructionRig or Armory, the active
+slot is outside the build-item range (rig 3..9, `UpdateModeList` `0x0049D550`;
+Armory 1..9, `0x00472780` line 89 `SetMode(i + 1, item)` for 5 or 9 items), the
+slot holds no real `GameObjectClass` (RTTI checked), or the class has no ODF name.
+The ModeList offsets are shared with `exu.GetConstructionRigSelectionInfo` through
+`src/Game/ModeListLayout.h`. `menu` is
 the Armory page name. The OpenShim submenu node lives in an OpenShim side table,
 so it is not exposed.
 
