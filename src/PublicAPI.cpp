@@ -189,6 +189,7 @@ namespace ExtraUtilities::Lua
 		ExtraUtilities::NativeHud::ResetMissionState();
 		ControlPanel::ResetMissionState();
 		Renderer::ResetMissionState();
+		GameObject::ResetUnitTints();
 		OgreSurfaceParameters::Clear();
 		GameObject::ClearMaterialCache();
 		GameObject::ResetObjectSurfaceRaycast();
