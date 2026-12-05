@@ -6565,6 +6565,58 @@ function exu.EntityLocalPoint(target, point) end
 --- @return number? distance
 function exu.RaycastObjectSurface(handle, from, to) end
 
+--- Marches a simulation-space segment against the engine terrain heightfield with
+--- bisection refinement. Returns the hit point, estimated upward surface normal,
+--- and distance from `from`, or nil when the segment remains above the terrain.
+--- ```lua
+--- local pt, normal, dist = exu.RaycastTerrain(from, to)
+--- ```
+--- @param from Vector
+--- @param to Vector
+--- @param step? number Coarse march step in metres (0.25..64, default 4.0)
+--- @return Vector? point
+--- @return Vector? normal
+--- @return number? distance
+function exu.RaycastTerrain(from, to, step) end
+
+--- Checks whether a straight simulation-space line of sight from `from` to `to`
+--- is unobstructed by terrain and live object collision geometry.
+--- Pass a single handle or an array of handles in `ignoreHandles` (e.g. `{ shooter, target }`).
+--- Returns `true` when clear; otherwise `false, blockerType, hitPoint, blockerHandle, distance`.
+--- ```lua
+--- local clear, kind, hitPt, blocker, dist = exu.HasLineOfSight(from, to, { shooter, target })
+--- ```
+--- @param from Vector
+--- @param to Vector
+--- @param ignoreHandles? Handle|Handle[]
+--- @return boolean|nil clear
+--- @return ('terrain'|'object')? blockerType
+--- @return Vector? hitPoint
+--- @return Handle? blockerHandle
+--- @return number? distance
+function exu.HasLineOfSight(from, to, ignoreHandles) end
+
+--- Computes an aim direction, intercept point, and flight time for firing a
+--- projectile of `projectileSpeed` m/s from `origin` at a target at `targetPos`
+--- moving with `targetVel` (nil = stationary).
+--- Pass `gravity = 0` (default) for direct-fire weapons, or `gravity = 9.8` for
+--- BZ1 mortars/grenades (`highArc = true` selects the lobbed mortar arc).
+--- Returns nil when no intercept exists (e.g. out of ballistic range or target outruns shot).
+--- ```lua
+--- local aimDir, intercept, flightTime = exu.ComputeFiringSolution(muzzle, targetPos, targetVel, 100, 0)
+--- local mortarDir, impact, t = exu.ComputeFiringSolution(muzzle, targetPos, targetVel, 50, 9.8, true)
+--- ```
+--- @param origin Vector
+--- @param targetPos Vector
+--- @param targetVel? Vector
+--- @param projectileSpeed number
+--- @param gravity? number Downward gravity in m/s^2 (default 0)
+--- @param highArc? boolean When gravity > 0, true selects the high/lobbed arc (default false)
+--- @return Vector? aimDir
+--- @return Vector? intercept
+--- @return number? flightTime
+function exu.ComputeFiringSolution(origin, targetPos, targetVel, projectileSpeed, gravity, highArc) end
+
 --- Current corrected native firing mount, or nil without a qualified/bound adapter.
 --- ```lua
 --- local muzzle = exu.GetWeaponMuzzlePosition(GetPlayerHandle(), 0)

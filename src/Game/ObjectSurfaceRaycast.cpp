@@ -1,11 +1,14 @@
 // Copyright (C) 2026 GrizzlyOne95. LGPL-3.0-or-later.
 // Read-only native collision-polygon queries; no hooks, shots or damage.
 #include "GameObjectInternal.h"
+#include "Game/RaycastFiringCore.h"
 #include "Game/SurfaceRayGeometry.h"
+#include "Util/EngineAddresses.generated.h"
 #include "Util/SehGuard.h"
 #include <cmath>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace ExtraUtilities::Lua::GameObject
@@ -95,5 +98,266 @@ int RaycastObjectSurface(lua_State* L)
  if(!std::isfinite(length)||length<1e-6||length>10000)return luaL_argerror(L,3,"ray segment must be finite and between 0 and 10000 metres");
  G::Hit hit;const bool found=Seh::CatchCpp("RaycastObjectSurface",[&]{return Cast(handle,from,to,hit);},false);if(!found){lua_pushnil(L);return 1;}
  PushVector(L,BZR::VECTOR_3D{from.x+float(dx*hit.t),from.y+float(dy*hit.t),from.z+float(dz*hit.t)});PushVector(L,BZR::VECTOR_3D{hit.normal.x,hit.normal.y,hit.normal.z});lua_pushnumber(L,length*hit.t);return 3;
+}
+
+namespace
+{
+ namespace RF = ExtraUtilities::RaycastFiringCore;
+ using TerrainHeightAtFn = double(__cdecl*)(double x, double z);
+ constexpr double kLosBroadphaseRadius = 80.0;
+
+ bool TryReadTerrainHeight(double x, double z, double& outY) noexcept
+ {
+  __try
+  {
+   const double h = reinterpret_cast<TerrainHeightAtFn>(EngineAddresses::Terrain::HeightAt)(x, z);
+   if (!std::isfinite(h) || std::fabs(h) >= 1.0e6) return false;
+   outY = h;
+   return true;
+  }
+  __except (Seh::Filter(GetExceptionCode()))
+  {
+   return false;
+  }
+ }
+
+ bool TryReadRootPos(void* root, RF::Vec3& outPos) noexcept
+ {
+  __try
+  {
+   if (!root) return false;
+   const auto& m = Field<BZR::MAT_3D>(root, ObjFrame);
+   if (!std::isfinite(m.posit_x) || !std::isfinite(m.posit_y) || !std::isfinite(m.posit_z)) return false;
+   outPos = { m.posit_x, m.posit_y, m.posit_z };
+   return true;
+  }
+  __except (Seh::Filter(GetExceptionCode()))
+  {
+   return false;
+  }
+ }
+
+ void CollectIgnoreHandles(lua_State* L, int argIndex, std::unordered_set<BZR::handle>& ignore)
+ {
+  if (lua_isnoneornil(L, argIndex)) return;
+  if (lua_istable(L, argIndex))
+  {
+   const int len = static_cast<int>(lua_objlen(L, argIndex));
+   for (int i = 1; i <= len; ++i)
+   {
+    lua_rawgeti(L, argIndex, i);
+    if (!lua_isnil(L, -1))
+    {
+     const auto h = CheckHandle(L, -1);
+     if (h) ignore.insert(h);
+    }
+    lua_pop(L, 1);
+   }
+   return;
+  }
+  const auto h = CheckHandle(L, argIndex);
+  if (h) ignore.insert(h);
+ }
+
+ void CollectAllObjectHandles(lua_State* L, const std::unordered_set<BZR::handle>& ignore, std::vector<BZR::handle>& out)
+ {
+  lua_getglobal(L, "AllObjects");
+  if (!lua_isfunction(L, -1))
+  {
+   lua_pop(L, 1);
+   return;
+  }
+  lua_call(L, 0, 3); // iter, state, control
+  if (!lua_isfunction(L, -3))
+  {
+   lua_pop(L, 3);
+   return;
+  }
+  const int iterIdx = lua_gettop(L) - 2;
+  const int stateIdx = iterIdx + 1;
+  const int ctrlIdx = iterIdx + 2;
+  for (;;)
+  {
+   lua_pushvalue(L, iterIdx);
+   lua_pushvalue(L, stateIdx);
+   lua_pushvalue(L, ctrlIdx);
+   lua_call(L, 2, 1);
+   if (lua_isnil(L, -1))
+   {
+    lua_pop(L, 1);
+    break;
+   }
+   lua_pushvalue(L, -1);
+   lua_replace(L, ctrlIdx);
+   const auto h = CheckHandle(L, -1);
+   lua_pop(L, 1);
+   if (h && ignore.find(h) == ignore.end())
+   {
+    out.push_back(h);
+   }
+  }
+  lua_pop(L, 3);
+ }
+}
+
+int RaycastTerrain(lua_State* L)
+{
+ const auto from = CheckVectorOrSingles(L, 1);
+ const auto to = CheckVectorOrSingles(L, 2);
+ const double step = lua_isnoneornil(L, 3) ? RF::kDefaultTerrainStep : luaL_checknumber(L, 3);
+ if (!RF::IsValidTerrainStep(step))
+ {
+  return luaL_argerror(L, 3, "terrain raycast step must be between 0.25 and 64 metres");
+ }
+ const RF::Vec3 f{ from.x, from.y, from.z };
+ const RF::Vec3 t{ to.x, to.y, to.z };
+ double length = 0.0;
+ if (!RF::IsValidSegment(f, t, length))
+ {
+  return luaL_argerror(L, 2, "ray segment must be finite and between 0 and 10000 metres");
+ }
+ if (!RuntimeGate::IsSupported())
+ {
+  lua_pushnil(L);
+  return 1;
+ }
+ RF::TerrainHit hit{};
+ const bool found = Seh::CatchCpp("RaycastTerrain", [&] {
+  return RF::RaycastTerrain(f, t, step, TryReadTerrainHeight, hit);
+ }, false);
+ if (!found)
+ {
+  lua_pushnil(L);
+  return 1;
+ }
+ PushVector(L, BZR::VECTOR_3D{ static_cast<float>(hit.point.x), static_cast<float>(hit.point.y), static_cast<float>(hit.point.z) });
+ PushVector(L, BZR::VECTOR_3D{ static_cast<float>(hit.normal.x), static_cast<float>(hit.normal.y), static_cast<float>(hit.normal.z) });
+ lua_pushnumber(L, hit.distance);
+ return 3;
+}
+
+int HasLineOfSight(lua_State* L)
+{
+ const auto from = CheckVectorOrSingles(L, 1);
+ const auto to = CheckVectorOrSingles(L, 2);
+ const RF::Vec3 f{ from.x, from.y, from.z };
+ const RF::Vec3 t{ to.x, to.y, to.z };
+ double length = 0.0;
+ if (!RF::IsValidSegment(f, t, length))
+ {
+  return luaL_argerror(L, 2, "ray segment must be finite and between 0 and 10000 metres");
+ }
+ if (!RuntimeGate::IsSupported())
+ {
+  lua_pushnil(L);
+  return 1;
+ }
+
+ std::unordered_set<BZR::handle> ignore;
+ CollectIgnoreHandles(L, 3, ignore);
+
+ bool blocked = false;
+ bool blockedByObject = false;
+ double bestDist = length;
+ BZR::VECTOR_3D bestPoint{};
+ BZR::handle blockerHandle = 0;
+
+ RF::TerrainHit terrainHit{};
+ if (Seh::CatchCpp("HasLineOfSight.Terrain", [&] {
+  return RF::RaycastTerrain(f, t, RF::kDefaultTerrainStep, TryReadTerrainHeight, terrainHit);
+ }, false))
+ {
+  blocked = true;
+  bestDist = terrainHit.distance;
+  bestPoint = { static_cast<float>(terrainHit.point.x), static_cast<float>(terrainHit.point.y), static_cast<float>(terrainHit.point.z) };
+ }
+
+ std::vector<BZR::handle> candidates;
+ CollectAllObjectHandles(L, ignore, candidates);
+
+ const RF::Vec3 unitDir = RF::Scale(RF::Sub(t, f), 1.0 / length);
+ const double dx = t.x - f.x, dy = t.y - f.y, dz = t.z - f.z;
+
+ for (const BZR::handle h : candidates)
+ {
+  auto* owner = BZR::GameObject::GetObj(h);
+  void* root = Root(owner);
+  RF::Vec3 center{};
+  if (!TryReadRootPos(root, center)) continue;
+  if (!RF::SphereNearSegment(f, unitDir, bestDist, center, kLosBroadphaseRadius)) continue;
+
+  G::Hit hit{};
+  const bool hitObj = Seh::CatchCpp("HasLineOfSight.Object", [&] {
+   return Cast(h, from, to, hit);
+  }, false);
+  if (!hitObj) continue;
+
+  const double hitDist = length * hit.t;
+  if (hitDist < bestDist)
+  {
+   blocked = true;
+   blockedByObject = true;
+   bestDist = hitDist;
+   blockerHandle = h;
+   bestPoint = {
+    static_cast<float>(f.x + dx * hit.t),
+    static_cast<float>(f.y + dy * hit.t),
+    static_cast<float>(f.z + dz * hit.t)
+   };
+  }
+ }
+
+ if (!blocked)
+ {
+  lua_pushboolean(L, 1);
+  return 1;
+ }
+
+ lua_pushboolean(L, 0);
+ lua_pushstring(L, blockedByObject ? "object" : "terrain");
+ PushVector(L, bestPoint);
+ if (blockedByObject) lua_pushlightuserdata(L, reinterpret_cast<void*>(static_cast<uintptr_t>(blockerHandle)));
+ else lua_pushnil(L);
+ lua_pushnumber(L, bestDist);
+ return 5;
+}
+
+int ComputeFiringSolution(lua_State* L)
+{
+ const auto origin = CheckVectorOrSingles(L, 1);
+ const auto targetPos = CheckVectorOrSingles(L, 2);
+ BZR::VECTOR_3D targetVel{ 0.0f, 0.0f, 0.0f };
+ if (!lua_isnoneornil(L, 3))
+ {
+  targetVel = CheckVectorOrSingles(L, 3);
+ }
+ const double speed = luaL_checknumber(L, 4);
+ const double gravity = lua_isnoneornil(L, 5) ? 0.0 : luaL_checknumber(L, 5);
+ const bool highArc = !lua_isnoneornil(L, 6) && lua_toboolean(L, 6) != 0;
+
+ if (!std::isfinite(speed) || speed <= 1e-6)
+ {
+  return luaL_argerror(L, 4, "projectileSpeed must be a finite positive number");
+ }
+ if (!std::isfinite(gravity) || gravity < 0.0)
+ {
+  return luaL_argerror(L, 5, "gravity must be a finite non-negative number");
+ }
+
+ RF::FiringSolution sol{};
+ if (!RF::ComputeFiringSolution(
+  { origin.x, origin.y, origin.z },
+  { targetPos.x, targetPos.y, targetPos.z },
+  { targetVel.x, targetVel.y, targetVel.z },
+  speed, gravity, highArc, sol))
+ {
+  lua_pushnil(L);
+  return 1;
+ }
+
+ PushVector(L, BZR::VECTOR_3D{ static_cast<float>(sol.aimDir.x), static_cast<float>(sol.aimDir.y), static_cast<float>(sol.aimDir.z) });
+ PushVector(L, BZR::VECTOR_3D{ static_cast<float>(sol.intercept.x), static_cast<float>(sol.intercept.y), static_cast<float>(sol.intercept.z) });
+ lua_pushnumber(L, sol.flightTime);
+ return 3;
 }
 }
