@@ -735,4 +735,298 @@ namespace ExtraUtilities::Lua::GameObject
 		lua_pushboolean(L, success ? 1 : 0);
 		return 1;
 	}
+
+	// ---------------------------------------------------------------------
+	// Unit tint: exu.SetUnitTint / ClearUnitTint / SetTeamColor / ClearTeamColor.
+	// Per object, per sub-entity: the sub-entity gets its own owned clone
+	// (exu_surface_tint_<n>) so shared materials are never touched.
+	//   teamPaint path: when `<material>_tm` (a masked twin, e.g. CR's) exists and
+	//   its fragment program declares teamPaint, the clone is that twin and the
+	//   uniform is written (DX11 Enhanced en-high).
+	//   Fallback: clone of the current material, pass ambient/diffuse multiplied
+	//   by the tint (DX9 / Redux / no mask).
+	// State is per mission (ResetUnitTints) and holds names only.
+	namespace
+	{
+		struct SubTint
+		{
+			std::string original;
+			std::string clone;
+			bool paint = false;
+			std::vector<::Ogre::ColourValue> baseAmbient;
+			std::vector<::Ogre::ColourValue> baseDiffuse;
+		};
+
+		std::unordered_map<BZR::handle, std::vector<SubTint>> g_unitTints;
+		unsigned g_tintSerial = 0;
+
+		std::string NextTintName()
+		{
+			return "exu_surface_tint_" + std::to_string(++g_tintSerial);
+		}
+
+		float TintChannel(float color, float strength)
+		{
+			return 1.0f + (color - 1.0f) * strength;
+		}
+
+		void ApplyPassTint(SubTint& sub, float r, float g, float b, float strength)
+		{
+			std::vector<::Ogre::Pass*> passes;
+			if (!TryCollectMaterialTintPasses(sub.clone, "General", -1, false, passes))
+			{
+				return;
+			}
+			const bool capture = sub.baseDiffuse.empty();
+			for (size_t i = 0; i < passes.size(); ++i)
+			{
+				if (capture)
+				{
+					::Ogre::ColourValue ambient{}, diffuse{};
+					TryGetPassAmbient(passes[i], ambient);
+					TryGetPassDiffuse(passes[i], diffuse);
+					sub.baseAmbient.push_back(ambient);
+					sub.baseDiffuse.push_back(diffuse);
+				}
+				if (i >= sub.baseDiffuse.size())
+				{
+					break;
+				}
+				const float mix[3] = { TintChannel(r, strength), TintChannel(g, strength), TintChannel(b, strength) };
+				::Ogre::ColourValue a = sub.baseAmbient[i];
+				::Ogre::ColourValue d = sub.baseDiffuse[i];
+				a.r *= mix[0]; a.g *= mix[1]; a.b *= mix[2];
+				d.r *= mix[0]; d.g *= mix[1]; d.b *= mix[2];
+				TrySetPassAmbient(passes[i], a);
+				TrySetPassDiffuse(passes[i], d);
+			}
+		}
+
+		// Builds the clone for a sub-entity whose current material is `current`.
+		bool BuildSubTint(void* sub, const std::string& current, SubTint& out, float r, float g, float b, float strength)
+		{
+			const float paintValue[4] = { TintChannel(r, strength), TintChannel(g, strength), TintChannel(b, strength), 2.0f };
+			std::string name = NextTintName();
+			out.original = current;
+			out.paint = false;
+			if (OgreSurfaceParameters::Clone(current + "_tm", name))
+			{
+				if (OgreSurfaceParameters::SetOwnedVector(name, "teamPaint", paintValue) > 0)
+				{
+					out.paint = true;
+				}
+				else
+				{
+					OgreSurfaceParameters::Release(name);
+					name = NextTintName();
+				}
+			}
+			if (!out.paint && !OgreSurfaceParameters::Clone(current, name))
+			{
+				return false;
+			}
+			out.clone = name;
+			if (!OgreSurfaceParameters::Assign(sub, name))
+			{
+				OgreSurfaceParameters::Release(name);
+				return false;
+			}
+			if (!out.paint)
+			{
+				ApplyPassTint(out, r, g, b, strength);
+			}
+			return true;
+		}
+
+		bool ClearTint(BZR::handle handle)
+		{
+			const auto found = g_unitTints.find(handle);
+			if (found == g_unitTints.end())
+			{
+				return false;
+			}
+			void* const entity = GetRenderableEntity(handle);
+			for (size_t i = 0; i < found->second.size(); ++i)
+			{
+				const SubTint& tint = found->second[i];
+				void* sub = nullptr;
+				std::string current;
+				if (entity != nullptr && TryGetSubEntityByIndex(entity, static_cast<uint32_t>(i), sub) && sub != nullptr
+					&& TryGetMaterialName(sub, current) && current == tint.clone
+					&& TrySetMaterialNameSubEntity(sub, tint.original, "Autodetect"))
+				{
+					OgreSurfaceParameters::NotifyVariant(entity, static_cast<unsigned int>(i), tint.clone, tint.original);
+				}
+				OgreSurfaceParameters::Release(tint.clone);
+			}
+			g_unitTints.erase(found);
+			return true;
+		}
+
+		bool ApplyTint(BZR::handle handle, float r, float g, float b, float strength)
+		{
+			void* const entity = GetRenderableEntity(handle);
+			uint32_t count = 0;
+			if (entity == nullptr || !TryGetNumSubEntities(entity, count) || count == 0 || count > 64)
+			{
+				return false;
+			}
+
+			auto found = g_unitTints.find(handle);
+			if (found != g_unitTints.end() && found->second.size() != count)
+			{
+				ClearTint(handle);
+				found = g_unitTints.end();
+			}
+			std::vector<SubTint>& subs = g_unitTints[handle];
+			subs.resize(count);
+
+			bool any = false;
+			for (uint32_t i = 0; i < count; ++i)
+			{
+				void* sub = nullptr;
+				std::string current;
+				if (!TryGetSubEntityByIndex(entity, i, sub) || sub == nullptr || !TryGetMaterialName(sub, current))
+				{
+					continue;
+				}
+				SubTint& tint = subs[i];
+				if (!tint.clone.empty() && current == tint.clone)
+				{
+					// Our clone is still assigned: only update the values.
+					if (tint.paint)
+					{
+						const float paintValue[4] = { TintChannel(r, strength), TintChannel(g, strength), TintChannel(b, strength), 2.0f };
+						any = OgreSurfaceParameters::SetOwnedVector(tint.clone, "teamPaint", paintValue) > 0 || any;
+					}
+					else
+					{
+						ApplyPassTint(tint, r, g, b, strength);
+						any = true;
+					}
+					continue;
+				}
+				if (!tint.clone.empty())
+				{
+					OgreSurfaceParameters::Release(tint.clone);    // swapped away by someone else
+				}
+				tint = SubTint{};
+				any = BuildSubTint(sub, current, tint, r, g, b, strength) || any;
+				if (tint.clone.empty())
+				{
+					tint = SubTint{};
+				}
+			}
+			if (!any)
+			{
+				ClearTint(handle);
+			}
+			return any;
+		}
+
+		float CheckTintStrength(lua_State* L, int idx)
+		{
+			const double v = luaL_optnumber(L, idx, 1.0);
+			return std::isfinite(v) ? static_cast<float>((std::min)((std::max)(v, 0.0), 1.0)) : -1.0f;
+		}
+
+		// Calls fn(handle) for every AllObjects() handle whose GetTeamNum equals
+		// `team`; returns how many fn calls returned true.
+		template <class Fn>
+		int ForEachTeamObject(lua_State* L, int team, Fn fn)
+		{
+			const int base = lua_gettop(L);
+			lua_getglobal(L, "AllObjects");
+			if (!lua_isfunction(L, -1) || lua_pcall(L, 0, 3, 0) != 0 || !lua_isfunction(L, base + 1))
+			{
+				lua_settop(L, base);
+				return 0;
+			}
+			int handled = 0;
+			for (int guard = 0; guard < 100000; ++guard)
+			{
+				lua_pushvalue(L, base + 1);
+				lua_pushvalue(L, base + 2);
+				lua_pushvalue(L, base + 3);
+				if (lua_pcall(L, 2, 1, 0) != 0 || !lua_islightuserdata(L, -1))
+				{
+					break;
+				}
+				lua_replace(L, base + 3);
+				const BZR::handle handle = reinterpret_cast<BZR::handle>(lua_touserdata(L, base + 3));
+				lua_getglobal(L, "GetTeamNum");
+				lua_pushlightuserdata(L, lua_touserdata(L, base + 3));
+				const bool ok = lua_isfunction(L, -2) && lua_pcall(L, 1, 1, 0) == 0 && lua_isnumber(L, -1)
+					&& static_cast<int>(lua_tonumber(L, -1)) == team;
+				lua_settop(L, base + 3);
+				if (ok && fn(handle))
+				{
+					++handled;
+				}
+			}
+			lua_settop(L, base);
+			return handled;
+		}
+	}
+
+	void ResetUnitTints() noexcept
+	{
+		while (!g_unitTints.empty())
+		{
+			ClearTint(g_unitTints.begin()->first);
+		}
+		g_tintSerial = 0;
+	}
+
+	// exu.SetUnitTint(handle, r, g, b[, strength]) -> boolean. Colours 0..1,
+	// strength 0..1 (default 1). Repeat calls update in place.
+	int SetUnitTint(lua_State* L)
+	{
+		const BZR::handle handle = CheckHandle(L, 1);
+		const float r = static_cast<float>(luaL_checknumber(L, 2));
+		const float g = static_cast<float>(luaL_checknumber(L, 3));
+		const float b = static_cast<float>(luaL_checknumber(L, 4));
+		const float strength = CheckTintStrength(L, 5);
+		if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b) || strength < 0.0f)
+		{
+			lua_pushboolean(L, 0);
+			return 1;
+		}
+		lua_pushboolean(L, ApplyTint(handle, r, g, b, strength) ? 1 : 0);
+		return 1;
+	}
+
+	// exu.ClearUnitTint(handle) -> boolean (true when a tint was removed).
+	int ClearUnitTint(lua_State* L)
+	{
+		lua_pushboolean(L, ClearTint(CheckHandle(L, 1)) ? 1 : 0);
+		return 1;
+	}
+
+	// exu.SetTeamColor(team, r, g, b[, strength]) -> number of objects tinted.
+	// Applies to the team's current objects only; call again (or SetUnitTint)
+	// for objects created later.
+	int SetTeamColor(lua_State* L)
+	{
+		const int team = luaL_checkint(L, 1);
+		const float r = static_cast<float>(luaL_checknumber(L, 2));
+		const float g = static_cast<float>(luaL_checknumber(L, 3));
+		const float b = static_cast<float>(luaL_checknumber(L, 4));
+		const float strength = CheckTintStrength(L, 5);
+		if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b) || strength < 0.0f)
+		{
+			lua_pushinteger(L, 0);
+			return 1;
+		}
+		lua_pushinteger(L, ForEachTeamObject(L, team, [&](BZR::handle h) { return ApplyTint(h, r, g, b, strength); }));
+		return 1;
+	}
+
+	// exu.ClearTeamColor(team) -> number of objects restored.
+	int ClearTeamColor(lua_State* L)
+	{
+		const int team = luaL_checkint(L, 1);
+		lua_pushinteger(L, ForEachTeamObject(L, team, [](BZR::handle h) { return ClearTint(h); }));
+		return 1;
+	}
 }
