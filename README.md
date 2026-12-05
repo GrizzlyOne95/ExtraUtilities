@@ -97,6 +97,12 @@ Linux can run the host-side validation lane directly:
 bash tests/linux/run.sh
 ```
 
+On Windows, run the same lane through WSL (Ubuntu with g++, python3-pil, python3-numpy, lua5.1 and Node 20+):
+
+```powershell
+powershell -File tests\linux\run-wsl.ps1
+```
+
 Lua 5.1, OgreMain, and OgreOverlay build dependencies required by EXU are included in the repository. If several MSVC toolsets are installed, pass `/p:VCToolsVersion=<version>` to select a recent one explicitly.
 
 The optional `third_party/ogre-1.10.0-bzr/Build-Ogre-BZR.ps1` workflow is only for rebuilding/comparing Battlezone-compatible Ogre binaries; it is not part of a normal EXU build.
