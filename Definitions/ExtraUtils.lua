@@ -6756,6 +6756,24 @@ function exu.SetBuildTimeLeft(h, seconds) end
 --- @return string? odf
 function exu.GetBuildingOdf(h) end
 
+--- The build item the local player has highlighted in a producer's build menu
+--- but not yet confirmed, or nil. The engine keeps this per producer in its
+--- mode list. Only a ConstructionRig (item chosen, placement pending) or an
+--- Armory (item chosen, target pending) holds such a selection; it clears when
+--- the producer is deselected. A Recycler or Factory turns the key press straight
+--- into a build order, so it always returns nil: use exu.GetBuildingOdf for that.
+--- `slot` is the mode-list index (the menu key, 1-9). `menu` is the Armory page
+--- ("main", "cannons", "rockets", "mortars", "specials") and absent otherwise.
+--- Reads local UI state; no network gate.
+--- ```lua
+--- local sel = exu.GetSelectedBuildOption(rig)
+--- if sel then print(sel.odf, sel.slot) end
+--- ```
+--- @nodiscard
+--- @param producer Handle
+--- @return { producer: Handle, odf: string, slot: integer, menu: string? }?
+function exu.GetSelectedBuildOption(producer) end
+
 --- True when the handle is a Craft currently playing its deploy transition (state 1).
 --- False for invalid handles, non-craft objects, or craft in any other deploy state.
 --- ```lua

@@ -1277,6 +1277,7 @@ namespace ExtraUtilities::Lua
             { "GetBuildTimeLeft", &ProducerScrap::GetBuildTimeLeft },
             { "SetBuildTimeLeft", &ProducerScrap::SetBuildTimeLeft },
             { "GetBuildingOdf", &ProducerScrap::GetBuildingOdf },
+            { "GetSelectedBuildOption", &ProducerScrap::GetSelectedBuildOption },
             { "GetCurScrapHold", &ProducerScrap::GetCurScrapHold },
             { "SetCurScrapHold", &ProducerScrap::SetCurScrapHold },
             { "GetMaxScrapHold", &ProducerScrap::GetMaxScrapHold },
