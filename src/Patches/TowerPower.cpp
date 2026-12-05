@@ -72,25 +72,27 @@ namespace ExtraUtilities::Patch::TowerPower
 
 		std::uint32_t __cdecl PowerFilter(const float* position, int team, std::uint32_t previous)
 		{
-			if (g_overrides.empty() && g_planted.empty())
-				return CallFindPower(position, team, previous);
-
 			auto* object = reinterpret_cast<BZR::GameObject*>(
 				reinterpret_cast<std::uintptr_t>(position) - kPositionOffset);
-			BZR::handle self = 0;
-			if (!Lua::GameObject::Detail::TryGetHandleFromObject(object, self))
-				return CallFindPower(position, team, previous);
 
-			const auto forced = g_overrides.find(self);
-			if (forced != g_overrides.end())
-				return forced->second.powered ? self : 0u;
-
-			const auto planted = g_planted.find(self);
-			if (planted != g_planted.end())
+			if (!g_overrides.empty())
 			{
-				g_planted.erase(planted);
-				if (previous == self)
-					previous = 0;
+				BZR::handle self = 0;
+				if (Lua::GameObject::Detail::TryGetHandleFromObject(object, self))
+				{
+					const auto forced = g_overrides.find(self);
+					if (forced != g_overrides.end())
+						return forced->second.powered ? self : 0u;
+				}
+			}
+
+			// A tower is never its own plant. A self handle left by a released
+			// override (or restored from a save made while forced on) would
+			// otherwise always resolve at distance 0 and keep the tower powered.
+			if (previous != 0 && BZR::GameObject::GetObj(previous) == object)
+			{
+				g_planted.erase(previous);
+				previous = 0;
 			}
 			return CallFindPower(position, team, previous);
 		}
@@ -240,11 +242,13 @@ namespace ExtraUtilities::Patch::TowerPower
 		}
 	}
 
-	void Clear(std::uint32_t handle) noexcept
+	bool Clear(std::uint32_t handle) noexcept
 	{
-		// A planted self handle stays in g_planted; the filter replaces it on
-		// the tower's next refresh so the stock transition runs.
+		// Installs the sites too, so releasing a tower loaded from a save made
+		// while forced on works without a prior Set. The filter drops any self
+		// handle on the tower's next refresh so the stock transition runs.
 		g_overrides.erase(handle);
+		return EnsureSites();
 	}
 
 	void Reset() noexcept

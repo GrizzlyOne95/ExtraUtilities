@@ -25,7 +25,7 @@ namespace ExtraUtilities::Patch::TowerPower
 	// The call sites install lazily on first use and fail closed: Set returns
 	// false on an unqualified build or when any site's bytes do not match.
 	bool Set(std::uint32_t handle, Field field, bool powered) noexcept;
-	void Clear(std::uint32_t handle) noexcept;
+	bool Clear(std::uint32_t handle) noexcept;
 
 	// Mission-scoped: drops every override, leaves the sites installed.
 	void Reset() noexcept;

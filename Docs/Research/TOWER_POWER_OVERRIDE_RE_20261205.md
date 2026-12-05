@@ -61,3 +61,8 @@ through the patched call site and stays compatible.
   real in-range plant; with none in range it is left (writing 0 would skip the
   off transition and unbalance the comm tower team count +0x1178).
 - A save made while forced on, loaded without EXU, may keep the tower powered.
+- Whenever the sites are installed, the filter replaces a `prev` that resolves
+  to the tower itself with 0, so a leftover self handle (from the case above, or
+  from a save made while forced on and loaded with EXU) clears on the next
+  refresh. `exu.TogglePower(h, nil)` installs the sites, so after such a load it
+  releases the tower without a prior true/false call.

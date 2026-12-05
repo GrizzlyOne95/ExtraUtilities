@@ -337,8 +337,7 @@ namespace ExtraUtilities::Lua::GameObject
         if (BZR::GameObject::GetObj(handle) == nullptr) { lua_pushboolean(L, 0); return 1; }
         if (release)
         {
-            Patch::TowerPower::Clear(handle);
-            lua_pushboolean(L, 1);
+            lua_pushboolean(L, Patch::TowerPower::Clear(handle) ? 1 : 0);
             return 1;
         }
         const auto field = isTurret ? Patch::TowerPower::Field::GunTower
