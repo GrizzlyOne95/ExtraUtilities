@@ -21,6 +21,7 @@
 #include "Util/BuildValidation.h"
 
 #include "Patches/GlobalTurbo.h"
+#include "Patches/TowerPower.h"
 #include "Util/Logging.h"
 #include "LuaHelpers.h"
 #include "Ogre/Ogre.h"
@@ -311,6 +312,37 @@ namespace ExtraUtilities::Lua::GameObject
             powered = powerHandle != 0;
         }
         lua_pushboolean(L, powered);
+        return 1;
+    }
+
+    // exu.TogglePower(h, powered) -> boolean. true/false forces the power state
+    // of a turret, commtower or shieldtower; nil releases the override back to
+    // stock. false for any other class, a dead handle, or when the power
+    // refresh call sites did not qualify on this build.
+    int TogglePower(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        const bool release = lua_isnoneornil(L, 2);
+        const bool powered = !release && lua_toboolean(L, 2) != 0;
+        if (!RuntimeGate::IsSupported() || !handle) { lua_pushboolean(L, 0); return 1; }
+        lua_getglobal(L, "GetClassLabel");
+        if (!lua_isfunction(L, -1)) { lua_pushboolean(L, 0); return 1; }
+        lua_pushvalue(L, 1); lua_call(L, 1, 1);
+        const char* label = lua_tostring(L, -1);
+        const bool isTurret = label && std::strcmp(label, "turret") == 0;
+        const bool usesPowerHandle = label &&
+            (std::strcmp(label, "commtower") == 0 || std::strcmp(label, "shieldtower") == 0);
+        if (!isTurret && !usesPowerHandle) { lua_pushboolean(L, 0); return 1; }
+        if (isTurret && !TowerPowerLayoutSupported()) { lua_pushboolean(L, 0); return 1; }
+        if (BZR::GameObject::GetObj(handle) == nullptr) { lua_pushboolean(L, 0); return 1; }
+        if (release)
+        {
+            lua_pushboolean(L, Patch::TowerPower::Clear(handle) ? 1 : 0);
+            return 1;
+        }
+        const auto field = isTurret ? Patch::TowerPower::Field::GunTower
+                                    : Patch::TowerPower::Field::CommOrShieldTower;
+        lua_pushboolean(L, Patch::TowerPower::Set(handle, field, powered) ? 1 : 0);
         return 1;
     }
 

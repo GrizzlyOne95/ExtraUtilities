@@ -898,6 +898,7 @@ namespace ExtraUtilities::Lua
 			{ "IsCommTowerPowered", &GameObject::IsCommTowerPowered },
             { "IsGunTowerPowered", &GameObject::IsGunTowerPowered },
             { "IsPowered", &GameObject::IsPowered },
+            { "TogglePower", &GameObject::TogglePower },
 			{ "IsObjectiveOn",	&GameObject::IsObjectiveOn },
 			{ "GetHandle",		&GameObject::GetHandle },
 			{ "GetEntityVisible", &GameObject::GetEntityVisible },

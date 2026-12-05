@@ -1147,6 +1147,21 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
+	namespace TowerPower
+	{
+		enum : uintptr_t
+		{
+			// function: uint32 __cdecl(const float* pos, int team, uint32 prevPowerHandle)
+			FindPowerSource = 0x005CA740u,
+			// hook site (5 bytes: call rel32; cdecl, caller pops)
+			CommTowerFindPowerCall = 0x0049BB2Fu,
+			// hook site (5 bytes: call rel32; cdecl, caller pops)
+			ShieldTowerFindPowerCall = 0x005D0D0Fu,
+			// hook site (5 bytes: call rel32; cdecl, caller pops)
+			GunTowerFindPowerCall = 0x005F0782u,
+		};
+	}
+
 	namespace InterfacePresentation
 	{
 		enum : uintptr_t
@@ -1192,5 +1207,5 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
-	inline constexpr unsigned kEntryCount = 420u;
+	inline constexpr unsigned kEntryCount = 424u;
 }

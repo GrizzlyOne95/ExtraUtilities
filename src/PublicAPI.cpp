@@ -73,6 +73,7 @@
 #include "Patches/KillMessages.h"
 #include "Patches/TargetChangedCallback.h"
 #include "Patches/UnitDamage.h"
+#include "Patches/TowerPower.h"
 #include "Patches/UnitVo.h"
 #include "Scanner.h"
 #include "UI/ControlPanel.h"
@@ -205,6 +206,7 @@ namespace ExtraUtilities::Lua
 		PathBlock::ResetMissionState();
 		Multiplayer::ResetMissionState();
 		Plant::ResetMissionState();
+		Patch::TowerPower::Reset();
 		Patch::AiTargetSelect::dispatchEnabled = false;
 		Patch::AiTargetSelect::scoreDispatchEnabled = false;
 	}
@@ -236,6 +238,7 @@ namespace ExtraUtilities::Lua
 			BettyVoice::Shutdown();
 			SmallCalls::ShutdownSatelliteOverride();
 			Patch::UnitDamage::Shutdown();
+			Patch::TowerPower::Shutdown();
 			ResetMissionScopedState();
 			Overlay::ShutdownOverlaySupport();
 			StaticGeometry::Shutdown();
@@ -258,6 +261,7 @@ namespace ExtraUtilities::Lua
             ConstructionHologram::Shutdown();
 			try { BasicPatch::UnloadAllPatches(); } catch (...) {}
 			SmallCalls::ShutdownSatelliteOverride();
+			Patch::TowerPower::Shutdown();
 			ResetMissionScopedState();
 			VehicleControl::Shutdown();
 			PlayerControls::Shutdown();
