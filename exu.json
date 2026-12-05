@@ -1603,14 +1603,6 @@
         "note": "Bytes at 0x0045D45B: 75 0F 8B 4D E4 E8 4B F0 FF FF 25 00 02 00 00 74 0D 8B 4D E4 E8 3C F0 FF FF 83 E0 30 74 17. 1.5 AiMission::Update 0x00401C41 checked only the user in single player; Redux has no Net_IsNetGame branch here. LuaMission and LuaMissionMP Update (FUN_0050AA10) call FUN_0045D240. Not patched by BZR-OpenShim (grep 2026-11-23). Verified against GOG 2.2.301 2026-11-23 (Ghidra decompile on /battlezone98redux.exe-007c64 plus raw bytes via the PE reader); pattern unique in the GOG exe image."
       }
     },
-    "Steam": {
-      "steam64": {
-        "address": "0x0260B1D0",
-        "type": "uint64_t*",
-        "description": "Local player's 64-bit Steam ID.",
-        "pattern": null
-      }
-    },
     "SaveGame": {
       "SaveGame": {
         "address": "0x004FD190",

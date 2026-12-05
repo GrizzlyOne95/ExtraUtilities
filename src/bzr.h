@@ -580,11 +580,6 @@ namespace BZR
 		inline uint8_t musicOffset = 0x2A;
 	}
 
-	namespace Steam
-	{
-		inline auto steam64 = (uint64_t*)EngineAddresses::Steam::steam64;
-	}
-
 	namespace Radar
 	{
 		inline auto state = (uint8_t*)EngineAddresses::Radar::state;

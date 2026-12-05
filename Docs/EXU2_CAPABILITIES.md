@@ -109,8 +109,8 @@ number or object handle. Each call resolves the current NetPlayer, checks its ID
 and inspects the native provider tag. Only Steam individual-account identities
 are returned, as decimal strings without Lua double-precision loss. GOG IDs,
 absent/disconnected players, singleplayer, and failed qualification return nil.
-No identity is cached after disconnect. Existing local `GetSteam64()` behavior
-is unchanged. Native consumers use `EXU_GetPlayerSteam64`.
+No identity is cached after disconnect. Local `GetSteam64()` reads the game's
+steam_api.dll ("0" without Steam). Native consumers use `EXU_GetPlayerSteam64`.
 
 ## EXU command and variable registry
 
