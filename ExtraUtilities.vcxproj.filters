@@ -287,6 +287,9 @@
     <ClCompile Include="src\Patches\TowerPower.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
+    <ClCompile Include="src\Patches\UnitAggression.cpp">
+      <Filter>Source Files\Patches</Filter>
+    </ClCompile>
     <ClCompile Include="src\Patches\ShotConvergence.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
@@ -733,6 +736,9 @@
       <Filter>Header Files\Patches</Filter>
     </ClInclude>
     <ClInclude Include="src\Patches\TowerPower.h">
+      <Filter>Header Files\Patches</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Patches\UnitAggression.h">
       <Filter>Header Files\Patches</Filter>
     </ClInclude>
     <ClInclude Include="src\Game\UnitDamagePolicy.h">

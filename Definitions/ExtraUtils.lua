@@ -6639,6 +6639,40 @@ function exu.IsPowered(handle) end
 --- @return boolean false for other classes, dead handles or unsupported builds
 function exu.TogglePower(handle, powered) end
 
+--- @class UnitAggression
+--- @field difficulty number AI task difficulty 0..4 (fractions allowed). Below 4 the AI's aim wobbles
+--- (more at lower values); target lead scales by d*.5 - .5 (none at 1, full at 3); 2+ jinks after being hit,
+--- 3+ dodges the target's line of fire and uses special defensive weapons, 4 dodges incoming ordnance.
+
+--- Pins one unit's AI difficulty instead of the stock choice (global difficulty for enemy AI, 4 for the
+--- player's team and in multiplayer). Applies on the unit's next AI tick. Ranges and retarget period are
+--- exu.SetAiUnitTuning. Local only: in multiplayer every peer's script must set the same value.
+--- Mission-scoped: cleared when the Lua state closes; a destroyed unit's entry is dropped.
+--- ```lua
+--- exu.SetUnitAggression(GetHandle("ace"), { difficulty = 4 })
+--- ```
+--- @param handle Handle
+--- @param params UnitAggression
+--- @return boolean false for a dead handle, missing/out-of-range difficulty or an unsupported build
+function exu.SetUnitAggression(handle, params) end
+
+--- The unit's aggression override, or nil when it runs on the stock difficulty.
+--- ```lua
+--- local a = exu.GetUnitAggression(GetHandle("ace"))
+--- if a then print(a.difficulty) end
+--- ```
+--- @param handle Handle
+--- @return UnitAggression|nil
+function exu.GetUnitAggression(handle) end
+
+--- Releases a unit's aggression override; its next AI tick uses the stock difficulty again.
+--- ```lua
+--- exu.ClearUnitAggression(GetHandle("ace"))
+--- ```
+--- @param handle Handle
+--- @return boolean true if an override was removed
+function exu.ClearUnitAggression(handle) end
+
 --- Optional shared scorched debris finish, creation-time only; disabled on Lua-state teardown.
 --- ```lua
 --- exu.SetReactiveChunksEnabled(true)

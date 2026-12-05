@@ -1162,6 +1162,15 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
+	namespace UnitAggression
+	{
+		enum : uintptr_t
+		{
+			// hook site (8 bytes: movss [ecx+0x98], xmm0; ECX = UnitTask, XMM0 = effective difficulty)
+			SkillStore = 0x00600307u,
+		};
+	}
+
 	namespace InterfacePresentation
 	{
 		enum : uintptr_t
@@ -1207,5 +1216,5 @@ namespace ExtraUtilities::EngineAddresses
 		};
 	}
 
-	inline constexpr unsigned kEntryCount = 424u;
+	inline constexpr unsigned kEntryCount = 425u;
 }

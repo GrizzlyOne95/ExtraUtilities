@@ -69,6 +69,9 @@ namespace ExtraUtilities::Lua::GameObject
 	int IsGunTowerPowered(lua_State* L);
 	int IsPowered(lua_State* L);
 	int TogglePower(lua_State* L);
+	int SetUnitAggression(lua_State* L);
+	int GetUnitAggression(lua_State* L);
+	int ClearUnitAggression(lua_State* L);
 	int IsObjectiveOn(lua_State* L);
 
 	int GetHandle(lua_State* L);

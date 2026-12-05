@@ -3108,6 +3108,16 @@
         "note": "Released GOG 2.2.301. Retargeted by exu.TogglePower; fail closed on preimage mismatch."
       }
     },
+    "UnitAggression": {
+      "SkillStore": {
+        "address": "0x00600307",
+        "type": "hook site (8 bytes: movss [ecx+0x98], xmm0; ECX = UnitTask, XMM0 = effective difficulty)",
+        "description": "UnitTask::Execute (0x006002A0) store of the per-tick effective difficulty to UnitTask::skill (+0x98): global difficulty for opposing single-player teams, 4.0 for the user's team and in network games.",
+        "pattern": "F3 0F 11 81 98 00 00 00 8B 55 FC 8B 42 10 50 E8 15 EA FF FF",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Retargeted by exu.SetUnitAggression; fail closed on preimage mismatch. See Docs/Research/UNIT_AGGRESSION_RE_20261205.md."
+      }
+    },
     "InterfacePresentation": {
       "Sprite": {
         "address": "0x0068CA30",
