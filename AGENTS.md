@@ -28,7 +28,7 @@ EXU is the reusable Lua/native runtime library for Battlezone 98 Redux (`Grizzly
 - Inspect `git status -sb` and the relevant diff before editing. Preserve unrelated work.
 - Use one `agent/<short-description>` branch per workstream, normally from current `origin/main`; do not reuse finished branches or mix unrelated follow-ups.
 - Start exploratory runtime or rendering work with the smallest testable API/prototype and targeted checks. Expand to full qualification, publication docs, or broad cleanup only after the direction is accepted or when explicitly requested.
-- A normal Windows release build is `msbuild ExtraUtilities.sln /p:Configuration=Release /p:Platform=x86`. Host-side checks use `bash tests/linux/run.sh`. The committed Ogre headers under `third_party/ogre-1.10.0-bzr/include/` are authoritative; `_work/` is generated scratch.
+- A normal Windows release build is `msbuild ExtraUtilities.sln /p:Configuration=Release /p:Platform=x86`. Host-side checks use `bash tests/linux/run.sh`; on Windows run them through WSL with `powershell -File tests/linux/run-wsl.ps1` (never report them as "can't run here"). The committed Ogre headers under `third_party/ogre-1.10.0-bzr/include/` are authoritative; `_work/` is generated scratch.
 - For a new Redux executable/build, follow `ARCHITECTURE.md` and use `tools/`; do not invent replacement signatures for failed or ambiguous targets.
 - Stage only task-owned files. Do not blanket-stage, clean, restore, force-push, or rewrite shared history. Agents may commit and push coherent checkpoints; merges, releases/tags, Workshop publication, and live deployment require explicit user instruction.
 - Do not commit secrets, credentials, player/save state, transient logs, crash dumps, build output, or generated scratch.
