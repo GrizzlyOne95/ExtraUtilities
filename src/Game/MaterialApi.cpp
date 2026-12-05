@@ -770,12 +770,12 @@ namespace ExtraUtilities::Lua::GameObject
 			return 1.0f + (color - 1.0f) * strength;
 		}
 
-		void ApplyPassTint(SubTint& sub, float r, float g, float b, float strength)
+		bool ApplyPassTint(SubTint& sub, float r, float g, float b, float strength)
 		{
 			std::vector<::Ogre::Pass*> passes;
-			if (!TryCollectMaterialTintPasses(sub.clone, "General", -1, false, passes))
+			if (!TryCollectMaterialTintPasses(sub.clone, "General", -1, false, passes) || passes.empty())
 			{
-				return;
+				return false;
 			}
 			const bool capture = sub.baseDiffuse.empty();
 			for (size_t i = 0; i < passes.size(); ++i)
@@ -800,6 +800,7 @@ namespace ExtraUtilities::Lua::GameObject
 				TrySetPassAmbient(passes[i], a);
 				TrySetPassDiffuse(passes[i], d);
 			}
+			return true;
 		}
 
 		// Builds the clone for a sub-entity whose current material is `current`.
@@ -826,14 +827,17 @@ namespace ExtraUtilities::Lua::GameObject
 				return false;
 			}
 			out.clone = name;
+			if (!out.paint && !ApplyPassTint(out, r, g, b, strength))
+			{
+				OgreSurfaceParameters::Release(name);
+				out.clone.clear();
+				return false;
+			}
 			if (!OgreSurfaceParameters::Assign(sub, name))
 			{
 				OgreSurfaceParameters::Release(name);
+				out.clone.clear();
 				return false;
-			}
-			if (!out.paint)
-			{
-				ApplyPassTint(out, r, g, b, strength);
 			}
 			return true;
 		}
@@ -849,15 +853,27 @@ namespace ExtraUtilities::Lua::GameObject
 			for (size_t i = 0; i < found->second.size(); ++i)
 			{
 				const SubTint& tint = found->second[i];
+				if (tint.clone.empty())
+				{
+					continue;
+				}
 				void* sub = nullptr;
 				std::string current;
+				bool safeToRelease = true;
 				if (entity != nullptr && TryGetSubEntityByIndex(entity, static_cast<uint32_t>(i), sub) && sub != nullptr
-					&& TryGetMaterialName(sub, current) && current == tint.clone
-					&& TrySetMaterialNameSubEntity(sub, tint.original, "Autodetect"))
+					&& TryGetMaterialName(sub, current) && current == tint.clone)
 				{
-					OgreSurfaceParameters::NotifyVariant(entity, static_cast<unsigned int>(i), tint.clone, tint.original);
+					// Still assigned: release only after a successful restore.
+					safeToRelease = TrySetMaterialNameSubEntity(sub, tint.original, "Autodetect");
+					if (safeToRelease)
+					{
+						OgreSurfaceParameters::NotifyVariant(entity, static_cast<unsigned int>(i), tint.clone, tint.original);
+					}
 				}
-				OgreSurfaceParameters::Release(tint.clone);
+				if (safeToRelease)
+				{
+					OgreSurfaceParameters::Release(tint.clone);
+				}
 			}
 			g_unitTints.erase(found);
 			return true;
@@ -901,8 +917,7 @@ namespace ExtraUtilities::Lua::GameObject
 					}
 					else
 					{
-						ApplyPassTint(tint, r, g, b, strength);
-						any = true;
+						any = ApplyPassTint(tint, r, g, b, strength) || any;
 					}
 					continue;
 				}
@@ -922,6 +937,21 @@ namespace ExtraUtilities::Lua::GameObject
 				ClearTint(handle);
 			}
 			return any;
+		}
+
+		// Drops tints (and releases their clones) whose object no longer has a
+		// live entity, so handles of destroyed objects cannot pin the pool.
+		void PruneDeadTints()
+		{
+			for (auto it = g_unitTints.begin(); it != g_unitTints.end();)
+			{
+				const BZR::handle handle = it->first;
+				++it;
+				if (GetRenderableEntity(handle) == nullptr)
+				{
+					ClearTint(handle);
+				}
+			}
 		}
 
 		float CheckTintStrength(lua_State* L, int idx)
@@ -992,6 +1022,7 @@ namespace ExtraUtilities::Lua::GameObject
 			lua_pushboolean(L, 0);
 			return 1;
 		}
+		PruneDeadTints();
 		lua_pushboolean(L, ApplyTint(handle, r, g, b, strength) ? 1 : 0);
 		return 1;
 	}
@@ -1018,6 +1049,7 @@ namespace ExtraUtilities::Lua::GameObject
 			lua_pushinteger(L, 0);
 			return 1;
 		}
+		PruneDeadTints();
 		lua_pushinteger(L, ForEachTeamObject(L, team, [&](BZR::handle h) { return ApplyTint(h, r, g, b, strength); }));
 		return 1;
 	}

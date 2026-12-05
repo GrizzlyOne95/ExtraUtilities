@@ -6506,7 +6506,8 @@ function exu.SetSurfaceMaterial(target, index, name) end
 function exu.SetMaterialShaderVector(material, parameter, x, y, z, w, technique, pass, group) end
 
 --- Tints one object's entity without touching shared materials. Each sub-entity gets its own
---- owned clone (counts toward the 1024 surface-material cap). Where `<material>_tm` (a masked
+--- owned clone (one per sub-entity; shares the 1024 surface-material cap with CloneSurfaceMaterial,
+--- so a tint fails once the pool is full). Tints of destroyed objects are pruned on the next Set call. Where `<material>_tm` (a masked
 --- twin, e.g. Campaign Reimagined's) exists and declares `teamPaint` (DX11 Enhanced en-high),
 --- the masked `teamPaint` uniform is used; otherwise the clone's pass ambient/diffuse are
 --- multiplied by the colour (DX9/Redux and unmasked materials). Colours are 0..1; strength 0..1
