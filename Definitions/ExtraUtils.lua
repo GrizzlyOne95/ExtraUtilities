@@ -6505,6 +6505,46 @@ function exu.SetSurfaceMaterial(target, index, name) end
 --- @return integer changedPasses
 function exu.SetMaterialShaderVector(material, parameter, x, y, z, w, technique, pass, group) end
 
+--- Tints one object's entity without touching shared materials. Each sub-entity gets its own
+--- owned clone (one per sub-entity; shares the 1024 surface-material cap with CloneSurfaceMaterial,
+--- so a tint fails once the pool is full). Tints of destroyed objects are pruned on the next Set call. Where `<material>_tm` (a masked
+--- twin, e.g. Campaign Reimagined's) exists and declares `teamPaint` (DX11 Enhanced en-high),
+--- the masked `teamPaint` uniform is used; otherwise the clone's pass ambient/diffuse are
+--- multiplied by the colour (DX9/Redux and unmasked materials). Colours are 0..1; strength 0..1
+--- (default 1) blends the tint toward neutral white. Repeat calls update in place. Returns false
+--- for a bad handle, no entity, or non-finite values. Cleared at mission end.
+--- ```lua
+--- local ok = exu.SetUnitTint(GetPlayerHandle(), 1.0, 0.3, 0.2)
+--- exu.ClearUnitTint(GetPlayerHandle())
+--- ```
+--- @param h Handle
+--- @param r number
+--- @param g number
+--- @param b number
+--- @param strength number? default 1
+--- @return boolean
+function exu.SetUnitTint(h, r, g, b, strength) end
+
+--- Restores the object's original sub-entity materials and releases the tint clones.
+--- @param h Handle
+--- @return boolean true when a tint was removed
+function exu.ClearUnitTint(h) end
+
+--- Applies SetUnitTint to every current object of `team` (via AllObjects/GetTeamNum). Objects
+--- created later are not tinted automatically: call again, or call SetUnitTint from AddObject.
+--- @param team integer
+--- @param r number
+--- @param g number
+--- @param b number
+--- @param strength number? default 1
+--- @return integer tinted number of objects tinted
+function exu.SetTeamColor(team, r, g, b, strength) end
+
+--- Applies ClearUnitTint to every current object of `team`.
+--- @param team integer
+--- @return integer restored number of objects restored
+function exu.ClearTeamColor(team) end
+
 --- Replaces an alias/unit texture across an owned clone's techniques, including Glow.
 --- ```lua
 --- local changedUnits = exu.SetSurfaceTexture("exu_surface_my_clone", "diffuse", "my_texture.dds")
