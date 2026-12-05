@@ -343,6 +343,7 @@
     <ClInclude Include="src\Game\BuildEventsCore.h" />
     <ClInclude Include="src\Game\ProducerScrap.h" />
     <ClInclude Include="src\Game\ProducerScrapCore.h" />
+    <ClInclude Include="src\Game\ModeListLayout.h" />
     <ClInclude Include="src\Game\ConsoleRegistry.h" />
     <ClInclude Include="src\Game\ProjectionBindings.h" />
     <ClInclude Include="src\Game\SteamIdentity.h" />

@@ -46,9 +46,21 @@
 //   Lua BuildAt -> 0x5CC6E0: what = 0x15, where = new anonymous AiPath (0x460490), param = class
 //   Lua SetCommand 0x504230: a string param goes through GameObjectClass::Find (FUN_004ff060)
 //   AiPath { const char* label @0; int count @4; float* points @8 ({x, z} pairs) }
+//
+// Build-menu selection (exu.GetSelectedBuildOption); ModeList layout in ModeListLayout.h.
+//   ControlPanel::Render 0x4A08E0 copies the first selected object's 13 ModeList dwords to
+//     its own panel+0x113C every frame (lines 796-802), so the panel highlight is that object's.
+//   ConstructionRig::SetActiveMode 0x49D0E0 / Armory::SetActiveMode 0x472C10, class value
+//     (> 0x1A): SetActive(FindMode(cls)) on the object's ModeList and return false, so the
+//     panel stays open with the item highlighted until placement / target is confirmed.
+//   Producer::SetActiveMode 0x5AEAB0 (Recycler, Factory): class value -> SetCommand(CMD_BUILD)
+//     and return true, so the panel closes (SelectNone); no pending selection exists.
+//   Deselect (vtable slot 9): rig 0x49CCD0 and Armory 0x472650 call SetActive(0); Armory
+//     also resets its page +0x378 (0 main, 1..4 cannons/rockets/mortars/specials).
 
 #include "Game/ProducerScrap.h"
 #include "Game/ProducerScrapCore.h"
+#include "Game/ModeListLayout.h"
 #include "LuaHelpers.h"
 #include "Util/EngineAddresses.generated.h"
 #include "Util/FeatureQualification.h"
@@ -59,6 +71,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 
 namespace ExtraUtilities::Lua::ProducerScrap
 {
@@ -81,6 +94,8 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		constexpr std::uintptr_t kCurrentCommandOffset = 0xA8;  // GameObject AiCmdInfo
 		constexpr std::int32_t kCmdBuild = 0x15;
 		constexpr std::size_t kMaxLabel = 64;
+		constexpr std::uint32_t kLastNamedMode = 0x1A;          // ModeList values above are GameObjectClass*
+		constexpr std::uintptr_t kArmoryPageOffset = 0x378;     // Armory::SetActiveMode 0x472C10
 
 		struct AiCmdInfoLayout
 		{
@@ -378,6 +393,35 @@ namespace ExtraUtilities::Lua::ProducerScrap
 			__except (Seh::Filter(GetExceptionCode())) { return false; }
 		}
 
+		// The class a ConstructionRig or Armory has highlighted in its own ModeList, awaiting
+		// placement or a target. Only the slots each class lists build items in are accepted
+		// (see ModeListLayout.h). armoryPage is -1 for a ConstructionRig.
+		bool ReadSelectedBuildOptionSeh(void* obj, std::uint32_t& slot, char (&odf)[9], std::int32_t& armoryPage) noexcept
+		{
+			namespace ML = ExtraUtilities::ModeListLayout;
+			std::uint32_t enabledMask = 0, mode = 0;
+			if (!ML::TryReadActive(obj, enabledMask, slot, mode) || mode <= kLastNamedMode) return false;
+			__try
+			{
+				if (MsvcRtti::HasBaseUnsafe(obj, ".?AVConstructionRig@@"))
+				{
+					if (slot < ML::kRigBuildFirstSlot || slot > ML::kRigBuildLastSlot) return false;
+					armoryPage = -1;
+				}
+				else if (MsvcRtti::HasBaseUnsafe(obj, ".?AVArmory@@"))
+				{
+					if (slot < ML::kArmoryBuildFirstSlot || slot > ML::kArmoryBuildLastSlot) return false;
+					armoryPage = Field<std::int32_t>(obj, kArmoryPageOffset);
+				}
+				else
+				{
+					return false;
+				}
+				return ReadClassOdfUnsafe(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(mode)), odf) && odf[0];
+			}
+			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
 		void* ObjectArg(lua_State* L)
 		{
 			const BZR::handle h = CheckHandle(L, 1);
@@ -487,6 +531,33 @@ namespace ExtraUtilities::Lua::ProducerScrap
 				lua_setfield(L, -2, "progress");
 			}
 			lua_rawseti(L, list, ++n);
+		}
+		return 1;
+	}
+
+	int GetSelectedBuildOption(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		std::uint32_t slot = 0;
+		char odf[9]{};
+		std::int32_t armoryPage = -1;
+		if (!obj || !ProducerCallsQualified() || !ReadSelectedBuildOptionSeh(obj, slot, odf, armoryPage))
+		{
+			lua_pushnil(L);
+			return 1;
+		}
+		static constexpr const char* kArmoryPages[] = { "main", "cannons", "rockets", "mortars", "specials" };
+		lua_createtable(L, 0, 4);
+		lua_pushvalue(L, 1);
+		lua_setfield(L, -2, "producer");
+		lua_pushstring(L, odf);
+		lua_setfield(L, -2, "odf");
+		lua_pushinteger(L, static_cast<lua_Integer>(slot));
+		lua_setfield(L, -2, "slot");
+		if (armoryPage >= 0 && armoryPage < static_cast<std::int32_t>(std::size(kArmoryPages)))
+		{
+			lua_pushstring(L, kArmoryPages[armoryPage]);
+			lua_setfield(L, -2, "menu");
 		}
 		return 1;
 	}

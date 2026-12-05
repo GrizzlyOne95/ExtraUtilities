@@ -18,6 +18,7 @@
 
 #include "GameObject.h"
 #include "GameObjectInternal.h"
+#include "Game/ModeListLayout.h"
 #include "Util/BuildValidation.h"
 
 #include "Patches/GlobalTurbo.h"
@@ -53,15 +54,14 @@ namespace ExtraUtilities::Lua::GameObject
 	namespace
 	{
 		constexpr size_t kGameObjectCarrierOffset = 0x1A0; // GOG: PDB 0x198 drifted +8 (0x198 is the scanner); see bzr.h
-		constexpr size_t kGameObjectModeListOffset = 0x1A4;            // GOG: 1.5 PDB 0x19C +8 (verified via MODEPROBE 2026-07-14)
-		constexpr size_t kGameObjectModeListEnabledMaskOffset = 0x1D0; // GOG: 1.5 PDB 0x1C8 +8 (real bitmask; 0x38F wingman, 0x0F producers)
-		constexpr size_t kGameObjectModeListActiveSlotOffset = 0x1D4;  // GOG: 1.5 PDB 0x1CC +8 (valid small slot index)
+		constexpr size_t kGameObjectModeListEnabledMaskOffset = ModeListLayout::kEnabledMaskOffset; // real bitmask; 0x38F wingman, 0x0F producers
+		constexpr size_t kGameObjectModeListActiveSlotOffset = ModeListLayout::kActiveSlotOffset;
 		constexpr size_t kGameObjectWeaponMaskOffset = 0x210;
 		constexpr uint32_t kWeaponMaskDecodeXor = 0x33333333u;
-		constexpr uint32_t kModeListEntryCount = 11u;
+		constexpr uint32_t kModeListEntryCount = ModeListLayout::kEntryCount;
 		constexpr uint32_t kConstructionRigBuildModeThreshold = 0x18u;
-		constexpr uint32_t kConstructionRigBuildFirstSlot = 3u;
-		constexpr uint32_t kConstructionRigBuildLastSlot = 9u;
+		constexpr uint32_t kConstructionRigBuildFirstSlot = ModeListLayout::kRigBuildFirstSlot;
+		constexpr uint32_t kConstructionRigBuildLastSlot = ModeListLayout::kRigBuildLastSlot;
 
 		bool TryGetWeaponSelectionState(
 			BZR::GameObject* obj,
@@ -108,32 +108,7 @@ namespace ExtraUtilities::Lua::GameObject
 			uint32_t& outActiveSlot,
 			uint32_t& outActiveMode)
 		{
-			outEnabledMask = 0;
-			outActiveSlot = 0xFFFFFFFFu;
-			outActiveMode = 0;
-			if (obj == nullptr)
-			{
-				return false;
-			}
-
-			__try
-			{
-				auto* objBytes = reinterpret_cast<uint8_t*>(obj);
-				outEnabledMask = *reinterpret_cast<uint32_t*>(objBytes + kGameObjectModeListEnabledMaskOffset);
-				outActiveSlot = *reinterpret_cast<uint32_t*>(objBytes + kGameObjectModeListActiveSlotOffset);
-				if (outActiveSlot < kModeListEntryCount)
-				{
-					outActiveMode = *reinterpret_cast<uint32_t*>(objBytes + kGameObjectModeListOffset + (outActiveSlot * sizeof(uint32_t)));
-				}
-				return true;
-			}
-			__except (Seh::Filter(GetExceptionCode()))
-			{
-				outEnabledMask = 0;
-				outActiveSlot = 0xFFFFFFFFu;
-				outActiveMode = 0;
-				return false;
-			}
+			return ModeListLayout::TryReadActive(obj, outEnabledMask, outActiveSlot, outActiveMode);
 		}
 
 		BZR::Scanner* GetLiveScanner(BZR::handle h)
