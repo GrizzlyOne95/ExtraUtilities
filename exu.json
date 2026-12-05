@@ -3082,6 +3082,40 @@
         "description": "Stock ConstructionDisplay instance; address qualified by DisplayReference, never written by this feature."
       }
     },
+    "TowerPower": {
+      "FindPowerSource": {
+        "address": "0x005CA740",
+        "type": "function: uint32 __cdecl(const float* pos, int team, uint32 prevPowerHandle)",
+        "description": "Shared power-plant search for gun/comm/shield towers. Returns prev if it still resolves and is in range, else the first in-range team power plant handle, else 0. Caller pops 0xC.",
+        "pattern": "55 8B EC 83 EC 2C 83 7D 0C 00 7D 07 33 C0 E9 C2 01 00 00 8B 45 10 50 E8",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Exactly three code xrefs (the call sites below). Used by exu.TogglePower."
+      },
+      "CommTowerFindPowerCall": {
+        "address": "0x0049BB2F",
+        "type": "hook site (5 bytes: call rel32; cdecl, caller pops)",
+        "description": "CommTower power refresh (0x0049BAE0) call FindPowerSource(this+0x108, team, this+0x238); result stored to +0x238.",
+        "pattern": "E8 0C EC 12 00 83 C4 0C 89 45 F8",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Retargeted by exu.TogglePower; fail closed on preimage mismatch."
+      },
+      "ShieldTowerFindPowerCall": {
+        "address": "0x005D0D0F",
+        "type": "hook site (5 bytes: call rel32; cdecl, caller pops)",
+        "description": "ShieldTower power refresh (0x005D0CC0) call FindPowerSource(this+0x108, team, this+0x238); result stored to +0x238.",
+        "pattern": "E8 2C 9A FF FF 83 C4 0C 89 45 F8",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. OpenShim team_filter_mines calls the stock refresh, so it also passes through this site."
+      },
+      "GunTowerFindPowerCall": {
+        "address": "0x005F0782",
+        "type": "hook site (5 bytes: call rel32; cdecl, caller pops)",
+        "description": "GunTower power refresh (0x005F0750) call FindPowerSource(this+0x108, team, this+0x2C0); result stored to +0x2C0.",
+        "pattern": "E8 B9 9F FD FF 83 C4 0C 8B 4D FC 89 81 C0 02 00 00",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Retargeted by exu.TogglePower; fail closed on preimage mismatch."
+      }
+    },
     "InterfacePresentation": {
       "Sprite": {
         "address": "0x0068CA30",

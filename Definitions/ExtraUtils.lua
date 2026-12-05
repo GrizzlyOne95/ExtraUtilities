@@ -6626,6 +6626,18 @@ function exu.IsGunTowerPowered(handle) end
 --- @return boolean|nil
 function exu.IsPowered(handle) end
 
+--- Forces the power state of a gun tower (turret), comm tower or shield tower; nil releases it to stock.
+--- Applies on the building's next power refresh and runs the stock on/off effects (lights, radar range).
+--- Mission-scoped: cleared when the Lua state closes. Not applied while a comm/shield tower's root node is hidden.
+--- ```lua
+--- exu.TogglePower(GetHandle("gtower1"), false) -- unpowered even beside a plant
+--- exu.TogglePower(GetHandle("gtower1"), nil)   -- back to stock
+--- ```
+--- @param handle Handle
+--- @param powered boolean|nil true or false to force, nil to release
+--- @return boolean false for other classes, dead handles or unsupported builds
+function exu.TogglePower(handle, powered) end
+
 --- Optional shared scorched debris finish, creation-time only; disabled on Lua-state teardown.
 --- ```lua
 --- exu.SetReactiveChunksEnabled(true)
