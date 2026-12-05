@@ -12,6 +12,8 @@ namespace ExtraUtilities::Lua::ProducerScrap
 	int GetBuildTimeLeft(lua_State* L);
 	int SetBuildTimeLeft(lua_State* L);
 	int GetBuildingOdf(lua_State* L);
+	int IsUnderConstruction(lua_State* L);
+	int GetActiveConstructions(lua_State* L);
 
 	int GetCurScrapHold(lua_State* L);
 	int SetCurScrapHold(lua_State* L);
