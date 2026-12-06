@@ -27,4 +27,7 @@ namespace ExtraUtilities::Lua::ProducerScrap
 
 	int IsDeploying(lua_State* L);
 	int IsUndeployed(lua_State* L);
+	int GetCommandPriority(lua_State* L);
+	int SetCommandPriority(lua_State* L);
+	int AllBuildings(lua_State* L);
 }

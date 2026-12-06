@@ -61,6 +61,7 @@
 #include "Game/ProducerScrap.h"
 #include "Game/ProducerScrapCore.h"
 #include "Game/ModeListLayout.h"
+#include "LuaCppBarrier.h"
 #include "LuaHelpers.h"
 #include "Util/EngineAddresses.generated.h"
 #include "Util/FeatureQualification.h"
@@ -343,6 +344,50 @@ namespace ExtraUtilities::Lua::ProducerScrap
 				return true;
 			}
 			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
+		bool WriteCommandPrioritySeh(void* obj, std::int32_t priority) noexcept
+		{
+			__try
+			{
+				Field<AiCmdInfoLayout>(obj, kCurrentCommandOffset).priority = priority;
+				return true;
+			}
+			__except (Seh::Filter(GetExceptionCode())) { return false; }
+		}
+
+		int AllBuildingsEmpty(lua_State* L)
+		{
+			lua_pushnil(L);
+			return 1;
+		}
+
+		int AllBuildingsNext(lua_State* L)
+		{
+			for (;;)
+			{
+				lua_pushvalue(L, lua_upvalueindex(1)); // AllObjects iterator fn
+				lua_pushvalue(L, lua_upvalueindex(2)); // state
+				lua_pushvalue(L, lua_upvalueindex(3)); // control var
+				lua_call(L, 2, 1);
+				if (lua_isnil(L, -1))
+				{
+					return 1;
+				}
+				lua_pushvalue(L, -1);
+				lua_replace(L, lua_upvalueindex(3)); // advance control var
+
+				lua_pushvalue(L, lua_upvalueindex(4)); // IsBuilding fn
+				lua_pushvalue(L, -2);                  // candidate handle
+				lua_call(L, 1, 1);
+				const bool isBuilding = lua_toboolean(L, -1) != 0;
+				lua_pop(L, 1); // pop IsBuilding result
+				if (isBuilding)
+				{
+					return 1; // candidate handle is on top of stack
+				}
+				lua_pop(L, 1); // pop non-building handle
+			}
 		}
 
 		bool ReadParamOdfSeh(std::int64_t param, char (&out)[9]) noexcept
@@ -648,5 +693,49 @@ namespace ExtraUtilities::Lua::ProducerScrap
 		if (hasLabel) lua_pushstring(L, label); else lua_pushnil(L);
 		PushVector(L, BZR::VECTOR_3D(x, y, z));
 		return 2;
+	}
+
+	int GetCommandPriority(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		AiCmdInfoLayout cmd{};
+		if (obj && ReadCommandSeh(obj, cmd)) lua_pushinteger(L, cmd.priority); else lua_pushnil(L);
+		return 1;
+	}
+
+	int SetCommandPriority(lua_State* L)
+	{
+		void* obj = ObjectArg(L);
+		const double value = luaL_checknumber(L, 2);
+		std::int32_t priority = 0;
+		lua_pushboolean(L, obj && Core::TryCommandPriority(value, priority) && WriteCommandPrioritySeh(obj, priority));
+		return 1;
+	}
+
+	int AllBuildings(lua_State* L)
+	{
+		lua_getglobal(L, "AllObjects");
+		if (!lua_isfunction(L, -1))
+		{
+			lua_pop(L, 1);
+			lua_pushcfunction(L, &CppBarrier<AllBuildingsEmpty>);
+			return 1;
+		}
+		lua_call(L, 0, 3); // pushes iterFn, state, initKey
+		if (!lua_isfunction(L, -3))
+		{
+			lua_pop(L, 3);
+			lua_pushcfunction(L, &CppBarrier<AllBuildingsEmpty>);
+			return 1;
+		}
+		lua_getglobal(L, "IsBuilding");
+		if (!lua_isfunction(L, -1))
+		{
+			lua_pop(L, 4);
+			lua_pushcfunction(L, &CppBarrier<AllBuildingsEmpty>);
+			return 1;
+		}
+		lua_pushcclosure(L, &CppBarrier<AllBuildingsNext>, 4);
+		return 1;
 	}
 }

@@ -51,5 +51,11 @@ int main()
     assert(TryBuildProgress(30.0f, 10.0f, progress) && progress == 0.0);
     assert(!TryBuildProgress(1.0f, 0.0f, progress) && !TryBuildProgress(1.0f, -2.0f, progress));
     assert(!TryBuildProgress(static_cast<float>(nan), 10.0f, progress) && !TryBuildProgress(1.0f, static_cast<float>(inf), progress));
+
+    assert(TryCommandPriority(0.0, v) && v == 0);
+    assert(TryCommandPriority(1.0, v) && v == 1);
+    assert(TryCommandPriority(5.0, v) && v == 5);
+    assert(!TryCommandPriority(-1.0, v) && !TryCommandPriority(0.5, v) && !TryCommandPriority(nan, v) && !TryCommandPriority(inf, v));
+    assert(!TryCommandPriority(kMaxScrapCapacity + 1.0, v));
     return 0;
 }
