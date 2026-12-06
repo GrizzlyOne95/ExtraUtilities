@@ -14,7 +14,7 @@ namespace ExtraUtilities
     {
         if (!RuntimeGate::IsSupported()) return false;
         unsigned matched = 0;
-        for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+        for (const auto& anchor : BuildValidation::ActiveAnchors())
         {
             if (std::strncmp(anchor.name, prefix, std::strlen(prefix)) != 0) continue;
             if (!BuildValidation::Detail::MatchAnchor(GetModuleHandleA(nullptr), anchor)) return false;

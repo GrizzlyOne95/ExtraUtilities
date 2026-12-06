@@ -588,8 +588,8 @@ namespace ExtraUtilities::Lua::OS
 			};
 
 			// mov dword ptr [ebp+disp8], saveGameDesc
-			constexpr uintptr_t kDescription = EngineAddresses::SaveGame::saveGameDesc;
-			constexpr std::array<int, 7> DESCRIPTION_BUFFER_PATTERN = {
+			const uintptr_t& kDescription = EngineAddresses::SaveGame::saveGameDesc;
+			const std::array<int, 7> DESCRIPTION_BUFFER_PATTERN = {
 				0xC7, 0x45, -1,
 				static_cast<int>(kDescription & 0xFF),
 				static_cast<int>((kDescription >> 8) & 0xFF),

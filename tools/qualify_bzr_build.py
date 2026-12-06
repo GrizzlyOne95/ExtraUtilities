@@ -30,6 +30,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from catalog_builds import catalog_view  # noqa: E402
+
 IMAGE_FILE_MACHINE_I386 = 0x014C
 IMAGE_NT_OPTIONAL_HDR32_MAGIC = 0x10B
 IMAGE_SCN_MEM_EXECUTE = 0x20000000
@@ -195,6 +198,10 @@ def load_profile(profile_path: Path) -> tuple[dict, dict]:
         raise ValueError("unsupported build-profile schema")
     catalog_path = (profile_path.parent / profile["catalog"]).resolve()
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    # A profile describes one build; its catalog-backed anchors resolve
+    # against that build's view (overlay applied, missing entries dropped).
+    if "build" in catalog:
+        catalog = catalog_view(catalog, profile["version"])
     return profile, catalog
 
 
@@ -212,6 +219,20 @@ def anchor_pattern(anchor: dict, catalog: dict) -> list[Optional[int]]:
 
 
 def qualify_anchor(image: PEImage, anchor: dict, catalog: dict) -> dict:
+    if anchor.get("source") == "unported":
+        # tools/port_exu_build.py could not carry this anchor to the build;
+        # it fails closed until someone re-derives it.
+        return {
+            "name": anchor["name"],
+            "required": bool(anchor.get("required", False)),
+            "runtime_gate": bool(anchor.get("runtime_gate", False)),
+            "mode": anchor["match"],
+            "state": "MISSING",
+            "expected_va": None,
+            "matches": [],
+            "reason": anchor.get("reason", ""),
+            "source_file": anchor.get("source_file"),
+        }
     pattern = anchor_pattern(anchor, catalog)
     matches = image.find_pattern(pattern, executable_only=True)
     mode = anchor["match"]

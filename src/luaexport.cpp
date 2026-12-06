@@ -547,7 +547,7 @@ namespace ExtraUtilities::Lua
 		// Decide once, before anything touches the engine, whether this is the
 		// qualified executable. The same result gates native patches below and
 		// every direct engine call or fixed-address write (RuntimeGate).
-		const bool supportedBuild = BuildValidation::IsSupportedBzr2301();
+		const bool supportedBuild = BuildValidation::IsSupportedBuild();
 		RuntimeGate::SetSupported(supportedBuild);
 		Soundtrack::ResetMissionState();
 		PlayerControls::ResetMissionState();

@@ -81,7 +81,7 @@ namespace ExtraUtilities::Lua::PlayerControls
         {
             static const bool cached = [] {
             unsigned matched = 0;
-            for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+            for (const auto& anchor : BuildValidation::ActiveAnchors())
                 if (std::strcmp(anchor.name,"VehicleControl.FireSelected") == 0 ||
                     std::strcmp(anchor.name,"VehicleControl.HoverCraftVtable") == 0)
                 {

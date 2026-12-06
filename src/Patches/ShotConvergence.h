@@ -28,13 +28,13 @@
 
 namespace ExtraUtilities::Patch
 {
-	constexpr uintptr_t wingmanWeaponAimVftableEntry = EngineAddresses::ShotConvergence::Wingman_UpdateWeaponAimSlot;
-	constexpr uintptr_t hovercraftWeaponAimVftableEntry = EngineAddresses::ShotConvergence::TurretCraft_UpdateWeaponAimSlot;
-	constexpr uintptr_t hovercraftUpdateWeaponAim = EngineAddresses::ShotConvergence::TurretCraft_UpdateWeaponAim;
-	constexpr uintptr_t walkerUpdateWeaponAim = EngineAddresses::ShotConvergence::Walker_UpdateWeaponAim;
+	inline const uintptr_t& wingmanWeaponAimVftableEntry = EngineAddresses::ShotConvergence::Wingman_UpdateWeaponAimSlot;
+	inline const uintptr_t& hovercraftWeaponAimVftableEntry = EngineAddresses::ShotConvergence::TurretCraft_UpdateWeaponAimSlot;
+	inline const uintptr_t& hovercraftUpdateWeaponAim = EngineAddresses::ShotConvergence::TurretCraft_UpdateWeaponAim;
+	inline const uintptr_t& walkerUpdateWeaponAim = EngineAddresses::ShotConvergence::Walker_UpdateWeaponAim;
 
-	constexpr uintptr_t carrierGetWeapon = EngineAddresses::ShotConvergence::Carrier_GetWeapon;
-	constexpr uintptr_t refreshWeaponTransform = EngineAddresses::ShotConvergence::RefreshWeaponTransform;
+	inline const uintptr_t& carrierGetWeapon = EngineAddresses::ShotConvergence::Carrier_GetWeapon;
+	inline const uintptr_t& refreshWeaponTransform = EngineAddresses::ShotConvergence::RefreshWeaponTransform;
 }
 
 namespace ExtraUtilities::Lua::Patches

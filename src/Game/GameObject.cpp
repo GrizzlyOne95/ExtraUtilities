@@ -216,7 +216,7 @@ namespace ExtraUtilities::Lua::GameObject
             if (cached < 0)
             {
                 cached = 0;
-                for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+                for (const auto& anchor : BuildValidation::ActiveAnchors())
                     if (std::strcmp(anchor.name, "Gun tower power state") == 0)
                         cached = BuildValidation::Detail::MatchAnchor(GetModuleHandleA(nullptr), anchor) ? 1 : 0;
             }

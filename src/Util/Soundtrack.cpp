@@ -41,7 +41,7 @@ namespace ExtraUtilities::Soundtrack
             if (reinterpret_cast<uintptr_t>(module) != BzrBuildProfile::kImageBase)
                 return false;
             size_t matched = 0;
-            for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+            for (const auto& anchor : BuildValidation::ActiveAnchors())
             {
                 if (std::strncmp(anchor.name, "Soundtrack ", 11) != 0)
                     continue;

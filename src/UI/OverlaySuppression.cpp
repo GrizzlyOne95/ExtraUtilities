@@ -17,7 +17,7 @@
 */
 
 #include "OverlayInternal.h"
-#include "Util/EngineAddresses.generated.h"
+#include "Util/EngineBuildSelection.h"
 
 // Overlay visibility and suppression: each overlay's requested show state, and
 // the hooks on the stock pause and game-shell wrappers that hide EXU overlays
@@ -37,7 +37,7 @@ namespace ExtraUtilities::Lua::Overlay
 		bool overlayGameShellHooksReady = false;
 		volatile long overlayPauseWrapperDepth = 0;
 		volatile long overlayGameShellWrapperDepth = 0;
-		constexpr uintptr_t kPauseWrapperFunctionAddr = EngineAddresses::GameUI::PauseWrapper;
+		const uintptr_t& kPauseWrapperFunctionAddr = EngineAddresses::GameUI::PauseWrapper;
 		constexpr uintptr_t kPauseWrapperEntryHookOffset = 0x26;
 		constexpr uintptr_t kPauseWrapperExitHookOffset = 0x1CA;
 		constexpr std::array<uint8_t, 33> kPauseWrapperFunctionPattern = {
@@ -56,7 +56,7 @@ namespace ExtraUtilities::Lua::Overlay
 		constexpr std::array<uint8_t, 7> kPauseWrapperExitHookBytes = {
 			0xC6, 0x05, 0x2B, 0x81, 0x91, 0x00, 0x00
 		};
-		constexpr uintptr_t kGameShellWrapperFunctionAddr = EngineAddresses::GameUI::MainShellWrapper;
+		const uintptr_t& kGameShellWrapperFunctionAddr = EngineAddresses::GameUI::MainShellWrapper;
 		constexpr uintptr_t kGameShellWrapperEntryHookOffset = 0x32;
 		constexpr uintptr_t kGameShellWrapperExitHookOffset = 0x332;
 		constexpr std::array<uint8_t, 21> kGameShellWrapperFunctionPattern = {
@@ -157,15 +157,14 @@ namespace ExtraUtilities::Lua::Overlay
 			}
 		}
 
-		// Inline assembly cannot name a qualified or constexpr variable as an
-		// immediate, so the catalog addresses the stubs use are re-exported as
-		// unscoped enumerators, which MSVC encodes exactly like the literals.
-		enum : uintptr_t
-		{
-			kAsmPauseWrapperLogFormat = EngineAddresses::GameUI::PauseWrapperLogFormat,
-			kAsmPauseWrapperActive = EngineAddresses::GameUI::PauseWrapperActive,
-			kAsmMainShellWrapperActive = EngineAddresses::GameUI::MainShellWrapperActive,
-		};
+		// Inline assembly cannot name a qualified variable, and the catalog
+		// addresses are per-build runtime values, so the stubs read copies
+		// from plain globals (initialized after the build is selected; see
+		// EngineBuildSelection.cpp). The installers refuse to hook when any of
+		// them is missing on the running build.
+		uintptr_t g_asmPauseWrapperLogFormat = EngineAddresses::GameUI::PauseWrapperLogFormat;
+		uintptr_t g_asmPauseWrapperActive = EngineAddresses::GameUI::PauseWrapperActive;
+		uintptr_t g_asmMainShellWrapperActive = EngineAddresses::GameUI::MainShellWrapperActive;
 
 		static void __declspec(naked) OverlayPauseWrapperEnterHook()
 		{
@@ -185,7 +184,7 @@ namespace ExtraUtilities::Lua::Overlay
 				pop eax
 				mov ecx, [ebp+0x08]
 				push ecx
-				push kAsmPauseWrapperLogFormat
+				push dword ptr [g_asmPauseWrapperLogFormat]
 				jmp eax
 			}
 		}
@@ -194,7 +193,10 @@ namespace ExtraUtilities::Lua::Overlay
 		{
 			__asm
 			{
-				mov byte ptr ds:[kAsmPauseWrapperActive], 0
+				push eax
+				mov eax, dword ptr [g_asmPauseWrapperActive]
+				mov byte ptr [eax], 0
+				pop eax
 
 				pushad
 				pushfd
@@ -211,7 +213,10 @@ namespace ExtraUtilities::Lua::Overlay
 		{
 			__asm
 			{
-				mov dword ptr ds:[kAsmMainShellWrapperActive], 1
+				push eax
+				mov eax, dword ptr [g_asmMainShellWrapperActive]
+				mov dword ptr [eax], 1
+				pop eax
 
 				pushad
 				pushfd
@@ -228,7 +233,10 @@ namespace ExtraUtilities::Lua::Overlay
 		{
 			__asm
 			{
-				mov dword ptr ds:[kAsmMainShellWrapperActive], 0
+				push eax
+				mov eax, dword ptr [g_asmMainShellWrapperActive]
+				mov dword ptr [eax], 0
+				pop eax
 
 				pushad
 				pushfd
@@ -297,6 +305,11 @@ namespace ExtraUtilities::Lua::Overlay
 			}
 
 			overlayGameShellHooksAttempted = true;
+			if (!EngineAddresses::AllPresent(g_asmMainShellWrapperActive))
+			{
+				Logging::LogMessage("[EXU::Overlay] game shell wrapper hook install failed reason=address-missing-on-build");
+				return;
+			}
 			const uintptr_t functionAddress = ResolveGameShellWrapperFunctionAddress();
 			if (functionAddress == 0)
 			{
@@ -452,6 +465,11 @@ namespace ExtraUtilities::Lua::Overlay
 			}
 
 			overlayPauseHooksAttempted = true;
+			if (!EngineAddresses::AllPresent(g_asmPauseWrapperLogFormat, g_asmPauseWrapperActive))
+			{
+				Logging::LogMessage("[EXU::Overlay] pause wrapper hook install failed reason=address-missing-on-build");
+				return;
+			}
 			const uintptr_t functionAddress = ResolvePauseWrapperFunctionAddress();
 			if (functionAddress == 0)
 			{

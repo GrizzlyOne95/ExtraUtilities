@@ -35,12 +35,12 @@ namespace ExtraUtilities::Lua::ControlPanel
 {
 	namespace
 	{
-		constexpr uintptr_t kScrapPilotHudDrawHookAddress = EngineAddresses::ControlPanel::ScrapPilotHudDrawHook;
+		const uintptr_t& kScrapPilotHudDrawHookAddress = EngineAddresses::ControlPanel::ScrapPilotHudDrawHook;
 		constexpr size_t kScrapPilotHudDrawHookLength = 10;
-		constexpr uintptr_t kScrapLabelColorHookAddress = EngineAddresses::ControlPanel::ScrapLabelColorHook;
-		constexpr uintptr_t kScrapValueColorHookAddress = EngineAddresses::ControlPanel::ScrapValueColorHook;
-		constexpr uintptr_t kPilotLabelColorHookAddress = EngineAddresses::ControlPanel::PilotLabelColorHook;
-		constexpr uintptr_t kPilotValueColorHookAddress = EngineAddresses::ControlPanel::PilotValueColorHook;
+		const uintptr_t& kScrapLabelColorHookAddress = EngineAddresses::ControlPanel::ScrapLabelColorHook;
+		const uintptr_t& kScrapValueColorHookAddress = EngineAddresses::ControlPanel::ScrapValueColorHook;
+		const uintptr_t& kPilotLabelColorHookAddress = EngineAddresses::ControlPanel::PilotLabelColorHook;
+		const uintptr_t& kPilotValueColorHookAddress = EngineAddresses::ControlPanel::PilotValueColorHook;
 		constexpr size_t kScrapHudTextColorHookLength = 6;
 		constexpr size_t kPilotHudTextColorHookLength = 7;
 		constexpr size_t kScrapGroupStartIndex = 0;

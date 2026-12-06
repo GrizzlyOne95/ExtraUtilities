@@ -326,8 +326,8 @@ namespace ExtraUtilities::Lua::Environment
 	// produced a visible default<->enhanced flip every second. Rewriting the
 	// scheme inside the game's own call removes the fight entirely and makes
 	// enhanced/retro safely hot-swappable.
-	constexpr uintptr_t kViewportSetMaterialSchemeIat = EngineAddresses::Environment::ViewportSetMaterialSchemeIat;
-	constexpr uintptr_t kViewportSchemeCallSites[] = {
+	const uintptr_t& kViewportSetMaterialSchemeIat = EngineAddresses::Environment::ViewportSetMaterialSchemeIat;
+	const uintptr_t kViewportSchemeCallSites[] = {
 		EngineAddresses::Environment::ViewportSchemeCallSite0, // settings reassert loop over all viewports
 		EngineAddresses::Environment::ViewportSchemeCallSite1, // secondary viewport creation ("low-noshadow")
 		EngineAddresses::Environment::ViewportSchemeCallSite2, // tertiary viewport creation ("low-noshadow")

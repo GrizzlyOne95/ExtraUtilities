@@ -37,7 +37,7 @@ namespace ExtraUtilities::Patch
 	{
 		if (killNoticeQualified) return true;
 		if (!RuntimeGate::IsSupported()) return false;
-		for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+		for (const auto& anchor : BuildValidation::ActiveAnchors())
 			if (std::strcmp(anchor.name, "Multiplayer HUD KillNotice") == 0)
 				return killNoticeQualified = BuildValidation::Detail::MatchAnchor(GetModuleHandleA(nullptr), anchor);
 		return false;

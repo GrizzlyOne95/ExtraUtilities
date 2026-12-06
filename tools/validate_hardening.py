@@ -192,8 +192,17 @@ def check_address_catalog() -> None:
         if marker not in generated:
             fail(f"generated BZR runtime profile is missing marker: {marker}")
 
-    if "BzrBuildProfile.generated.h" not in build_validation or "BzrBuildProfile::kRuntimeAnchors" not in build_validation:
-        fail("runtime BZR build gate is not consuming the generated multi-anchor profile")
+    if (
+        "BzrBuildProfile.generated.h" not in build_validation
+        or "BzrBuildProfile::kBuilds[index]" not in build_validation
+        or "profile->runtimeAnchors" not in build_validation
+        or "EngineAddresses::SelectedBuild()" not in build_validation
+    ):
+        fail("runtime BZR build gate is not consuming the selected build's generated multi-anchor profile")
+
+    selection = read("src/Util/EngineBuildSelection.cpp")
+    if "#pragma init_seg(lib)" not in selection or "SelectBuild(ReadExecutableStamp())" not in selection:
+        fail("engine-address build selection must run from the lib init segment, before EXU static initializers")
 
     print(f"Address catalog/runtime build profile OK: BZR 2.2.301 x86 ({len(runtime_anchors)} required anchors)")
 
@@ -234,8 +243,8 @@ GENERATED_ADDRESS_HEADERS = {
 }
 
 # Lua5.1-BZR is C and cannot include the generated C++ header; its one engine
-# address must match the catalog instead.
-LUA_DUMMYNODE_DEFINE_RE = re.compile(r"#define\s+dummynode\s+\(\(Node\s*\*\)\s*0[xX]([0-9A-Fa-f]+)\)")
+# address comes from the selected build through exu_bzr_lua_dummynode.
+LUA_DUMMYNODE_DEFINE_RE = re.compile(r"#define\s+dummynode\s+\(\(Node\s*\*\)\s*exu_bzr_lua_dummynode\)")
 
 
 def check_engine_address_census() -> None:
@@ -296,14 +305,17 @@ def check_engine_address_census() -> None:
         raise SystemExit(1)
 
     ltable = read("Lua5.1-BZR/src/ltable.c")
-    define = LUA_DUMMYNODE_DEFINE_RE.search(ltable)
-    dummynode = resolve_catalog_path(catalog, "Lua.dummynode")
-    if not define or int(define.group(1), 16) != int(dummynode["address"], 16):
-        fail("Lua5.1-BZR/src/ltable.c dummynode must match exu.json Lua.dummynode")
+    resolve_catalog_path(catalog, "Lua.dummynode")
+    selection = read("src/Util/EngineBuildSelection.cpp")
+    if (
+        not LUA_DUMMYNODE_DEFINE_RE.search(ltable)
+        or "exu_bzr_lua_dummynode = reinterpret_cast<void*>(Lua::dummynode);" not in selection
+    ):
+        fail("Lua5.1-BZR/src/ltable.c dummynode must come from the selected build's exu.json Lua.dummynode")
 
     print(
         f"Engine address census OK: no engine-range literals in {scanned} src/ files outside the generated headers; "
-        f"ltable.c dummynode matches the catalog; {patterns} catalog patterns well-formed"
+        f"ltable.c dummynode comes from the selected build; {patterns} catalog patterns well-formed"
     )
 
 
@@ -359,7 +371,7 @@ def check_hardening_markers() -> None:
         ("Scanner move deletion", "Scanner(Scanner&&) = delete;" in scanner),
         ("instruction cache flush", "FlushInstructionCache" in basic),
         ("expected-byte validation", "expected bytes do not match" in basic),
-        ("runtime BZR build gate", "BuildValidation::IsSupportedBzr2301()" in basic),
+        ("runtime BZR build gate", "BuildValidation::IsSupportedBuild()" in basic),
         ("runtime gate recorded in Init", "RuntimeGate::SetSupported(supportedBuild)" in read("src/luaexport.cpp")),
         ("Scanner writes gated", "RuntimeGate::IsSupported()" in scanner),
         ("deferred requested status", "m_requestedStatus = s;" in basic),
