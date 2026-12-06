@@ -6,6 +6,9 @@
   "executable": "bzr.exe",
   "architecture": "x86",
   "image_base": "0x00400000",
+  "time_date_stamps": [
+    "0x58D9D6CC"
+  ],
   "catalog": "../exu.json",
   "notes": "Runtime-gate anchors are intentionally conservative and cover more than one subsystem. Offline qualification also reports optional signatures that are useful for diagnosing a new build without making them hard requirements for normal startup.",
   "anchors": [

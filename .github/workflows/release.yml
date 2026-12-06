@@ -58,6 +58,9 @@ jobs:
       - name: Test BZR build qualification tooling
         run: python tools/test_bzr_qualification.py
 
+      - name: Test multi-build address catalog tooling
+        run: python tools/test_engine_address_builds.py
+
       - name: Verify version tag matches EXU source version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh

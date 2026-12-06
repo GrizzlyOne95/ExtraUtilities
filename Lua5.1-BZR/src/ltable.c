@@ -71,9 +71,12 @@
 
 // THIS IS CRITICAL!!! This reassigns the dummy node to the dummy node
 // that BZR uses, this prevents the infamous heap corruption crash! -VT
-// Build-specific: catalogued as Lua.dummynode in exu.json and checked by the
-// "Lua dummynode" runtime anchor before luaopen_exu creates any table.
-#define dummynode		((Node *)0x86EEF0)
+// Build-specific: catalogued as Lua.dummynode in exu.json. exu.dll sets
+// exu_bzr_lua_dummynode from the running executable's build when it loads
+// (src/Util/EngineBuildSelection.cpp), and the "Lua dummynode" runtime anchor
+// is checked before luaopen_exu creates any table.
+extern void *exu_bzr_lua_dummynode;
+#define dummynode		((Node *)exu_bzr_lua_dummynode)
 
 static const Node dummynode_ = {
   {{NULL}, LUA_TNIL},  /* value */

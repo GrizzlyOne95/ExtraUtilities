@@ -19,6 +19,7 @@
 #include "ControlPanel.h"
 
 #include "Hook.h"
+#include "Util/AddressBytes.h"
 #include "Util/Logging.h"
 #include "LuaHelpers.h"
 #include "OpenShimBridge.h"
@@ -35,12 +36,12 @@ namespace ExtraUtilities::Lua::ControlPanel
 {
 	namespace
 	{
-		constexpr uintptr_t kScrapPilotHudDrawHookAddress = EngineAddresses::ControlPanel::ScrapPilotHudDrawHook;
+		const uintptr_t& kScrapPilotHudDrawHookAddress = EngineAddresses::ControlPanel::ScrapPilotHudDrawHook;
 		constexpr size_t kScrapPilotHudDrawHookLength = 10;
-		constexpr uintptr_t kScrapLabelColorHookAddress = EngineAddresses::ControlPanel::ScrapLabelColorHook;
-		constexpr uintptr_t kScrapValueColorHookAddress = EngineAddresses::ControlPanel::ScrapValueColorHook;
-		constexpr uintptr_t kPilotLabelColorHookAddress = EngineAddresses::ControlPanel::PilotLabelColorHook;
-		constexpr uintptr_t kPilotValueColorHookAddress = EngineAddresses::ControlPanel::PilotValueColorHook;
+		const uintptr_t& kScrapLabelColorHookAddress = EngineAddresses::ControlPanel::ScrapLabelColorHook;
+		const uintptr_t& kScrapValueColorHookAddress = EngineAddresses::ControlPanel::ScrapValueColorHook;
+		const uintptr_t& kPilotLabelColorHookAddress = EngineAddresses::ControlPanel::PilotLabelColorHook;
+		const uintptr_t& kPilotValueColorHookAddress = EngineAddresses::ControlPanel::PilotValueColorHook;
 		constexpr size_t kScrapHudTextColorHookLength = 6;
 		constexpr size_t kPilotHudTextColorHookLength = 7;
 		constexpr size_t kScrapGroupStartIndex = 0;
@@ -775,7 +776,8 @@ namespace ExtraUtilities::Lua::ControlPanel
 			&ScrapPilotHudDrawHook,
 			kScrapPilotHudDrawHookLength,
 			BasicPatch::Status::ACTIVE,
-			{ 0xB9, 0xB0, 0xF4, 0x94, 0x00, 0xE8, 0x76, 0x50, 0xEB, 0xFF });
+			AddressBytes::With({ 0xB9, 0x00, 0x00, 0x00, 0x00, 0xE8, 0x76, 0x50, 0xEB, 0xFF }, 1,
+				EngineAddresses::ControlPanel::HudPaletteSelectorThis));
 		inline Hook g_scrapLabelColorHook(
 			kScrapLabelColorHookAddress,
 			&ScrapLabelColorHook,

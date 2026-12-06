@@ -43,7 +43,7 @@ namespace ExtraUtilities::Lua::InterfacePresentation
         Command originalCommand=nullptr;
         Sprite originalSprite=nullptr;
         Font originalFont=nullptr;
-        constexpr uintptr_t fillAddr=A::Fill,timeAddr=A::Time,namesAddr=A::Names,countAddr=A::Count,rowsAddr=A::Rows,mouseAddr=A::Mouse;
+        const uintptr_t fillAddr=A::Fill,timeAddr=A::Time,namesAddr=A::Names,countAddr=A::Count,rowsAddr=A::Rows,mouseAddr=A::Mouse;
         // colorize.dds: opaque bar edge, alpha 100 interior, under COMMANDTEXT alpha 127.
         constexpr uint32_t kRowEdge=0x7f000000u,kRowInterior=0x32000000u;
         std::vector<std::string> names;

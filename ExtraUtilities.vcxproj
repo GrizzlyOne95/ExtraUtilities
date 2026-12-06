@@ -263,6 +263,7 @@
     <ClCompile Include="src\Patches\UnitAggression.cpp" />
     <ClCompile Include="src\Util\SoundOptions.cpp" />
     <ClCompile Include="src\Util\Soundtrack.cpp" />
+    <ClCompile Include="src\Util\EngineBuildSelection.cpp" />
     <ClCompile Include="src\Util\StorageApi.cpp" />
     <ClCompile Include="src\Util\StorageCodec.cpp" />
     <ClCompile Include="src\Game\Steam.cpp" />
@@ -437,6 +438,8 @@
     <ClInclude Include="src\Util\MsvcRtti.h" />
     <ClInclude Include="src\Util\BzrBuildProfile.generated.h" />
     <ClInclude Include="src\Util\EngineAddresses.generated.h" />
+    <ClInclude Include="src\Util\EngineBuildSelection.h" />
+    <ClInclude Include="src\Util\AddressBytes.h" />
     <ClInclude Include="src\Util\Logging.h" />
     <ClInclude Include="src\Util\NativeSaveFlag.h" />
     <ClInclude Include="src\Util\PatternMatch.h" />

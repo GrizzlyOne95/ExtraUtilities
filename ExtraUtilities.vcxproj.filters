@@ -275,6 +275,9 @@
     <ClCompile Include="src\Util\Soundtrack.cpp">
       <Filter>Source Files\Exports</Filter>
     </ClCompile>
+    <ClCompile Include="src\Util\EngineBuildSelection.cpp">
+      <Filter>Source Files\Exports</Filter>
+    </ClCompile>
     <ClCompile Include="src\Patches\ScreenFlash.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
@@ -521,6 +524,12 @@
       <Filter>Header Files\Memory Utilities</Filter>
     </ClInclude>
     <ClInclude Include="src\Util\EngineAddresses.generated.h">
+      <Filter>Header Files\Memory Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Util\EngineBuildSelection.h">
+      <Filter>Header Files\Memory Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Util\AddressBytes.h">
       <Filter>Header Files\Memory Utilities</Filter>
     </ClInclude>
     <ClInclude Include="src\Util\Logging.h">

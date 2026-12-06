@@ -18,13 +18,18 @@
 """Generate src/Util/EngineAddresses.generated.h from exu.json.
 
 exu.json is the single source of truth for BZR engine addresses. Every
-catalog entry becomes `ExtraUtilities::EngineAddresses::<Group>::<Name>`, an
-enumerator with underlying type uintptr_t (see the header comment for why not a
-constexpr variable), and feature code uses those names instead of raw
-literals (tools/validate_hardening.py rejects engine-range literals anywhere
-else in src/). The constants are plain virtual addresses of the qualified
-2.2.301 image; code that dereferences or patches them stays behind the
-existing runtime build gate.
+catalog entry becomes `ExtraUtilities::EngineAddresses::<Group>::<Name>`, and
+feature code uses those names instead of raw literals
+(tools/validate_hardening.py rejects engine-range literals anywhere else in
+src/).
+
+exu.json can describe more than one executable build (see
+tools/catalog_builds.py). The header holds one address table per build plus
+the PE time-date stamps that identify it, and each name is a const reference
+into the active table, which src/Util/EngineBuildSelection.cpp fills from the
+running executable's stamp before any other static initializer runs. An entry
+the selected build does not have reads as 0; an unknown executable leaves the
+whole table 0.
 """
 from __future__ import annotations
 
@@ -33,14 +38,22 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from catalog_builds import (  # noqa: E402
+    address_entries,
+    build_table,
+    builds,
+    incomplete_builds,
+    missing_summary,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "exu.json"
 DEFAULT_OUTPUT = ROOT / "src" / "Util" / "EngineAddresses.generated.h"
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-ADDRESS_RE = re.compile(r"^0x[0-9A-Fa-f]{8}$")
 
 # Names a catalog key may not take, because the generated identifier would not
 # compile or would shadow something every translation unit sees.
@@ -52,30 +65,9 @@ RESERVED = {
     "return", "short", "signed", "sizeof", "static", "struct", "switch", "template", "this", "throw",
     "true", "try", "typedef", "typename", "union", "unsigned", "using", "virtual", "void", "volatile",
     "while", "uintptr_t", "std",
+    # Names the generated header itself uses inside the namespace.
+    "BuildAddresses", "Builds", "kBuilds", "kBuildCount", "kEntryCount", "kCatalogVersion", "g_activeTable",
 }
-
-
-def catalog_groups(catalog: dict) -> Iterable[tuple[str, list[tuple[str, dict]]]]:
-    addresses = catalog.get("addresses")
-    if not isinstance(addresses, dict) or not addresses:
-        raise ValueError("exu.json has no 'addresses' object")
-    for group, entries in addresses.items():
-        if group.startswith("_") or group.startswith("$"):
-            continue
-        if not isinstance(entries, dict):
-            raise ValueError(f"catalog group {group!r} is not an object")
-        rows: list[tuple[str, dict]] = []
-        for name, entry in entries.items():
-            if name.startswith("_") or name.startswith("$"):
-                continue
-            # "value" entries are structure offsets and constants, not
-            # engine addresses; they stay documentation-only.
-            if isinstance(entry, dict) and "value" in entry and "address" not in entry:
-                continue
-            if not isinstance(entry, dict) or "address" not in entry:
-                raise ValueError(f"catalog entry {group}.{name} must be an object with an 'address' or a 'value'")
-            rows.append((name, entry))
-        yield group, rows
 
 
 def check_identifier(kind: str, value: str) -> None:
@@ -88,6 +80,10 @@ def comment_text(text: object) -> str:
     return " ".join(str(text).split()).replace("*/", "* /").replace("/*", "/ *")
 
 
+def build_ident(index: int, label: str) -> str:
+    return f"k{index}_" + re.sub(r"[^A-Za-z0-9]+", "_", label).strip("_")
+
+
 def render(catalog_path: Path) -> str:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     target = catalog.get("target", {})
@@ -95,6 +91,29 @@ def render(catalog_path: Path) -> str:
     if not isinstance(version, str) or not version:
         raise ValueError("exu.json target.version is missing")
 
+    all_builds = builds(catalog)
+    if all_builds[0]["label"] != version:
+        raise ValueError(f"exu.json build.label {all_builds[0]['label']!r} must equal target.version {version!r}")
+
+    entries = list(address_entries(catalog))
+    if not entries:
+        raise ValueError("exu.json has no address entries")
+
+    # Validate names and group contiguity before emitting anything.
+    seen_groups: list[str] = []
+    seen_names: set[tuple[str, str]] = set()
+    for group, name, _ in entries:
+        check_identifier("group", group)
+        check_identifier("entry", name)
+        if (group, name) in seen_names:
+            raise ValueError(f"duplicate catalog entry {group}.{name}")
+        seen_names.add((group, name))
+        if not seen_groups or seen_groups[-1] != group:
+            if group in seen_groups:
+                raise ValueError(f"duplicate catalog group {group!r}")
+            seen_groups.append(group)
+
+    total = len(entries)
     lines = [
         "/*",
         " * AUTO-GENERATED FILE. DO NOT EDIT BY HAND.",
@@ -104,58 +123,106 @@ def render(catalog_path: Path) -> str:
         " */",
         "#pragma once",
         "",
+        "#include <cstddef>",
         "#include <cstdint>",
         "",
-        f"// Engine virtual addresses for BZR {version} x86, one per exu.json entry.",
-        "// Only valid once the runtime build gate (BuildValidation / RuntimeGate)",
-        "// has accepted the running executable; code that reads, calls or patches",
-        "// them must stay behind that gate. tools/validate_hardening.py rejects",
-        "// engine-range literals anywhere else in src/.",
+        "// Engine virtual addresses for every BZR x86 build exu.json describes.",
         "//",
-        "// The addresses are enumerators, not constexpr variables, so the generated",
-        "// code is identical to the literals they replace: MSVC folds `(T*)enumerator`",
-        "// into a constant initializer exactly like `(T*)0x...`, but for",
-        "// `(T*)constexpr_variable` in an inline variable it also emits a /include",
-        "// directive that keeps every such variable alive in the linked image.",
+        "// Each name below is a const reference into g_activeTable, the table of",
+        "// the running executable's build. src/Util/EngineBuildSelection.cpp fills",
+        "// it from the executable's PE time-date stamp in a library-level static",
+        "// initializer, before any EXU static initializer reads it. An entry the",
+        "// selected build does not have reads as 0, and an unknown executable",
+        "// leaves every entry 0. The values are only valid once the runtime build",
+        "// gate (BuildValidation / RuntimeGate) has accepted the executable; code",
+        "// that reads, calls or patches them must stay behind that gate and treat",
+        "// 0 as missing. tools/validate_hardening.py rejects engine-range literals",
+        "// anywhere else in src/.",
         "namespace ExtraUtilities::EngineAddresses",
         "{",
         f'\tinline constexpr const char* kCatalogVersion = "{version}";',
+        f"\tinline constexpr unsigned kEntryCount = {total}u;",
+        "",
+        "\tstruct BuildAddresses",
+        "\t{",
+        "\t\tconst char* label;",
+        "\t\tconst uint32_t* stamps;",
+        "\t\tsize_t stampCount;",
+        "\t\tconst uintptr_t* table; // kEntryCount entries, 0 = missing on this build",
+        "\t\tunsigned present;",
+        "\t\t// A build is only supported when every entry is present: feature code",
+        "\t\t// calls and dereferences addresses directly, so a partial table fails",
+        "\t\t// closed as a whole. missing lists the absent entries for the Init log.",
+        "\t\tbool complete;",
+        "\t\tconst char* const* missing;",
+        "\t\tsize_t missingCount;",
+        "\t};",
+        "",
+        "\tnamespace Builds",
+        "\t{",
     ]
 
-    seen_groups: set[str] = set()
-    total = 0
-    for group, rows in catalog_groups(catalog):
-        check_identifier("group", group)
-        if group in seen_groups:
-            raise ValueError(f"duplicate catalog group {group!r}")
-        seen_groups.add(group)
-        lines.extend(["", f"\tnamespace {group}", "\t{", "\t\tenum : uintptr_t", "\t\t{"])
-        seen_names: set[str] = set()
-        for name, entry in rows:
-            check_identifier("entry", name)
-            if name in seen_names:
-                raise ValueError(f"duplicate catalog entry {group}.{name}")
-            seen_names.add(name)
-            address = entry["address"]
-            if not isinstance(address, str) or not ADDRESS_RE.match(address):
-                raise ValueError(f"catalog entry {group}.{name} needs an 0xXXXXXXXX address, got {address!r}")
-            value = int(address, 16)
-            kind = entry.get("type")
-            if kind:
-                lines.append(f"\t\t\t// {comment_text(kind)}")
-            lines.append(f"\t\t\t{name} = 0x{value:08X}u,")
-            total += 1
-        lines.extend(["\t\t};", "\t}"])
-
-    if total == 0:
-        raise ValueError("exu.json has no address entries")
+    build_rows = []
+    for index, build in enumerate(all_builds):
+        ident = build_ident(index, build["label"])
+        table = build_table(catalog, build["label"])
+        present = sum(1 for _, _, address in table if address is not None)
+        stamps = ", ".join(f"0x{stamp:08X}u" for stamp in build["stamps"])
+        kind = "base build" if build["overlay"] is None else "overlay"
+        lines.append(f"\t\t// {comment_text(build['label'])} ({kind}): {present} of {total} entries")
+        lines.append(f"\t\tinline constexpr uint32_t {ident}_Stamps[] = {{ {stamps} }};")
+        lines.append(f"\t\tinline constexpr uintptr_t {ident}_Table[kEntryCount] =")
+        lines.append("\t\t{")
+        for group, name, address in table:
+            value = 0 if address is None else address
+            lines.append(f"\t\t\t0x{value:08X}u, // {group}::{name}")
+        lines.append("\t\t};")
+        missing = [f"{group}::{name}" for group, name, address in table if address is None]
+        if missing:
+            lines.append(f"\t\tinline constexpr const char* {ident}_Missing[] =")
+            lines.append("\t\t{")
+            lines.extend(f'\t\t\t"{name}",' for name in missing)
+            lines.append("\t\t};")
+            missing_ref = f"Builds::{ident}_Missing, {len(missing)}u"
+        else:
+            missing_ref = "nullptr, 0u"
+        lines.append("")
+        label = build["label"].replace("\\", "\\\\").replace('"', '\\"')
+        build_rows.append(
+            f'\t\t{{ "{label}", Builds::{ident}_Stamps, sizeof(Builds::{ident}_Stamps) / sizeof(uint32_t), '
+            f"Builds::{ident}_Table, {present}u, {'false' if missing else 'true'}, {missing_ref} }}"
+        )
+    if lines[-1] == "":
+        lines.pop()
 
     lines.extend([
+        "\t}",
         "",
-        f"\tinline constexpr unsigned kEntryCount = {total}u;",
-        "}",
+        "\t// Base build first, then exu.json build_overlays in file order.",
+        "\tinline constexpr BuildAddresses kBuilds[] =",
+        "\t{",
+        ",\n".join(build_rows),
+        "\t};",
+        "\tinline constexpr size_t kBuildCount = sizeof(kBuilds) / sizeof(kBuilds[0]);",
         "",
+        "\t// The running executable's table; all 0 until a build is selected.",
+        "\tinline uintptr_t g_activeTable[kEntryCount] = {};",
     ])
+
+    index = 0
+    current = None
+    for group, name, entry in entries:
+        if group != current:
+            if current is not None:
+                lines.append("\t}")
+            lines.extend(["", f"\tnamespace {group}", "\t{"])
+            current = group
+        kind = entry.get("type")
+        if kind:
+            lines.append(f"\t\t// {comment_text(kind)}")
+        lines.append(f"\t\tinline const uintptr_t& {name} = g_activeTable[{index}];")
+        index += 1
+    lines.extend(["\t}", "}", ""])
     return "\n".join(lines)
 
 
@@ -168,6 +235,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     try:
         content = render(args.catalog.resolve())
+        for label, missing in incomplete_builds(json.loads(args.catalog.resolve().read_text(encoding="utf-8"))):
+            print(missing_summary(label, missing))
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"engine address generation failed: {exc}", file=sys.stderr)
         return 2

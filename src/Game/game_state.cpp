@@ -32,14 +32,14 @@ namespace ExtraUtilities
 	{
 		namespace
 		{
-			constexpr uintptr_t kMultiplayerPauseFlagAddr = EngineAddresses::GameUI::MultiplayerPauseFlag;
-			constexpr uintptr_t kMultiplayerPauseRootAddr = EngineAddresses::GameUI::MultiplayerPauseRoot;
-			constexpr uintptr_t kSingleplayerPauseRootAddr = EngineAddresses::GameUI::SingleplayerPauseRoot;
+			const uintptr_t& kMultiplayerPauseFlagAddr = EngineAddresses::GameUI::MultiplayerPauseFlag;
+			const uintptr_t& kMultiplayerPauseRootAddr = EngineAddresses::GameUI::MultiplayerPauseRoot;
+			const uintptr_t& kSingleplayerPauseRootAddr = EngineAddresses::GameUI::SingleplayerPauseRoot;
 
-			constexpr uintptr_t kUiCurrentScreenAddr = EngineAddresses::GameUI::UiCurrentScreen;
-			constexpr uintptr_t kEscapeUiWrapperActiveAddr = EngineAddresses::GameUI::EscapeWrapperActive;
-			constexpr uintptr_t kUiWrapperActiveAddr = EngineAddresses::GameUI::MainShellWrapperActive;
-			constexpr uintptr_t kUiCurrentScreenTypeAddr = EngineAddresses::GameUI::UiCurrentScreenType;
+			const uintptr_t& kUiCurrentScreenAddr = EngineAddresses::GameUI::UiCurrentScreen;
+			const uintptr_t& kEscapeUiWrapperActiveAddr = EngineAddresses::GameUI::EscapeWrapperActive;
+			const uintptr_t& kUiWrapperActiveAddr = EngineAddresses::GameUI::MainShellWrapperActive;
+			const uintptr_t& kUiCurrentScreenTypeAddr = EngineAddresses::GameUI::UiCurrentScreenType;
 
 			constexpr uint32_t kPauseScreenType = 0x0B;
 			constexpr uint32_t kOptionsScreenType = 0x03;
@@ -69,7 +69,7 @@ namespace ExtraUtilities
 
 				// These optional anchors qualify only this read-only feature.
 				size_t matched = 0;
-				for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+				for (const auto& anchor : BuildValidation::ActiveAnchors())
 				{
 					if (std::strncmp(anchor.name, "Text entry ", 11) != 0)
 						continue;
@@ -98,7 +98,7 @@ namespace ExtraUtilities
 					return false;
 
 				size_t matched = 0;
-				for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+				for (const auto& anchor : BuildValidation::ActiveAnchors())
 				{
 					if (std::strncmp(anchor.name, "Key binding ", 12) != 0)
 						continue;
