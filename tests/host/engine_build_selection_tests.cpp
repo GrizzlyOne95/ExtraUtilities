@@ -92,6 +92,36 @@ namespace
 		HostTest::Expect(EA::SelectBuild(0u) == EA::kNoBuild, "stamp 0 (unreadable header) selects nothing");
 	}
 
+	void TestCompleteness()
+	{
+		HostTest::Expect(EA::IsComplete(EA::kBuilds[0]), "the base build is complete");
+
+		std::vector<uintptr_t> table(EA::kEntryCount, 0x00401000u);
+		const uint32_t stamps[] = { 0x22222222u };
+		const EA::BuildAddresses complete = { "full", stamps, 1, table.data(), EA::kEntryCount, true, nullptr, 0 };
+		HostTest::Expect(EA::IsComplete(complete), "an overlay with every entry is supported");
+
+		table[7] = 0u;
+		const char* const oneMissing[] = { "Group::Seventh" };
+		const EA::BuildAddresses partial = { "2.2.302", stamps, 1, table.data(), EA::kEntryCount - 1, false, oneMissing, 1 };
+		HostTest::Expect(!EA::IsComplete(partial), "an overlay with one null entry is unsupported");
+
+		char summary[256];
+		HostTest::Expect(std::string(EA::FormatMissingSummary(partial, summary, sizeof(summary))) ==
+			"build 2.2.302 is unsupported: 1 engine address(es) missing: Group::Seventh",
+			"missing summary names the entry");
+
+		const char* const many[] = { "A::a", "A::b", "A::c", "A::d", "A::e", "A::f", "A::g", "A::h", "A::i", "A::j", "A::k", "A::l" };
+		const EA::BuildAddresses lots = { "x", stamps, 1, table.data(), EA::kEntryCount - 12, false, many, 12 };
+		HostTest::Expect(std::string(EA::FormatMissingSummary(lots, summary, sizeof(summary))) ==
+			"build x is unsupported: 12 engine address(es) missing: A::a, A::b, A::c, A::d, A::e, A::f, A::g, A::h, A::i, A::j and 2 more",
+			"missing summary caps the list and counts the rest");
+
+		char tiny[8];
+		EA::FormatMissingSummary(lots, tiny, sizeof(tiny));
+		HostTest::Expect(std::string(tiny) == "build x", "missing summary truncates safely");
+	}
+
 	void TestOverlaySelection()
 	{
 		// Synthetic catalog: base build plus one overlay that moved entry 0,
@@ -102,9 +132,10 @@ namespace
 		overlay[1] = 0u; // missing on the overlay build
 		const uint32_t baseStamps[] = { 0x11111111u };
 		const uint32_t overlayStamps[] = { 0x22222222u, 0x33333333u };
+		const char* const overlayMissing[] = { "Lua::setnodevector" };
 		const EA::BuildAddresses builds[] = {
-			{ "base", baseStamps, 1, base.data(), EA::kEntryCount },
-			{ "next", overlayStamps, 2, overlay.data(), EA::kEntryCount - 1 },
+			{ "base", baseStamps, 1, base.data(), EA::kEntryCount, true, nullptr, 0 },
+			{ "next", overlayStamps, 2, overlay.data(), EA::kEntryCount - 1, false, overlayMissing, 1 },
 		};
 
 		std::vector<uintptr_t> active(EA::kEntryCount, 0xDEADBEEFu);
@@ -127,6 +158,7 @@ int main()
 	TestBaseBuildIsFirst();
 	TestBaseTableMatchesFrozenConstants();
 	TestUnknownStampFailsClosed();
+	TestCompleteness();
 	TestOverlaySelection();
 	return HostTest::Finish("engine build selection");
 }

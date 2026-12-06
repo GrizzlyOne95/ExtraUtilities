@@ -41,7 +41,13 @@ from pathlib import Path
 from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from catalog_builds import address_entries, build_table, builds  # noqa: E402
+from catalog_builds import (  # noqa: E402
+    address_entries,
+    build_table,
+    builds,
+    incomplete_builds,
+    missing_summary,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "exu.json"
@@ -144,6 +150,12 @@ def render(catalog_path: Path) -> str:
         "\t\tsize_t stampCount;",
         "\t\tconst uintptr_t* table; // kEntryCount entries, 0 = missing on this build",
         "\t\tunsigned present;",
+        "\t\t// A build is only supported when every entry is present: feature code",
+        "\t\t// calls and dereferences addresses directly, so a partial table fails",
+        "\t\t// closed as a whole. missing lists the absent entries for the Init log.",
+        "\t\tbool complete;",
+        "\t\tconst char* const* missing;",
+        "\t\tsize_t missingCount;",
         "\t};",
         "",
         "\tnamespace Builds",
@@ -165,11 +177,20 @@ def render(catalog_path: Path) -> str:
             value = 0 if address is None else address
             lines.append(f"\t\t\t0x{value:08X}u, // {group}::{name}")
         lines.append("\t\t};")
+        missing = [f"{group}::{name}" for group, name, address in table if address is None]
+        if missing:
+            lines.append(f"\t\tinline constexpr const char* {ident}_Missing[] =")
+            lines.append("\t\t{")
+            lines.extend(f'\t\t\t"{name}",' for name in missing)
+            lines.append("\t\t};")
+            missing_ref = f"Builds::{ident}_Missing, {len(missing)}u"
+        else:
+            missing_ref = "nullptr, 0u"
         lines.append("")
         label = build["label"].replace("\\", "\\\\").replace('"', '\\"')
         build_rows.append(
             f'\t\t{{ "{label}", Builds::{ident}_Stamps, sizeof(Builds::{ident}_Stamps) / sizeof(uint32_t), '
-            f"Builds::{ident}_Table, {present}u }}"
+            f"Builds::{ident}_Table, {present}u, {'false' if missing else 'true'}, {missing_ref} }}"
         )
     if lines[-1] == "":
         lines.pop()
@@ -214,6 +235,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     try:
         content = render(args.catalog.resolve())
+        for label, missing in incomplete_builds(json.loads(args.catalog.resolve().read_text(encoding="utf-8"))):
+            print(missing_summary(label, missing))
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"engine address generation failed: {exc}", file=sys.stderr)
         return 2

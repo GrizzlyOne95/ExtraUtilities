@@ -549,6 +549,12 @@ namespace ExtraUtilities::Lua
 		// every direct engine call or fixed-address write (RuntimeGate).
 		const bool supportedBuild = BuildValidation::IsSupportedBuild();
 		RuntimeGate::SetSupported(supportedBuild);
+		if (const auto* build = EngineAddresses::SelectedBuildAddresses();
+			build != nullptr && !EngineAddresses::IsComplete(*build))
+		{
+			char summary[768];
+			Logging::LogMessage("exu: %s", EngineAddresses::FormatMissingSummary(*build, summary, sizeof(summary)));
+		}
 		Soundtrack::ResetMissionState();
 		PlayerControls::ResetMissionState();
 		GameObject::ResetObjectSurfaceRaycast();

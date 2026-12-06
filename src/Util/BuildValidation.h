@@ -159,7 +159,9 @@ namespace ExtraUtilities::BuildValidation
 		"every exu.json build needs exactly one profiles/bzr_*.json (regenerate both headers)");
 
 	// The build profile of the executable EngineBuildSelection picked by PE
-	// time-date stamp when exu.dll loaded, or nullptr for an unknown executable.
+	// time-date stamp when exu.dll loaded, or nullptr for an unknown executable
+	// or for a build whose address table is incomplete (see
+	// EngineAddresses::IsComplete): such a build is unsupported as a whole.
 	// Both generated headers list builds in exu.json order; the label check
 	// keeps a stale header pair from pairing one build's anchors with
 	// another's addresses.
@@ -167,6 +169,10 @@ namespace ExtraUtilities::BuildValidation
 	{
 		const int index = EngineAddresses::SelectedBuild();
 		if (index < 0 || static_cast<size_t>(index) >= BzrBuildProfile::kBuildCount)
+		{
+			return nullptr;
+		}
+		if (!EngineAddresses::IsComplete(EngineAddresses::kBuilds[index]))
 		{
 			return nullptr;
 		}

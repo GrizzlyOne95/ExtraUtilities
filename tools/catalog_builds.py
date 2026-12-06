@@ -196,3 +196,30 @@ def build_table(catalog: dict, label: str) -> list[tuple[str, str, Optional[int]
             address = int(text, 16)
         rows.append((group, name, address))
     return rows
+
+
+# How many missing entry names a summary lists before "and N more". The
+# runtime log (BuildValidation::LogIncompleteBuild) uses the same cap.
+MISSING_LIST_CAP = 10
+
+
+def missing_entries(catalog: dict, label: str) -> list[str]:
+    """"Group::Name" for every entry the build has no address for."""
+    return [f"{group}::{name}" for group, name, address in build_table(catalog, label) if address is None]
+
+
+def missing_summary(label: str, missing: list[str]) -> str:
+    """One line, identical to the line EXU logs at Init for that build."""
+    shown = ", ".join(missing[:MISSING_LIST_CAP])
+    more = f" and {len(missing) - MISSING_LIST_CAP} more" if len(missing) > MISSING_LIST_CAP else ""
+    return f"build {label} is unsupported: {len(missing)} engine address(es) missing: {shown}{more}"
+
+
+def incomplete_builds(catalog: dict) -> list[tuple[str, list[str]]]:
+    """(label, missing names) for every build that lacks at least one entry."""
+    result = []
+    for build in builds(catalog):
+        missing = missing_entries(catalog, build["label"])
+        if missing:
+            result.append((build["label"], missing))
+    return result

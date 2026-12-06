@@ -164,7 +164,9 @@ class EngineAddressGeneratorTests(unittest.TestCase):
         self.assertIn("0x00000000u, // Test::Gone", overlay_table)
         self.assertIn(f"0x{NEW_STAMP:08X}u", header)
         self.assertIn('{ "2.0", Builds::k1_2_0_Stamps, sizeof(Builds::k1_2_0_Stamps) / sizeof(uint32_t), '
-                      "Builds::k1_2_0_Table, 1u }", header)
+                      "Builds::k1_2_0_Table, 1u, false, Builds::k1_2_0_Missing, 3u }", header)
+        self.assertIn("Builds::k0_1_0_Table, 4u, true, nullptr, 0u }", header)
+        self.assertIn('"Test::Gone",', header.split("k1_2_0_Missing[]")[1])
         self.assertIn("inline const uintptr_t& Code = g_activeTable[0];", header)
         self.assertIn("inline const uintptr_t& Data = g_activeTable[3];", header)
         self.assertNotIn("Offset", header)
@@ -188,6 +190,82 @@ class EngineAddressGeneratorTests(unittest.TestCase):
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 self.assertEqual(ge.main(["--check", "--output", str(stale)]), 1)
+
+
+class MissingSummaryTests(unittest.TestCase):
+    def test_summary_matches_runtime_format(self):
+        names = [f"A::n{i}" for i in range(12)]
+        self.assertEqual(
+            cb.missing_summary("x", names),
+            "build x is unsupported: 12 engine address(es) missing: "
+            + ", ".join(names[:10]) + " and 2 more",
+        )
+        self.assertEqual(cb.missing_summary("y", ["B::c"]), "build y is unsupported: 1 engine address(es) missing: B::c")
+
+    def test_generator_prints_incomplete_builds(self):
+        catalog = with_overlay(base_catalog(), {"Test/Code": {"address": "0x00401040"}})
+        self.assertEqual(cb.incomplete_builds(catalog), [("2.0", ["Test::Ref", "Test::Gone", "Test::Data"])])
+        self.assertEqual(cb.incomplete_builds(base_catalog()), [])
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "exu.json"
+            path.write_text(json.dumps(catalog), encoding="utf-8")
+            out = Path(td) / "out.h"
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                self.assertEqual(ge.main(["--catalog", str(path), "--output", str(out)]), 0)
+                self.assertEqual(ge.main(["--catalog", str(path), "--output", str(out), "--check"]), 0)
+        self.assertEqual(buffer.getvalue().count(
+            "build 2.0 is unsupported: 3 engine address(es) missing: Test::Ref, Test::Gone, Test::Data"), 2)
+
+
+class OpenShimFallbackTests(unittest.TestCase):
+    REPORT = "\n".join([
+        "# patches.json port report", "",
+        "| status | section | name | old | new | note |", "|---|---|---|---|---|---|",
+        "| CONFLICT | extra | 0x00402000 | 0x00402000 | 0x00402100 | refs disagree |",
+        "| OK | patches | Something | 0x00401234 | 0x00401234 | code |",
+        "| OK | extra | 0x00403000 | 0x00403000 | 0x00403010 | data refs 3/3 |",
+        "| WEAK | extra | 0x00401080 | 0x00401080 | 0x00401090 | one window |",
+    ])
+
+    def test_report_parsed_by_column_extra_rows_only(self):
+        rows = port.parse_openshim_report(self.REPORT)
+        self.assertEqual(rows, {
+            0x00402000: ("CONFLICT", 0x00402100, "refs disagree"),
+            0x00403000: ("OK", 0x00403010, "data refs 3/3"),
+            0x00401080: ("WEAK", 0x00401090, "one window"),
+        })
+
+    def test_only_ok_is_accepted(self):
+        catalog = base_catalog()
+        entries = {"Test/Code": {"address": "0x00401010", "pattern": "AA BB CC DD EE"},
+                   "Test/Ref": None, "Test/Gone": None, "Test/Data": None}
+        report = [("Test/Code", "matched"), ("Test/Ref", "new executable: MISSING"),
+                  ("Test/Gone", "new executable: AMBIGUOUS"), ("Test/Data", "no signature (address-only entry)")]
+        image = port.PEImage.load  # replaced below; the porter is stubbed
+        original = port.run_openshim_porter
+        seen = {}
+
+        def fake(openshim, old, new, addresses):
+            seen["addresses"] = sorted(addresses)
+            return port.parse_openshim_report(self.REPORT)
+        port.run_openshim_porter = fake
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                exe = Path(td) / "new.exe"
+                exe.write_bytes(exe_bytes(b"\x90" * 0x200, NEW_STAMP))
+                new = image(exe)
+                result = port.apply_openshim_fallback(Path(td), new, new, catalog, entries, report)
+        finally:
+            port.run_openshim_porter = original
+        # MISSING signatures are not retried; address-only and ambiguous are.
+        self.assertEqual(seen["addresses"], [0x00401080, 0x00403000])
+        self.assertEqual(entries["Test/Data"], {"address": "0x00403010", "pattern": None})
+        self.assertIsNone(entries["Test/Gone"])  # WEAK is never accepted
+        self.assertIsNone(entries["Test/Ref"])
+        reasons = dict(result)
+        self.assertEqual(reasons["Test/Data"], "openshim OK (data refs 3/3)")
+        self.assertIn("openshim WEAK", reasons["Test/Gone"])
 
 
 class ProfileGeneratorTests(unittest.TestCase):
@@ -275,8 +353,9 @@ class PortToolTests(unittest.TestCase):
     def test_identity_port_reproduces_base(self):
         code, output, root = self.run_port(bytes(self.old_text()), write=False)
         self.assertEqual(code, 0, output)
-        self.assertIn("Entries carried: 3 of 4 (0 relocated)", output)
+        self.assertIn("Entries carried: 3 of 4 (0 relocated, 0 via OpenShim)", output)
         self.assertIn("Test/Data: no signature", output)
+        self.assertIn("build 2.0 is unsupported: 1 engine address(es) missing: Test::Data", output)
 
     def test_unknown_old_build_is_refused(self):
         td = tempfile.mkdtemp()

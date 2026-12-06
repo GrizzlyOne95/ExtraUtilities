@@ -23,6 +23,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 
 namespace ExtraUtilities::EngineAddresses
 {
@@ -75,6 +76,68 @@ namespace ExtraUtilities::EngineAddresses
 	inline const char* SelectedBuildLabel() noexcept
 	{
 		return g_selectedBuild == kNoBuild ? "unknown" : kBuilds[g_selectedBuild].label;
+	}
+
+	// A build is only supported when it has every catalog entry. Feature code
+	// calls and dereferences engine addresses directly in hundreds of places,
+	// so a partial table (an overlay with null entries) fails closed as a
+	// whole instead of relying on per-site checks.
+	inline bool IsComplete(const BuildAddresses& build) noexcept
+	{
+		return build.complete && build.present == kEntryCount && build.missingCount == 0;
+	}
+
+	// The selected build's entry, or nullptr for an unknown executable.
+	inline const BuildAddresses* SelectedBuildAddresses() noexcept
+	{
+		return g_selectedBuild == kNoBuild ? nullptr : &kBuilds[g_selectedBuild];
+	}
+
+	// How many missing names the Init log lists; tools/catalog_builds.py
+	// MISSING_LIST_CAP prints the same list for the generator and port tool.
+	inline constexpr size_t kMissingListCap = 10;
+
+	// "build <label> is unsupported: <n> engine address(es) missing: a, b and
+	// N more", the same line tools/catalog_builds.py missing_summary() prints.
+	// Truncates to `size`; returns `out`.
+	inline const char* FormatMissingSummary(const BuildAddresses& build, char* out, size_t size) noexcept
+	{
+		if (out == nullptr || size == 0)
+		{
+			return out;
+		}
+		size_t used = 0;
+		auto append = [&](const char* format, const char* text, size_t number) noexcept
+		{
+			if (used >= size)
+			{
+				return;
+			}
+			const int written = text != nullptr
+				? std::snprintf(out + used, size - used, format, text)
+				: std::snprintf(out + used, size - used, format, static_cast<unsigned long>(number));
+			if (written > 0)
+			{
+				used += static_cast<size_t>(written);
+			}
+		};
+		out[0] = '\0';
+		append("build %s is unsupported: ", build.label, 0);
+		append("%lu engine address(es) missing: ", nullptr, build.missingCount);
+		const size_t shown = build.missingCount < kMissingListCap ? build.missingCount : kMissingListCap;
+		for (size_t index = 0; index < shown; ++index)
+		{
+			if (index != 0)
+			{
+				append("%s", ", ", 0);
+			}
+			append("%s", build.missing[index], 0);
+		}
+		if (build.missingCount > kMissingListCap)
+		{
+			append(" and %lu more", nullptr, build.missingCount - kMissingListCap);
+		}
+		return out;
 	}
 
 	// True when every address is present (nonzero) on the selected build.

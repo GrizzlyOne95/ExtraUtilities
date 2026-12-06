@@ -33,6 +33,12 @@ namespace ExtraUtilities::EngineAddresses
 		size_t stampCount;
 		const uintptr_t* table; // kEntryCount entries, 0 = missing on this build
 		unsigned present;
+		// A build is only supported when every entry is present: feature code
+		// calls and dereferences addresses directly, so a partial table fails
+		// closed as a whole. missing lists the absent entries for the Init log.
+		bool complete;
+		const char* const* missing;
+		size_t missingCount;
 	};
 
 	namespace Builds
@@ -472,7 +478,7 @@ namespace ExtraUtilities::EngineAddresses
 	// Base build first, then exu.json build_overlays in file order.
 	inline constexpr BuildAddresses kBuilds[] =
 	{
-		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 425u }
+		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 425u, true, nullptr, 0u }
 	};
 	inline constexpr size_t kBuildCount = sizeof(kBuilds) / sizeof(kBuilds[0]);
 
