@@ -19,6 +19,7 @@
 #include "ControlPanel.h"
 
 #include "Hook.h"
+#include "Util/AddressBytes.h"
 #include "Util/Logging.h"
 #include "LuaHelpers.h"
 #include "OpenShimBridge.h"
@@ -775,7 +776,8 @@ namespace ExtraUtilities::Lua::ControlPanel
 			&ScrapPilotHudDrawHook,
 			kScrapPilotHudDrawHookLength,
 			BasicPatch::Status::ACTIVE,
-			{ 0xB9, 0xB0, 0xF4, 0x94, 0x00, 0xE8, 0x76, 0x50, 0xEB, 0xFF });
+			AddressBytes::With({ 0xB9, 0x00, 0x00, 0x00, 0x00, 0xE8, 0x76, 0x50, 0xEB, 0xFF }, 1,
+				EngineAddresses::ControlPanel::HudPaletteSelectorThis));
 		inline Hook g_scrapLabelColorHook(
 			kScrapLabelColorHookAddress,
 			&ScrapLabelColorHook,

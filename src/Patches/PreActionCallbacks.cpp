@@ -47,7 +47,8 @@ namespace ExtraUtilities::Patch::PreAction
 {
 	namespace
 	{
-		// Read by the naked stubs. Constant-initialised: no DllMain work.
+		// Read by the naked stubs. Set at load time from the selected build's
+		// addresses (EngineBuildSelection.cpp runs first); plain copies, no I/O.
 		uintptr_t g_isNetGame = EngineAddresses::Multiplayer::IsNetGameFunction;
 		uintptr_t g_getInResume = EngineAddresses::Callbacks::PreGetInHook + 7;
 		uintptr_t g_getInVeto = EngineAddresses::Callbacks::PreGetInVeto;

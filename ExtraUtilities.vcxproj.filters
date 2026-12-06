@@ -529,6 +529,9 @@
     <ClInclude Include="src\Util\EngineBuildSelection.h">
       <Filter>Header Files\Memory Utilities</Filter>
     </ClInclude>
+    <ClInclude Include="src\Util\AddressBytes.h">
+      <Filter>Header Files\Memory Utilities</Filter>
+    </ClInclude>
     <ClInclude Include="src\Util\Logging.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -18,6 +18,7 @@
 
 #include "OverlayInternal.h"
 #include "Util/EngineBuildSelection.h"
+#include "Util/AddressBytes.h"
 
 // Overlay visibility and suppression: each overlay's requested show state, and
 // the hooks on the stock pause and game-shell wrappers that hide EXU overlays
@@ -40,22 +41,26 @@ namespace ExtraUtilities::Lua::Overlay
 		const uintptr_t& kPauseWrapperFunctionAddr = EngineAddresses::GameUI::PauseWrapper;
 		constexpr uintptr_t kPauseWrapperEntryHookOffset = 0x26;
 		constexpr uintptr_t kPauseWrapperExitHookOffset = 0x1CA;
-		constexpr std::array<uint8_t, 33> kPauseWrapperFunctionPattern = {
+		// Bytes 21..24 are GameUI::PauseWrapperActive, filled in from the
+		// selected build (Util/AddressBytes.h); the other guard bytes are literal.
+		const std::array<uint8_t, 33> kPauseWrapperFunctionPattern = AddressBytes::With(std::array<uint8_t, 33>{
 			0x55, 0x8B, 0xEC, 0x51, 0x83, 0x3D, 0x2C, 0x83, 0x91, 0x00, 0x00, 0x74, 0x05,
-			0xE9, 0x05, 0x02, 0x00, 0x00, 0x0F, 0xB6, 0x05, 0x2B, 0x81, 0x91, 0x00, 0x85,
+			0xE9, 0x05, 0x02, 0x00, 0x00, 0x0F, 0xB6, 0x05, 0x00, 0x00, 0x00, 0x00, 0x85,
 			0xC0, 0x0F, 0x85, 0xF6, 0x01, 0x00, 0x00
-		};
+		}, 21, EngineAddresses::GameUI::PauseWrapperActive);
 		constexpr std::array<uint8_t, 33> kPauseWrapperFunctionMask = {
 			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 			1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
 			1, 1, 1, 0, 0, 0, 0
 		};
-		constexpr std::array<uint8_t, 9> kPauseWrapperEntryHookBytes = {
-			0x8B, 0x4D, 0x08, 0x51, 0x68, 0x64, 0x7A, 0x88, 0x00
-		};
-		constexpr std::array<uint8_t, 7> kPauseWrapperExitHookBytes = {
-			0xC6, 0x05, 0x2B, 0x81, 0x91, 0x00, 0x00
-		};
+		// push PauseWrapperLogFormat
+		const std::array<uint8_t, 9> kPauseWrapperEntryHookBytes = AddressBytes::With(std::array<uint8_t, 9>{
+			0x8B, 0x4D, 0x08, 0x51, 0x68, 0x00, 0x00, 0x00, 0x00
+		}, 5, EngineAddresses::GameUI::PauseWrapperLogFormat);
+		// mov byte ptr [PauseWrapperActive], 0
+		const std::array<uint8_t, 7> kPauseWrapperExitHookBytes = AddressBytes::With(std::array<uint8_t, 7>{
+			0xC6, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00
+		}, 2, EngineAddresses::GameUI::PauseWrapperActive);
 		const uintptr_t& kGameShellWrapperFunctionAddr = EngineAddresses::GameUI::MainShellWrapper;
 		constexpr uintptr_t kGameShellWrapperEntryHookOffset = 0x32;
 		constexpr uintptr_t kGameShellWrapperExitHookOffset = 0x332;
@@ -67,12 +72,13 @@ namespace ExtraUtilities::Lua::Overlay
 			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 			1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 		};
-		constexpr std::array<uint8_t, 10> kGameShellWrapperEntryHookBytes = {
-			0xC7, 0x05, 0x24, 0x83, 0x91, 0x00, 0x01, 0x00, 0x00, 0x00
-		};
-		constexpr std::array<uint8_t, 10> kGameShellWrapperExitHookBytes = {
-			0xC7, 0x05, 0x24, 0x83, 0x91, 0x00, 0x00, 0x00, 0x00, 0x00
-		};
+		// mov dword ptr [MainShellWrapperActive], 1 / 0
+		const std::array<uint8_t, 10> kGameShellWrapperEntryHookBytes = AddressBytes::With(std::array<uint8_t, 10>{
+			0xC7, 0x05, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00
+		}, 2, EngineAddresses::GameUI::MainShellWrapperActive);
+		const std::array<uint8_t, 10> kGameShellWrapperExitHookBytes = AddressBytes::With(std::array<uint8_t, 10>{
+			0xC7, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+		}, 2, EngineAddresses::GameUI::MainShellWrapperActive);
 
 		using SignatureResolver::FindMaskedPattern;
 		using SignatureResolver::MatchBytes;

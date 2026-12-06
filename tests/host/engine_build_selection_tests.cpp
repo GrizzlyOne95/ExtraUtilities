@@ -23,8 +23,10 @@
 // before multi-build support.
 
 #include "Util/EngineBuildSelection.h"
+#include "Util/AddressBytes.h"
 #include "HostTest.h"
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -79,6 +81,25 @@ namespace
 #undef EXU_BASELINE
 		HostTest::Expect(checked == EA::kEntryCount, "frozen baseline covers every catalog entry");
 		HostTest::Expect(EA::AllPresent(EA::Lua::dummynode, EA::Lua::setnodevector), "base addresses are present");
+	}
+
+	void TestAddressBytes()
+	{
+		// Guard bytes built from the selected base build equal the literals
+		// they replaced (OverlaySuppression's pause-wrapper exit preimage).
+		EA::SelectBuild(kSteamGog2301Stamp);
+		const std::array<uint8_t, 7> built = ExtraUtilities::AddressBytes::With(
+			std::array<uint8_t, 7>{ 0xC6, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00 }, 2, EA::GameUI::PauseWrapperActive);
+		const std::array<uint8_t, 7> literal = { 0xC6, 0x05, 0x2B, 0x81, 0x91, 0x00, 0x00 };
+		HostTest::Expect(built == literal, "AddressBytes::With rebuilds the 2.2.301 preimage");
+
+		const std::vector<uint8_t> vec = ExtraUtilities::AddressBytes::With(
+			{ 0xB9, 0x00, 0x00, 0x00, 0x00, 0xE8 }, 1, 0x0097838Cu);
+		HostTest::Expect(vec == std::vector<uint8_t>{ 0xB9, 0x8C, 0x83, 0x97, 0x00, 0xE8 }, "vector form writes little-endian");
+
+		const std::array<int, 3> clipped = ExtraUtilities::AddressBytes::With(std::array<int, 3>{ -1, -1, -1 }, 1, 0x11223344u);
+		HostTest::Expect(clipped == std::array<int, 3>{ -1, 0x44, 0x33 }, "address bytes never write past the end");
+		EA::SelectBuild(0u);
 	}
 
 	void TestUnknownStampFailsClosed()
@@ -157,6 +178,7 @@ int main()
 	TestStartsUnselected();
 	TestBaseBuildIsFirst();
 	TestBaseTableMatchesFrozenConstants();
+	TestAddressBytes();
 	TestUnknownStampFailsClosed();
 	TestCompleteness();
 	TestOverlaySelection();

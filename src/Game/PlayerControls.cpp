@@ -3,6 +3,7 @@
 #include "Game/PlayerControlPolicy.h"
 #include "EntryDetour32.h"
 #include "Util/BuildValidation.h"
+#include "Util/AddressBytes.h"
 #include "Util/MsvcRtti.h"
 #include "Util/Logging.h"
 #include "Util/RuntimeGate.h"
@@ -32,9 +33,11 @@ namespace ExtraUtilities::Lua::PlayerControls
         EntryDetour32* detour = nullptr;
         ExecuteFn original = nullptr;
         constexpr std::array<std::uint8_t, 9> entryBytes = {0x55,0x8B,0xEC,0x81,0xEC,0x1C,0x02,0x00,0x00};
-        constexpr std::array<std::uint8_t, 22> bufferRead = {
-            0x66,0xA1,0x9C,0x98,0x91,0x00,0x66,0x89,0x85,0xBC,0xFE,0xFF,0xFF,
-            0x6A,0x38,0x6A,0x00,0x68,0x9C,0x98,0x91,0x00};
+        // mov ax, [UserControls]; ...; push UserControls (address bytes from the selected build)
+        const std::array<std::uint8_t, 22> bufferRead = AddressBytes::With(AddressBytes::With(std::array<std::uint8_t, 22>{
+            0x66,0xA1,0x00,0x00,0x00,0x00,0x66,0x89,0x85,0xBC,0xFE,0xFF,0xFF,
+            0x6A,0x38,0x6A,0x00,0x68,0x00,0x00,0x00,0x00},
+            2, EngineAddresses::PlayerInput::UserControls), 18, EngineAddresses::PlayerInput::UserControls);
 
         bool Qualified() noexcept
         {

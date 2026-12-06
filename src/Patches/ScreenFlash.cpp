@@ -19,6 +19,7 @@
 #include "ScreenFlash.h"
 
 #include "InlinePatch.h"
+#include "Util/AddressBytes.h"
 #include "Util/EngineAddresses.generated.h"
 
 #include <cstdint>
@@ -39,26 +40,28 @@ namespace ExtraUtilities::Patch
 		return { 0x83, 0xC4, 0x14, 0xEB, 0x05, 0xE8 };
 	}
 
+	// Each preimage is mov ecx, ColorFade; call SetFade. The ColorFade bytes come
+	// from the selected build (Util/AddressBytes.h).
 	// Craft::DamageAlloc: SetFade(damage * 0.002, 5.0, 255, 0, 0) for the user's craft.
 	InlinePatch craftDamageFlash(
 		EngineAddresses::ScreenFlash::CraftDamageFlashSite,
 		DropSetFadeCall(),
 		BasicPatch::Status::INACTIVE,
-		{ 0xB9, 0x8C, 0x83, 0x97, 0x00, 0xE8 });
+		AddressBytes::With({ 0xB9, 0x00, 0x00, 0x00, 0x00, 0xE8 }, 1, EngineAddresses::Environment::ColorFade));
 
 	// Person::DamageAlloc: SetFade(damage * 0.03, 5.0, 255, 0, 0) for the user's pilot.
 	InlinePatch personDamageFlash(
 		EngineAddresses::ScreenFlash::PersonDamageFlashSite,
 		DropSetFadeCall(),
 		BasicPatch::Status::INACTIVE,
-		{ 0xB9, 0x8C, 0x83, 0x97, 0x00, 0xE8 });
+		AddressBytes::With({ 0xB9, 0x00, 0x00, 0x00, 0x00, 0xE8 }, 1, EngineAddresses::Environment::ColorFade));
 
 	// Craft::UpdateTemperature: SetFade(heat * 0.01, 5.0, 255, 64, 0) while the user's craft overheats.
 	InlinePatch craftHeatFlash(
 		EngineAddresses::ScreenFlash::CraftHeatFlashSite,
 		DropSetFadeCall(),
 		BasicPatch::Status::INACTIVE,
-		{ 0xB9, 0x8C, 0x83, 0x97, 0x00, 0xE8 });
+		AddressBytes::With({ 0xB9, 0x00, 0x00, 0x00, 0x00, 0xE8 }, 1, EngineAddresses::Environment::ColorFade));
 }
 
 namespace ExtraUtilities::Lua::Patches

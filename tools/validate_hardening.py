@@ -319,6 +319,60 @@ def check_engine_address_census() -> None:
     )
 
 
+# Byte-array literals in src/ whose 4 consecutive bytes decode (little-endian)
+# to an exu.json address: a guard or signature that spells a build-specific
+# address as bytes, which stays wrong on every other build. Build those bytes
+# from EngineAddresses at runtime instead. "path:line" -> reason; keep empty.
+BYTE_ADDRESS_ALLOWLIST: dict[str, str] = {}
+
+BYTE_TOKEN_RE = re.compile(r"0[xX]([0-9A-Fa-f]{1,2})(?![0-9A-Fa-f])")
+
+
+def check_byte_literal_addresses() -> None:
+    sys.path.insert(0, str(ROOT / "tools"))
+    from catalog_builds import builds, build_table  # noqa: E402
+
+    catalog = json.loads(read("exu.json"))
+    addresses: set[int] = set()
+    for build in builds(catalog):
+        addresses.update(address for _, _, address in build_table(catalog, build["label"]) if address)
+
+    hits = []
+    scanned = 0
+    for path in sorted((ROOT / "src").rglob("*")):
+        if path.suffix not in (".h", ".hpp", ".cpp", ".c", ".inl"):
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if rel in GENERATED_ADDRESS_HEADERS:
+            continue
+        scanned += 1
+        text = path.read_text(encoding="utf-8", errors="replace")
+        # Brace-enclosed initializer lists only (byte arrays, std::array, vectors).
+        for block in re.finditer(r"\{([^{}]*)\}", text):
+            body = re.sub(r"//[^\n]*", "", block.group(1))
+            items = [item.strip() for item in body.split(",") if item.strip()]
+            values = []
+            for item in items:
+                token = BYTE_TOKEN_RE.fullmatch(item)
+                values.append(int(token.group(1), 16) if token else None)
+            for index in range(len(values) - 3):
+                window = values[index:index + 4]
+                if None in window:
+                    continue
+                value = window[0] | window[1] << 8 | window[2] << 16 | window[3] << 24
+                if value in addresses:
+                    line = text.count("\n", 0, block.start()) + 1
+                    key = f"{rel}:{line}"
+                    if key not in BYTE_ADDRESS_ALLOWLIST:
+                        hits.append(f"{key}: bytes spell 0x{value:08X}")
+    if hits:
+        print("ERROR: byte-array literals spell exu.json addresses; build those bytes from EngineAddresses:")
+        for hit in hits:
+            print(f"  - {hit}")
+        raise SystemExit(1)
+    print(f"Byte-literal address check OK: no catalogued address spelled as bytes in {scanned} src/ files")
+
+
 def check_hardening_markers() -> None:
     hook = read("src/Hook.h")
     entry_detour = read("src/EntryDetour32.h")
@@ -487,8 +541,12 @@ def check_patch_preimages() -> None:
             if name in SIGNATURE_RESOLVED_PATCHES:
                 continue
             count += 1
-            # The expected-byte vector is the last brace-enclosed argument.
-            if not re.search(r"\{\s*0x[0-9A-Fa-f]{2}(?:\s*,\s*0x[0-9A-Fa-f]{2})*\s*\}\s*$", arguments.strip()):
+            # The expected-byte vector is the last argument: a brace-enclosed
+            # byte list, or one passed through AddressBytes::With when it
+            # embeds a build-specific engine address.
+            bytes_list = r"\{\s*0x[0-9A-Fa-f]{2}(?:\s*,\s*0x[0-9A-Fa-f]{2})*\s*\}"
+            with_address = r"AddressBytes::With\(\s*" + bytes_list + r"\s*,\s*\d+\s*,\s*[\w:]+\s*\)"
+            if not re.search(r"(?:" + bytes_list + "|" + with_address + r")\s*$", arguments.strip()):
                 missing.append(f"{path.relative_to(ROOT).as_posix()}: {name}")
     if missing:
         print("Fixed-address patches without expected bytes:")
@@ -563,6 +621,7 @@ def main() -> None:
     check_versions()
     check_address_catalog()
     check_engine_address_census()
+    check_byte_literal_addresses()
     check_hardening_markers()
     check_patch_preimages()
     check_exception_barriers()
