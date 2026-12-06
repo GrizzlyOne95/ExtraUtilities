@@ -53,6 +53,7 @@ namespace ExtraUtilities::Lua::Patches
         using OpenShimSetCoopProductionSharingAllowedInNetworkFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetAiStrandedCreditAllowedInNetworkFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetDepotMultiUnitServiceNetworkEnabledFn = BOOL(WINAPI*)(BOOL);
+        using OpenShimSetTechBuildingNetworkEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetMruNetworkEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimPollMruDeployChangeFn = BOOL(WINAPI*)(DWORD*, BOOL*);
         using OpenShimSetMruRemoteDeployedFn = int(WINAPI*)(DWORD, BOOL);
@@ -251,6 +252,14 @@ namespace ExtraUtilities::Lua::Patches
             static constinit OpenShimBridge::CachedExport<OpenShimSetDepotMultiUnitServiceNetworkEnabledFn> bridge{
                 "OpenShimSetDepotMultiUnitServiceNetworkEnabled",
                 "[EXU::UnitVo] OpenShim depot multi-unit service bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimSetTechBuildingNetworkEnabledFn ResolveTechBuildingBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimSetTechBuildingNetworkEnabledFn> bridge{
+                "OpenShimSetTechBuildingNetworkEnabled",
+                "[EXU::UnitVo] OpenShim tech building network opt-in bridge unavailable" };
             return bridge.Get();
         }
 
@@ -830,6 +839,19 @@ namespace ExtraUtilities::Lua::Patches
     {
         const BOOL requested = lua_toboolean(L, 1) ? TRUE : FALSE;
         if (OpenShimSetDepotMultiUnitServiceNetworkEnabledFn fn = ResolveDepotMultiServiceBridge())
+        {
+            lua_pushboolean(L, fn(requested) ? 1 : 0);
+            return 1;
+        }
+
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+
+    int SetTechBuildingNetworkEnabled(lua_State* L)
+    {
+        const BOOL requested = lua_toboolean(L, 1) ? TRUE : FALSE;
+        if (OpenShimSetTechBuildingNetworkEnabledFn fn = ResolveTechBuildingBridge())
         {
             lua_pushboolean(L, fn(requested) ? 1 : 0);
             return 1;

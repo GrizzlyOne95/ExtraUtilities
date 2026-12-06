@@ -1170,6 +1170,7 @@ namespace ExtraUtilities::Lua
 			{ "AllowCoopProductionSharing", &Patches::AllowCoopProductionSharing },
 			{ "AllowAiStrandedCredit", &Patches::AllowAiStrandedCredit },
 			{ "AllowDepotMultiUnitService", &Patches::AllowDepotMultiUnitService },
+			{ "SetTechBuildingNetworkEnabled", &Patches::SetTechBuildingNetworkEnabled },
 			{ "OpenShimAllPeersMatch", &Patches::OpenShimAllPeersMatch },
 			{ "OpenShimMpGateLiftActive", &Patches::OpenShimMpGateLiftActive },
 			{ "SetMruNetworkEnabled", &Patches::SetMruNetworkEnabled },

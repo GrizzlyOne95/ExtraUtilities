@@ -6135,6 +6135,14 @@ function exu.AllowAiStrandedCredit(allowed) end
 --- @return boolean accepted false when OpenShim is missing or hooks did not install
 function exu.AllowDepotMultiUnitService(allowed) end
 
+--- Lets OpenShim's tech buildings (`classLabel = "techbuilding"`, `requireName`
+--- prerequisites) take effect in this network-game mission. Off by default in
+--- network games; every peer must opt in. Cleared on mission reset. Ignored in
+--- single player, where tech buildings are always active.
+--- @param enabled boolean
+--- @return boolean accepted false when OpenShim is missing or refuses
+function exu.SetTechBuildingNetworkEnabled(enabled) end
+
 --- Read-only: true only in a network game where every peer announced the same
 --- OpenShim build. False in single player, with a mismatched peer, or when
 --- OpenShim is missing (older build).
