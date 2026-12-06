@@ -34,6 +34,9 @@ namespace ExtraUtilities::Lua::GameObject
 	// Restores tinted objects and forgets all unit tints (mission end).
 	void ResetUnitTints() noexcept;
 	int RaycastObjectSurface(lua_State* L);
+	int RaycastTerrain(lua_State* L);
+	int HasLineOfSight(lua_State* L);
+	int ComputeFiringSolution(lua_State* L);
 
 	struct EntityAnimationInfo
 	{
