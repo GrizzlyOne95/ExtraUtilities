@@ -30,7 +30,7 @@ namespace ExtraUtilities::RuntimeGate
 	namespace Detail
 	{
 		// False until Init records the result of
-		// BuildValidation::IsSupportedBzr2301 (via
+		// BuildValidation::IsSupportedBuild (via
 		// BasicPatch::EnableDeferredPatchActivation) for this Lua state.
 		inline bool supported = false;
 	}

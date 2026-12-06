@@ -5164,7 +5164,8 @@ function exu.SetSatZoom(zoom) end
 ---
 --- These functions can get information from steam.
 
---- Gets the Steam 64 ID of the local player.
+--- Gets the Steam 64 ID of the local player as a decimal string, read from the game's Steam API.
+--- "0" when Steam is not running for the game (e.g. GOG without Steam).
 --- ```lua
 --- local steam64 = exu.GetSteam64()
 --- ```
@@ -6134,6 +6135,14 @@ function exu.AllowAiStrandedCredit(allowed) end
 --- @return boolean accepted false when OpenShim is missing or hooks did not install
 function exu.AllowDepotMultiUnitService(allowed) end
 
+--- Lets OpenShim's tech buildings (`classLabel = "techbuilding"`, `requireName`
+--- prerequisites) take effect in this network-game mission. Off by default in
+--- network games; every peer must opt in. Cleared on mission reset. Ignored in
+--- single player, where tech buildings are always active.
+--- @param enabled boolean
+--- @return boolean accepted false when OpenShim is missing or refuses
+function exu.SetTechBuildingNetworkEnabled(enabled) end
+
 --- Read-only: true only in a network game where every peer announced the same
 --- OpenShim build. False in single player, with a mismatched peer, or when
 --- OpenShim is missing (older build).
@@ -6504,6 +6513,46 @@ function exu.SetSurfaceMaterial(target, index, name) end
 --- @return integer changedPasses
 function exu.SetMaterialShaderVector(material, parameter, x, y, z, w, technique, pass, group) end
 
+--- Tints one object's entity without touching shared materials. Each sub-entity gets its own
+--- owned clone (one per sub-entity; shares the 1024 surface-material cap with CloneSurfaceMaterial,
+--- so a tint fails once the pool is full). Tints of destroyed objects are pruned on the next Set call. Where `<material>_tm` (a masked
+--- twin, e.g. Campaign Reimagined's) exists and declares `teamPaint` (DX11 Enhanced en-high),
+--- the masked `teamPaint` uniform is used; otherwise the clone's pass ambient/diffuse are
+--- multiplied by the colour (DX9/Redux and unmasked materials). Colours are 0..1; strength 0..1
+--- (default 1) blends the tint toward neutral white. Repeat calls update in place. Returns false
+--- for a bad handle, no entity, or non-finite values. Cleared at mission end.
+--- ```lua
+--- local ok = exu.SetUnitTint(GetPlayerHandle(), 1.0, 0.3, 0.2)
+--- exu.ClearUnitTint(GetPlayerHandle())
+--- ```
+--- @param h Handle
+--- @param r number
+--- @param g number
+--- @param b number
+--- @param strength number? default 1
+--- @return boolean
+function exu.SetUnitTint(h, r, g, b, strength) end
+
+--- Restores the object's original sub-entity materials and releases the tint clones.
+--- @param h Handle
+--- @return boolean true when a tint was removed
+function exu.ClearUnitTint(h) end
+
+--- Applies SetUnitTint to every current object of `team` (via AllObjects/GetTeamNum). Objects
+--- created later are not tinted automatically: call again, or call SetUnitTint from AddObject.
+--- @param team integer
+--- @param r number
+--- @param g number
+--- @param b number
+--- @param strength number? default 1
+--- @return integer tinted number of objects tinted
+function exu.SetTeamColor(team, r, g, b, strength) end
+
+--- Applies ClearUnitTint to every current object of `team`.
+--- @param team integer
+--- @return integer restored number of objects restored
+function exu.ClearTeamColor(team) end
+
 --- Replaces an alias/unit texture across an owned clone's techniques, including Glow.
 --- ```lua
 --- local changedUnits = exu.SetSurfaceTexture("exu_surface_my_clone", "diffuse", "my_texture.dds")
@@ -6563,6 +6612,58 @@ function exu.EntityLocalPoint(target, point) end
 --- @return Vector? normal
 --- @return number? distance
 function exu.RaycastObjectSurface(handle, from, to) end
+
+--- Marches a simulation-space segment against the engine terrain heightfield with
+--- bisection refinement. Returns the hit point, estimated upward surface normal,
+--- and distance from `from`, or nil when the segment remains above the terrain.
+--- ```lua
+--- local pt, normal, dist = exu.RaycastTerrain(from, to)
+--- ```
+--- @param from Vector
+--- @param to Vector
+--- @param step? number Coarse march step in metres (0.25..64, default 4.0)
+--- @return Vector? point
+--- @return Vector? normal
+--- @return number? distance
+function exu.RaycastTerrain(from, to, step) end
+
+--- Checks whether a straight simulation-space line of sight from `from` to `to`
+--- is unobstructed by terrain and live object collision geometry.
+--- Pass a single handle or an array of handles in `ignoreHandles` (e.g. `{ shooter, target }`).
+--- Returns `true` when clear; otherwise `false, blockerType, hitPoint, blockerHandle, distance`.
+--- ```lua
+--- local clear, kind, hitPt, blocker, dist = exu.HasLineOfSight(from, to, { shooter, target })
+--- ```
+--- @param from Vector
+--- @param to Vector
+--- @param ignoreHandles? Handle|Handle[]
+--- @return boolean|nil clear
+--- @return ('terrain'|'object')? blockerType
+--- @return Vector? hitPoint
+--- @return Handle? blockerHandle
+--- @return number? distance
+function exu.HasLineOfSight(from, to, ignoreHandles) end
+
+--- Computes an aim direction, intercept point, and flight time for firing a
+--- projectile of `projectileSpeed` m/s from `origin` at a target at `targetPos`
+--- moving with `targetVel` (nil = stationary).
+--- Pass `gravity = 0` (default) for direct-fire weapons, or `gravity = 9.8` for
+--- BZ1 mortars/grenades (`highArc = true` selects the lobbed mortar arc).
+--- Returns nil when no intercept exists (e.g. out of ballistic range or target outruns shot).
+--- ```lua
+--- local aimDir, intercept, flightTime = exu.ComputeFiringSolution(muzzle, targetPos, targetVel, 100, 0)
+--- local mortarDir, impact, t = exu.ComputeFiringSolution(muzzle, targetPos, targetVel, 50, 9.8, true)
+--- ```
+--- @param origin Vector
+--- @param targetPos Vector
+--- @param targetVel? Vector
+--- @param projectileSpeed number
+--- @param gravity? number Downward gravity in m/s^2 (default 0)
+--- @param highArc? boolean When gravity > 0, true selects the high/lobbed arc (default false)
+--- @return Vector? aimDir
+--- @return Vector? intercept
+--- @return number? flightTime
+function exu.ComputeFiringSolution(origin, targetPos, targetVel, projectileSpeed, gravity, highArc) end
 
 --- Current corrected native firing mount, or nil without a qualified/bound adapter.
 --- ```lua
@@ -6625,6 +6726,53 @@ function exu.IsGunTowerPowered(handle) end
 --- @param handle Handle
 --- @return boolean|nil
 function exu.IsPowered(handle) end
+
+--- Forces the power state of a gun tower (turret), comm tower or shield tower; nil releases it to stock.
+--- Applies on the building's next power refresh and runs the stock on/off effects (lights, radar range).
+--- Mission-scoped: cleared when the Lua state closes. Not applied while a comm/shield tower's root node is hidden.
+--- ```lua
+--- exu.TogglePower(GetHandle("gtower1"), false) -- unpowered even beside a plant
+--- exu.TogglePower(GetHandle("gtower1"), nil)   -- back to stock
+--- ```
+--- @param handle Handle
+--- @param powered boolean|nil true or false to force, nil to release
+--- @return boolean false for other classes, dead handles or unsupported builds
+function exu.TogglePower(handle, powered) end
+
+--- @class UnitAggression
+--- @field difficulty number AI task difficulty 0..4 (fractions allowed). Below 4 the AI's aim wobbles
+--- (more at lower values); target lead scales by d*.5 - .5 (none at 1, full at 3); 2+ jinks after being hit,
+--- 3+ dodges the target's line of fire and uses special defensive weapons, 4 dodges incoming ordnance.
+
+--- Pins one unit's AI difficulty instead of the stock choice (global difficulty for enemy AI, 4 for the
+--- player's team and in multiplayer). Applies on the unit's next AI tick. Ranges and retarget period are
+--- exu.SetAiUnitTuning. Local only: in multiplayer every peer's script must set the same value.
+--- Mission-scoped: cleared when the Lua state closes; a destroyed unit's entry is dropped.
+--- ```lua
+--- exu.SetUnitAggression(GetHandle("ace"), { difficulty = 4 })
+--- ```
+--- @param handle Handle
+--- @param params UnitAggression
+--- @return boolean false for a dead handle, missing/out-of-range difficulty or an unsupported build.
+--- true for any live object, but only AI-tasked craft read it (buildings and pilots without a UnitTask ignore it)
+function exu.SetUnitAggression(handle, params) end
+
+--- The unit's aggression override, or nil when it runs on the stock difficulty.
+--- ```lua
+--- local a = exu.GetUnitAggression(GetHandle("ace"))
+--- if a then print(a.difficulty) end
+--- ```
+--- @param handle Handle
+--- @return UnitAggression|nil
+function exu.GetUnitAggression(handle) end
+
+--- Releases a unit's aggression override; its next AI tick uses the stock difficulty again.
+--- ```lua
+--- exu.ClearUnitAggression(GetHandle("ace"))
+--- ```
+--- @param handle Handle
+--- @return boolean true if an override was removed
+function exu.ClearUnitAggression(handle) end
 
 --- Optional shared scorched debris finish, creation-time only; disabled on Lua-state teardown.
 --- ```lua
@@ -6742,6 +6890,83 @@ function exu.SetBuildTimeLeft(h, seconds) end
 --- @param h Handle
 --- @return string? odf
 function exu.GetBuildingOdf(h) end
+
+--- The build item the local player has highlighted in a producer's build menu
+--- but not yet confirmed, or nil. The engine keeps this per producer in its
+--- mode list. Only a ConstructionRig (item chosen, placement pending) or an
+--- Armory (item chosen, target pending) holds such a selection; it clears when
+--- the producer is deselected. A Recycler or Factory turns the key press straight
+--- into a build order, so it always returns nil: use exu.GetBuildingOdf for that.
+--- `slot` is the mode-list slot, which is also the menu key: 3-9 on a
+--- ConstructionRig, 1-9 on an Armory. `menu` is the Armory page ("main",
+--- "cannons", "rockets", "mortars", "specials") and absent otherwise.
+--- Nil on an executable whose producer anchors do not qualify.
+--- Reads local UI state; no network gate.
+--- ```lua
+--- local sel = exu.GetSelectedBuildOption(rig)
+--- if sel then print(sel.odf, sel.slot) end
+--- ```
+--- @nodiscard
+--- @param producer Handle
+--- @return { producer: Handle, odf: string, slot: integer, menu: string? }?
+function exu.GetSelectedBuildOption(producer) end
+
+--- @class ExuActiveConstruction
+--- @field producer Handle Recycler, Factory, Armory or ConstructionRig doing the build.
+--- @field odf string ODF basename being built (up to eight characters).
+--- @field position Vector? ConstructionRig: the build site; other producers: the producer's position.
+--- @field team integer? Producer's team (stock GetTeamNum).
+--- @field timeLeft number? Seconds left, 0 once due.
+--- @field progress number? 0..1 from timeLeft and the ODF build time; nil when that time is not positive.
+
+--- True when h is a Producer whose build the engine is advancing this frame (deployed, busy, buildClass set).
+--- The engine has no GameObject for the thing being built until it finishes: Producer::UpdateBuild
+--- (2.2.301 0x5AEE30) only draws a ConstructionBlob, and FinishBuild (0x5AF160) creates the object.
+--- So pass the producer, not the future unit or building. False otherwise, including for a ConstructionRig
+--- still driving to its site and an undeployed Recycler/Factory.
+--- ```lua
+--- if exu.IsUnderConstruction(GetRecyclerHandle()) then print("recycler busy") end
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return boolean building
+function exu.IsUnderConstruction(h) end
+
+--- Every build the engine is advancing this frame, one entry per producer (see exu.IsUnderConstruction).
+--- Scans the object table, so call it on demand or a few times a second, not every frame for many scripts.
+--- Empty table when nothing is building or on an unsupported executable.
+--- ```lua
+--- for _, c in ipairs(exu.GetActiveConstructions()) do
+---     print(c.odf, c.team, c.timeLeft, c.progress)
+--- end
+--- ```
+--- @nodiscard
+--- @return ExuActiveConstruction[] constructions
+function exu.GetActiveConstructions() end
+
+--- True when the handle is a Craft currently playing its deploy transition (state 1).
+--- False for invalid handles, non-craft objects, or craft in any other deploy state.
+--- ```lua
+--- if not IsDeployed(recy) and not exu.IsDeploying(recy) then
+---     Follow(recy, player)
+--- end
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return boolean deploying
+function exu.IsDeploying(h) end
+
+--- True when the handle is a Craft currently in its undeployed state (state 0).
+--- False for invalid handles, non-craft objects, or craft that are deploying, deployed, or undeploying.
+--- ```lua
+--- if exu.IsUndeployed(recy) then
+---     Deploy(recy)
+--- end
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @return boolean undeployed
+function exu.IsUndeployed(h) end
 
 --- Scrap a Scavenger currently holds, or nil for a non-scavenger.
 --- ```lua

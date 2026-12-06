@@ -198,7 +198,7 @@ namespace ExtraUtilities::Lua::Multiplayer
 			if (qualified) return true;
 			if (!RuntimeGate::IsSupported()) return false;
 			unsigned int matched = 0;
-			for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+			for (const auto& anchor : BuildValidation::ActiveAnchors())
 			{
 				if (std::strncmp(anchor.name, "Multiplayer HUD ", 16) != 0 ||
 					std::strcmp(anchor.name, "Multiplayer HUD KillNotice") == 0) continue;

@@ -73,6 +73,8 @@
 #include "Patches/KillMessages.h"
 #include "Patches/TargetChangedCallback.h"
 #include "Patches/UnitDamage.h"
+#include "Patches/TowerPower.h"
+#include "Patches/UnitAggression.h"
 #include "Patches/UnitVo.h"
 #include "Scanner.h"
 #include "UI/ControlPanel.h"
@@ -188,6 +190,7 @@ namespace ExtraUtilities::Lua
 		ExtraUtilities::NativeHud::ResetMissionState();
 		ControlPanel::ResetMissionState();
 		Renderer::ResetMissionState();
+		GameObject::ResetUnitTints();
 		OgreSurfaceParameters::Clear();
 		GameObject::ClearMaterialCache();
 		GameObject::ResetObjectSurfaceRaycast();
@@ -205,6 +208,8 @@ namespace ExtraUtilities::Lua
 		PathBlock::ResetMissionState();
 		Multiplayer::ResetMissionState();
 		Plant::ResetMissionState();
+		Patch::TowerPower::Reset();
+		Patch::UnitAggression::Reset();
 		Patch::AiTargetSelect::dispatchEnabled = false;
 		Patch::AiTargetSelect::scoreDispatchEnabled = false;
 	}
@@ -236,6 +241,8 @@ namespace ExtraUtilities::Lua
 			BettyVoice::Shutdown();
 			SmallCalls::ShutdownSatelliteOverride();
 			Patch::UnitDamage::Shutdown();
+			Patch::TowerPower::Shutdown();
+			Patch::UnitAggression::Shutdown();
 			ResetMissionScopedState();
 			Overlay::ShutdownOverlaySupport();
 			StaticGeometry::Shutdown();
@@ -258,6 +265,8 @@ namespace ExtraUtilities::Lua
             ConstructionHologram::Shutdown();
 			try { BasicPatch::UnloadAllPatches(); } catch (...) {}
 			SmallCalls::ShutdownSatelliteOverride();
+			Patch::TowerPower::Shutdown();
+			Patch::UnitAggression::Shutdown();
 			ResetMissionScopedState();
 			VehicleControl::Shutdown();
 			PlayerControls::Shutdown();

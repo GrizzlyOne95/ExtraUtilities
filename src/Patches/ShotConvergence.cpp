@@ -21,6 +21,7 @@
 
 #include "bzr.h"
 #include "InlinePatch.h"
+#include "Util/AddressBytes.h"
 #include "LuaHelpers.h"
 #include "OpenShimBridge.h"
 
@@ -163,12 +164,12 @@ namespace
 namespace ExtraUtilities::Patch
 {
 	// The vtable slot receives the hook's address as a 4-byte value; the stock
-	// slot holds TurretCraft::UpdateWeaponAim (0x005F0930) on 2.2.301.
+	// slot holds TurretCraft::UpdateWeaponAim on the selected build.
 	InlinePatch playerReticleShotConvergence(
 		hovercraftWeaponAimVftableEntry,
 		reinterpret_cast<uintptr_t>(&HoverCraftUpdateWeaponAimForReticle),
 		InlinePatch::Status::INACTIVE,
-		{ 0x30, 0x09, 0x5F, 0x00 });
+		AddressBytes::With({ 0x00, 0x00, 0x00, 0x00 }, 0, hovercraftUpdateWeaponAim));
 }
 
 namespace ExtraUtilities::Lua::Patches

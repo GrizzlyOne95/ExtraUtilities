@@ -71,6 +71,7 @@ namespace ExtraUtilities::Lua::Patches
 	int AllowCoopProductionSharing(lua_State* L);
 	int AllowAiStrandedCredit(lua_State* L);
 	int AllowDepotMultiUnitService(lua_State* L);
+	int SetTechBuildingNetworkEnabled(lua_State* L);
 	int OpenShimAllPeersMatch(lua_State* L);
 	int OpenShimMpGateLiftActive(lua_State* L);
 	int SetMruNetworkEnabled(lua_State* L);

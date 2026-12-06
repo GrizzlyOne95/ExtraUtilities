@@ -178,9 +178,9 @@ namespace BZR
 
 	namespace Cheats
 	{
-		constexpr uintptr_t InfiniteAmmoAddr = EngineAddresses::Cheats::InfiniteAmmoHook;
-		constexpr uintptr_t InfiniteScrapAddr = EngineAddresses::Cheats::InfiniteScrapHook;
-		constexpr uintptr_t WeaponMaskCaptureAddr = EngineAddresses::Cheats::WeaponMaskCaptureHook;
+		inline const uintptr_t& InfiniteAmmoAddr = EngineAddresses::Cheats::InfiniteAmmoHook;
+		inline const uintptr_t& InfiniteScrapAddr = EngineAddresses::Cheats::InfiniteScrapHook;
+		inline const uintptr_t& WeaponMaskCaptureAddr = EngineAddresses::Cheats::WeaponMaskCaptureHook;
 	}
 
 	class ControlPanel
@@ -216,7 +216,7 @@ namespace BZR
 		// (x - origin.x, y - origin.y, -z - origin.z) before rendering them.
 		// Confirmed independently in OpenShim's chunk and multiplayer-flag render
 		// paths for the supported Redux executable.
-		inline constexpr uintptr_t worldRenderOriginAddress = EngineAddresses::Ogre::worldRenderOrigin;
+		inline const uintptr_t& worldRenderOriginAddress = EngineAddresses::Ogre::worldRenderOrigin;
 	}
 
 	struct EULER {
@@ -245,7 +245,7 @@ namespace BZR
 		// static 0x400-byte-per-slot table, live only while the slot's serial
 		// at +0x15C equals the handle's low 20 bits. A serial of 0 is a free
 		// slot (GetHandle returns 0 for it).
-		static constexpr uintptr_t kArenaBase = EngineAddresses::GameObject::GetObj_base;
+		static inline const uintptr_t& kArenaBase = EngineAddresses::GameObject::GetObj_base;
 		static constexpr uintptr_t kArenaSlotSize = 0x400;
 		static constexpr uint32_t kArenaSlotCount = 0x1000;
 		static constexpr uintptr_t kSerialOffset = 0x15C;
@@ -257,8 +257,9 @@ namespace BZR
 		// must handle nullptr.
 		static GameObject* GetObj(handle h) noexcept
 		{
-			// The arena is only at kArenaBase on the qualified executable.
-			if (!ExtraUtilities::RuntimeGate::IsSupported())
+			// The arena is only at kArenaBase on a qualified executable build
+			// that has the address (0: missing on this build).
+			if (!ExtraUtilities::RuntimeGate::IsSupported() || kArenaBase == 0)
 			{
 				return nullptr;
 			}
@@ -279,7 +280,7 @@ namespace BZR
 		// GameObject* from Lua before it reaches engine code.
 		static bool IsLiveArenaObject(const void* p) noexcept
 		{
-			if (!ExtraUtilities::RuntimeGate::IsSupported())
+			if (!ExtraUtilities::RuntimeGate::IsSupported() || kArenaBase == 0)
 			{
 				return false;
 			}
@@ -381,7 +382,7 @@ namespace BZR
 	{
 		// GOG/qualified Redux 2.2.301 Person::Simulate. The entry identity and
 		// prologue are catalogued in exu.json; use only behind RuntimeGate.
-		inline constexpr uintptr_t PersonSimulate = EngineAddresses::PersonRuntime::PersonSimulate;
+		inline const uintptr_t& PersonSimulate = EngineAddresses::PersonRuntime::PersonSimulate;
 
 		// Per-animation-index pilot clip tables in writable .data, 12 entries
 		// each, read only by Person::Simulate (see exu.json). Touch only behind
@@ -400,8 +401,8 @@ namespace BZR
 		// matched the read sites below and confirmed their operands.
 		inline auto weaponFireHeld = (volatile int8_t*)EngineAddresses::PlayerInput::WeaponFireHeld;
 		inline auto weaponFireAutoHeld = (volatile int8_t*)EngineAddresses::PlayerInput::WeaponFireAutoHeld;
-		inline constexpr uintptr_t WeaponFireHeldRead = EngineAddresses::PlayerInput::WeaponFireHeldRead;
-		inline constexpr uintptr_t WeaponFireAutoHeldRead = EngineAddresses::PlayerInput::WeaponFireAutoHeldRead;
+		inline const uintptr_t& WeaponFireHeldRead = EngineAddresses::PlayerInput::WeaponFireHeldRead;
+		inline const uintptr_t& WeaponFireAutoHeldRead = EngineAddresses::PlayerInput::WeaponFireAutoHeldRead;
 	}
 
 	namespace GraphicsOptions
@@ -428,7 +429,7 @@ namespace BZR
 
 		inline auto p_currentMission = (void**)EngineAddresses::Ownership::p_currentMission;
 
-		inline constexpr uintptr_t netProcessVftable = EngineAddresses::Ownership::NetProcess_vftable;
+		inline const uintptr_t& netProcessVftable = EngineAddresses::Ownership::NetProcess_vftable;
 	}
 
 	namespace Multiplayer
@@ -508,7 +509,7 @@ namespace BZR
 		uint8_t padding_3;
 		ParticleRenderClass* renderClass;
 	
-		static constexpr uintptr_t OrdnanceClassList = EngineAddresses::Ordnance::OrdnanceClassList;
+		static inline const uintptr_t& OrdnanceClassList = EngineAddresses::Ordnance::OrdnanceClassList;
 		static inline _Build Build = (_Build)EngineAddresses::Ordnance::Build;
 	};
 
@@ -578,11 +579,6 @@ namespace BZR
 	{
 		inline auto soundStruct1 = (uint8_t*)EngineAddresses::SoundOptions::soundStruct1; // this points to the music *display* value
 		inline uint8_t musicOffset = 0x2A;
-	}
-
-	namespace Steam
-	{
-		inline auto steam64 = (uint64_t*)EngineAddresses::Steam::steam64;
 	}
 
 	namespace Radar

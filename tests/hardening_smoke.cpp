@@ -272,7 +272,7 @@ int main()
 
 	bool ok = true;
 	ok &= Check(
-		!BuildValidation::IsSupportedBzr2301(),
+		!BuildValidation::IsSupportedBuild(),
 		"synthetic test executable unexpectedly matched the BZR 2.2.301 runtime signature");
 	ok &= Check(
 		BuildValidation::GetBzrDistribution() == BuildValidation::BzrDistribution::Unknown,
@@ -452,6 +452,18 @@ int main()
 	// reserve the same range here so GetObj runs against real memory.
 	{
 		using BZR::GameObject;
+		namespace EA = ExtraUtilities::EngineAddresses;
+
+		// No build selected (this is not BZR): every engine address is 0, and
+		// GetObj must refuse even with the gate open rather than read near 0.
+		ok &= Check(EA::SelectedBuild() == EA::kNoBuild && GameObject::kArenaBase == 0,
+			"synthetic test executable selected an engine-address build");
+		RuntimeGate::SetSupported(true);
+		ok &= Check(GameObject::GetObj((5u << 20) | 0x12345u) == nullptr, "GetObj read the arena with its address missing");
+		RuntimeGate::SetSupported(false);
+
+		// Act as the base build from here on (the arena test needs its address).
+		EA::SelectBuild(EA::kBuilds[0].stamps[0]);
 		const uintptr_t arenaPage = GameObject::kArenaBase & ~static_cast<uintptr_t>(0xFFFF);
 		const size_t arenaBytes = (GameObject::kArenaBase - arenaPage) + GameObject::kArenaSlotCount * GameObject::kArenaSlotSize;
 		void* arena = VirtualAlloc(reinterpret_cast<void*>(arenaPage), arenaBytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
@@ -491,6 +503,7 @@ int main()
 			RuntimeGate::SetSupported(false);
 			VirtualFree(arena, 0, MEM_RELEASE);
 		}
+		EA::SelectBuild(0);
 	}
 
 	// Per-unit turbo hook: runs the stolen instructions, calls the callback

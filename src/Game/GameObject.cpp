@@ -18,9 +18,12 @@
 
 #include "GameObject.h"
 #include "GameObjectInternal.h"
+#include "Game/ModeListLayout.h"
 #include "Util/BuildValidation.h"
 
 #include "Patches/GlobalTurbo.h"
+#include "Patches/TowerPower.h"
+#include "Patches/UnitAggression.h"
 #include "Util/Logging.h"
 #include "LuaHelpers.h"
 #include "Ogre/Ogre.h"
@@ -51,15 +54,14 @@ namespace ExtraUtilities::Lua::GameObject
 	namespace
 	{
 		constexpr size_t kGameObjectCarrierOffset = 0x1A0; // GOG: PDB 0x198 drifted +8 (0x198 is the scanner); see bzr.h
-		constexpr size_t kGameObjectModeListOffset = 0x1A4;            // GOG: 1.5 PDB 0x19C +8 (verified via MODEPROBE 2026-07-14)
-		constexpr size_t kGameObjectModeListEnabledMaskOffset = 0x1D0; // GOG: 1.5 PDB 0x1C8 +8 (real bitmask; 0x38F wingman, 0x0F producers)
-		constexpr size_t kGameObjectModeListActiveSlotOffset = 0x1D4;  // GOG: 1.5 PDB 0x1CC +8 (valid small slot index)
+		constexpr size_t kGameObjectModeListEnabledMaskOffset = ModeListLayout::kEnabledMaskOffset; // real bitmask; 0x38F wingman, 0x0F producers
+		constexpr size_t kGameObjectModeListActiveSlotOffset = ModeListLayout::kActiveSlotOffset;
 		constexpr size_t kGameObjectWeaponMaskOffset = 0x210;
 		constexpr uint32_t kWeaponMaskDecodeXor = 0x33333333u;
-		constexpr uint32_t kModeListEntryCount = 11u;
+		constexpr uint32_t kModeListEntryCount = ModeListLayout::kEntryCount;
 		constexpr uint32_t kConstructionRigBuildModeThreshold = 0x18u;
-		constexpr uint32_t kConstructionRigBuildFirstSlot = 3u;
-		constexpr uint32_t kConstructionRigBuildLastSlot = 9u;
+		constexpr uint32_t kConstructionRigBuildFirstSlot = ModeListLayout::kRigBuildFirstSlot;
+		constexpr uint32_t kConstructionRigBuildLastSlot = ModeListLayout::kRigBuildLastSlot;
 
 		bool TryGetWeaponSelectionState(
 			BZR::GameObject* obj,
@@ -106,32 +108,7 @@ namespace ExtraUtilities::Lua::GameObject
 			uint32_t& outActiveSlot,
 			uint32_t& outActiveMode)
 		{
-			outEnabledMask = 0;
-			outActiveSlot = 0xFFFFFFFFu;
-			outActiveMode = 0;
-			if (obj == nullptr)
-			{
-				return false;
-			}
-
-			__try
-			{
-				auto* objBytes = reinterpret_cast<uint8_t*>(obj);
-				outEnabledMask = *reinterpret_cast<uint32_t*>(objBytes + kGameObjectModeListEnabledMaskOffset);
-				outActiveSlot = *reinterpret_cast<uint32_t*>(objBytes + kGameObjectModeListActiveSlotOffset);
-				if (outActiveSlot < kModeListEntryCount)
-				{
-					outActiveMode = *reinterpret_cast<uint32_t*>(objBytes + kGameObjectModeListOffset + (outActiveSlot * sizeof(uint32_t)));
-				}
-				return true;
-			}
-			__except (Seh::Filter(GetExceptionCode()))
-			{
-				outEnabledMask = 0;
-				outActiveSlot = 0xFFFFFFFFu;
-				outActiveMode = 0;
-				return false;
-			}
+			return ModeListLayout::TryReadActive(obj, outEnabledMask, outActiveSlot, outActiveMode);
 		}
 
 		BZR::Scanner* GetLiveScanner(BZR::handle h)
@@ -239,7 +216,7 @@ namespace ExtraUtilities::Lua::GameObject
             if (cached < 0)
             {
                 cached = 0;
-                for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+                for (const auto& anchor : BuildValidation::ActiveAnchors())
                     if (std::strcmp(anchor.name, "Gun tower power state") == 0)
                         cached = BuildValidation::Detail::MatchAnchor(GetModuleHandleA(nullptr), anchor) ? 1 : 0;
             }
@@ -311,6 +288,82 @@ namespace ExtraUtilities::Lua::GameObject
             powered = powerHandle != 0;
         }
         lua_pushboolean(L, powered);
+        return 1;
+    }
+
+    // exu.TogglePower(h, powered) -> boolean. true/false forces the power state
+    // of a turret, commtower or shieldtower; nil releases the override back to
+    // stock. false for any other class, a dead handle, or when the power
+    // refresh call sites did not qualify on this build.
+    int TogglePower(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        const bool release = lua_isnoneornil(L, 2);
+        const bool powered = !release && lua_toboolean(L, 2) != 0;
+        if (!RuntimeGate::IsSupported() || !handle) { lua_pushboolean(L, 0); return 1; }
+        lua_getglobal(L, "GetClassLabel");
+        if (!lua_isfunction(L, -1)) { lua_pushboolean(L, 0); return 1; }
+        lua_pushvalue(L, 1); lua_call(L, 1, 1);
+        const char* label = lua_tostring(L, -1);
+        const bool isTurret = label && std::strcmp(label, "turret") == 0;
+        const bool usesPowerHandle = label &&
+            (std::strcmp(label, "commtower") == 0 || std::strcmp(label, "shieldtower") == 0);
+        if (!isTurret && !usesPowerHandle) { lua_pushboolean(L, 0); return 1; }
+        if (isTurret && !TowerPowerLayoutSupported()) { lua_pushboolean(L, 0); return 1; }
+        if (BZR::GameObject::GetObj(handle) == nullptr) { lua_pushboolean(L, 0); return 1; }
+        if (release)
+        {
+            lua_pushboolean(L, Patch::TowerPower::Clear(handle) ? 1 : 0);
+            return 1;
+        }
+        const auto field = isTurret ? Patch::TowerPower::Field::GunTower
+                                    : Patch::TowerPower::Field::CommOrShieldTower;
+        lua_pushboolean(L, Patch::TowerPower::Set(handle, field, powered) ? 1 : 0);
+        return 1;
+    }
+
+    // exu.SetUnitAggression(h, { difficulty = 0..4 }) -> boolean. Pins the
+    // unit's AI task difficulty (UnitTask::skill) instead of the per-tick
+    // stock choice. false for a dead handle, a missing/out-of-range
+    // difficulty, or when the UnitTask::Execute store did not qualify.
+    int SetUnitAggression(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+        lua_getfield(L, 2, "difficulty");
+        const bool hasDifficulty = lua_isnumber(L, -1) != 0;
+        const float difficulty = hasDifficulty ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
+        lua_pop(L, 1);
+        if (!hasDifficulty || !handle || BZR::GameObject::GetObj(handle) == nullptr)
+        {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        lua_pushboolean(L, Patch::UnitAggression::SetDifficulty(handle, difficulty) ? 1 : 0);
+        return 1;
+    }
+
+    // exu.GetUnitAggression(h) -> { difficulty = number } | nil (no override).
+    int GetUnitAggression(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        float difficulty = 0.0f;
+        if (!handle || !Patch::UnitAggression::TryGetDifficulty(handle, difficulty))
+        {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_createtable(L, 0, 1);
+        lua_pushnumber(L, difficulty);
+        lua_setfield(L, -2, "difficulty");
+        return 1;
+    }
+
+    // exu.ClearUnitAggression(h) -> boolean (true if an override was removed).
+    int ClearUnitAggression(lua_State* L)
+    {
+        const auto handle = CheckHandle(L, 1);
+        lua_pushboolean(L, handle && Patch::UnitAggression::Clear(handle) ? 1 : 0);
         return 1;
     }
 

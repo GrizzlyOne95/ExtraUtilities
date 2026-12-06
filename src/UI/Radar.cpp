@@ -237,8 +237,8 @@ namespace ExtraUtilities::Lua::Radar
 		// The engine re-runs RefreshLayout when it (re)builds the cockpit HUD,
 		// which would restore the misaligned native layout, so both of its
 		// call sites are retargeted at the concentric wrapper above.
-		constexpr uintptr_t kRefreshLayoutCallSites[] = { EngineAddresses::Radar::RefreshLayoutCallSite0, EngineAddresses::Radar::RefreshLayoutCallSite1 };
-		constexpr uintptr_t kRefreshLayoutEntry = EngineAddresses::Radar::RefreshLayout;
+		const uintptr_t kRefreshLayoutCallSites[] = { EngineAddresses::Radar::RefreshLayoutCallSite0, EngineAddresses::Radar::RefreshLayoutCallSite1 };
+		const uintptr_t& kRefreshLayoutEntry = EngineAddresses::Radar::RefreshLayout;
 
 		void InstallRefreshLayoutCallSiteHooks()
 		{

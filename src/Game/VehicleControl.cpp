@@ -55,7 +55,7 @@ namespace ExtraUtilities::Lua::VehicleControl
         {
             if (!RuntimeGate::IsSupported()) return false;
             unsigned count = 0;
-            for (const auto& anchor : BzrBuildProfile::kRuntimeAnchors)
+            for (const auto& anchor : BuildValidation::ActiveAnchors())
                 if (std::strncmp(anchor.name, "VehicleControl.", 15) == 0)
                 {
                     ++count;

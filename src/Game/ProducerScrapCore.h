@@ -63,6 +63,20 @@ namespace ExtraUtilities::ProducerScrapCore
 		return count >= 1 && count <= kMaxPathPoints ? count - 1 : -1;
 	}
 
+	// Build progress in [0, 1] from Producer +0x304 (time left) and the class buildTime at
+	// GameObjectClass +0x54 (StartBuild 0x5AECB0 copies it to +0x304; UpdateBuild 0x5AEE30
+	// passes timeLeft / buildTime to the ConstructionBlob). False when buildTime is not a
+	// positive finite number. A timer raised past buildTime (exu.SetBuildTimeLeft) reads 0.
+	inline bool TryBuildProgress(float timeLeft, float buildTime, double& out) noexcept
+	{
+		if (!std::isfinite(timeLeft) || !std::isfinite(buildTime) || buildTime <= 0.0f) return false;
+		double remaining = static_cast<double>(timeLeft) / static_cast<double>(buildTime);
+		if (remaining < 0.0) remaining = 0.0;
+		if (remaining > 1.0) remaining = 1.0;
+		out = 1.0 - remaining;
+		return true;
+	}
+
 	// Command priority for GameObject::curCmd.priority (0 = player-overridable,
 	// >= 1 = script-locked). Accepts finite integers in [0, kMaxScrapCapacity].
 	inline bool TryCommandPriority(double value, std::int32_t& out) noexcept

@@ -12,6 +12,9 @@ namespace ExtraUtilities::Lua::ProducerScrap
 	int GetBuildTimeLeft(lua_State* L);
 	int SetBuildTimeLeft(lua_State* L);
 	int GetBuildingOdf(lua_State* L);
+	int GetSelectedBuildOption(lua_State* L);
+	int IsUnderConstruction(lua_State* L);
+	int GetActiveConstructions(lua_State* L);
 
 	int GetCurScrapHold(lua_State* L);
 	int SetCurScrapHold(lua_State* L);
@@ -21,6 +24,9 @@ namespace ExtraUtilities::Lua::ProducerScrap
 	int GetCurrentParam(lua_State* L);
 	int GetCurrentWhen(lua_State* L);
 	int GetCurrentWhere(lua_State* L);
+
+	int IsDeploying(lua_State* L);
+	int IsUndeployed(lua_State* L);
 	int GetCommandPriority(lua_State* L);
 	int SetCommandPriority(lua_State* L);
 	int AllBuildings(lua_State* L);

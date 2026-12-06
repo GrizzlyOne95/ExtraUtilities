@@ -14,6 +14,12 @@
     "architecture": "x86",
     "note": "BZR is a 32-bit process. All absolute addresses are virtual addresses in the default load image."
   },
+  "build": {
+    "label": "2.2.301",
+    "time_date_stamps": [
+      "0x58D9D6CC"
+    ]
+  },
   "addresses": {
     "Lua": {
       "dummynode": {
@@ -1603,14 +1609,6 @@
         "note": "Bytes at 0x0045D45B: 75 0F 8B 4D E4 E8 4B F0 FF FF 25 00 02 00 00 74 0D 8B 4D E4 E8 3C F0 FF FF 83 E0 30 74 17. 1.5 AiMission::Update 0x00401C41 checked only the user in single player; Redux has no Net_IsNetGame branch here. LuaMission and LuaMissionMP Update (FUN_0050AA10) call FUN_0045D240. Not patched by BZR-OpenShim (grep 2026-11-23). Verified against GOG 2.2.301 2026-11-23 (Ghidra decompile on /battlezone98redux.exe-007c64 plus raw bytes via the PE reader); pattern unique in the GOG exe image."
       }
     },
-    "Steam": {
-      "steam64": {
-        "address": "0x0260B1D0",
-        "type": "uint64_t*",
-        "description": "Local player's 64-bit Steam ID.",
-        "pattern": null
-      }
-    },
     "SaveGame": {
       "SaveGame": {
         "address": "0x004FD190",
@@ -3080,6 +3078,50 @@
         "address": "0x009786D8",
         "type": "void*",
         "description": "Stock ConstructionDisplay instance; address qualified by DisplayReference, never written by this feature."
+      }
+    },
+    "TowerPower": {
+      "FindPowerSource": {
+        "address": "0x005CA740",
+        "type": "function: uint32 __cdecl(const float* pos, int team, uint32 prevPowerHandle)",
+        "description": "Shared power-plant search for gun/comm/shield towers. Returns prev if it still resolves and is in range, else the first in-range team power plant handle, else 0. Caller pops 0xC.",
+        "pattern": "55 8B EC 83 EC 2C 83 7D 0C 00 7D 07 33 C0 E9 C2 01 00 00 8B 45 10 50 E8",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Exactly three code xrefs (the call sites below). Used by exu.TogglePower."
+      },
+      "CommTowerFindPowerCall": {
+        "address": "0x0049BB2F",
+        "type": "hook site (5 bytes: call rel32; cdecl, caller pops)",
+        "description": "CommTower power refresh (0x0049BAE0) call FindPowerSource(this+0x108, team, this+0x238); result stored to +0x238.",
+        "pattern": "E8 0C EC 12 00 83 C4 0C 89 45 F8",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Retargeted by exu.TogglePower; fail closed on preimage mismatch."
+      },
+      "ShieldTowerFindPowerCall": {
+        "address": "0x005D0D0F",
+        "type": "hook site (5 bytes: call rel32; cdecl, caller pops)",
+        "description": "ShieldTower power refresh (0x005D0CC0) call FindPowerSource(this+0x108, team, this+0x238); result stored to +0x238.",
+        "pattern": "E8 2C 9A FF FF 83 C4 0C 89 45 F8",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. OpenShim team_filter_mines calls the stock refresh, so it also passes through this site."
+      },
+      "GunTowerFindPowerCall": {
+        "address": "0x005F0782",
+        "type": "hook site (5 bytes: call rel32; cdecl, caller pops)",
+        "description": "GunTower power refresh (0x005F0750) call FindPowerSource(this+0x108, team, this+0x2C0); result stored to +0x2C0.",
+        "pattern": "E8 B9 9F FD FF 83 C4 0C 8B 4D FC 89 81 C0 02 00 00",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Retargeted by exu.TogglePower; fail closed on preimage mismatch."
+      }
+    },
+    "UnitAggression": {
+      "SkillStore": {
+        "address": "0x00600307",
+        "type": "hook site (8 bytes: movss [ecx+0x98], xmm0; ECX = UnitTask, XMM0 = effective difficulty)",
+        "description": "UnitTask::Execute (0x006002A0) store of the per-tick effective difficulty to UnitTask::skill (+0x98): global difficulty for opposing single-player teams, 4.0 for the user's team and in network games.",
+        "pattern": "F3 0F 11 81 98 00 00 00 8B 55 FC 8B 42 10 50 E8 15 EA FF FF",
+        "pattern_kind": "code",
+        "note": "Released GOG 2.2.301. Retargeted by exu.SetUnitAggression; fail closed on preimage mismatch. See Docs/Research/UNIT_AGGRESSION_RE_20261205.md."
       }
     },
     "InterfacePresentation": {

@@ -215,7 +215,7 @@ namespace ExtraUtilities
 		// may pass false because they intentionally do not run inside BZR.
 		static bool EnableDeferredPatchActivation(bool validateTargetBuild = true)
 		{
-			if (validateTargetBuild && !BuildValidation::IsSupportedBzr2301())
+			if (validateTargetBuild && !BuildValidation::IsSupportedBuild())
 			{
 				patchActivationEnabled = false;
 				Logging::LogMessage(
@@ -270,6 +270,15 @@ namespace ExtraUtilities
 			, m_address(address)
 			, m_length(length)
 		{
+			// 0 is how EngineAddresses spells "this executable build has no
+			// address for the entry" (exu.json build_overlays); stand down.
+			if (m_address == 0)
+			{
+				LogPatchIssue("refusing to patch; address missing on this executable build", m_address, m_length);
+				m_status = Status::INACTIVE;
+				return;
+			}
+
 			if (!SignatureResolver::IsReadableRange(reinterpret_cast<const void*>(m_address), m_length))
 			{
 				LogPatchIssue("refusing to patch invalid memory", m_address, m_length);

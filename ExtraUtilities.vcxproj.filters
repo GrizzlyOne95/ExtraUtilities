@@ -275,6 +275,9 @@
     <ClCompile Include="src\Util\Soundtrack.cpp">
       <Filter>Source Files\Exports</Filter>
     </ClCompile>
+    <ClCompile Include="src\Util\EngineBuildSelection.cpp">
+      <Filter>Source Files\Exports</Filter>
+    </ClCompile>
     <ClCompile Include="src\Patches\ScreenFlash.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
@@ -282,6 +285,12 @@
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
     <ClCompile Include="src\Patches\UnitDamage.cpp">
+      <Filter>Source Files\Patches</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Patches\TowerPower.cpp">
+      <Filter>Source Files\Patches</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Patches\UnitAggression.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
     <ClCompile Include="src\Patches\ShotConvergence.cpp">
@@ -356,6 +365,7 @@
     <ClInclude Include="src\Game\BuildEventsCore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ProducerScrap.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ProducerScrapCore.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Game\ModeListLayout.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ConsoleRegistry.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ProjectionBindings.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\SteamIdentity.h"><Filter>Header Files</Filter></ClInclude>
@@ -514,6 +524,12 @@
       <Filter>Header Files\Memory Utilities</Filter>
     </ClInclude>
     <ClInclude Include="src\Util\EngineAddresses.generated.h">
+      <Filter>Header Files\Memory Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Util\EngineBuildSelection.h">
+      <Filter>Header Files\Memory Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Util\AddressBytes.h">
       <Filter>Header Files\Memory Utilities</Filter>
     </ClInclude>
     <ClInclude Include="src\Util\Logging.h">
@@ -727,6 +743,12 @@
       <Filter>Header Files\Patches</Filter>
     </ClInclude>
     <ClInclude Include="src\Patches\UnitDamage.h">
+      <Filter>Header Files\Patches</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Patches\TowerPower.h">
+      <Filter>Header Files\Patches</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Patches\UnitAggression.h">
       <Filter>Header Files\Patches</Filter>
     </ClInclude>
     <ClInclude Include="src\Game\UnitDamagePolicy.h">

@@ -547,8 +547,14 @@ namespace ExtraUtilities::Lua
 		// Decide once, before anything touches the engine, whether this is the
 		// qualified executable. The same result gates native patches below and
 		// every direct engine call or fixed-address write (RuntimeGate).
-		const bool supportedBuild = BuildValidation::IsSupportedBzr2301();
+		const bool supportedBuild = BuildValidation::IsSupportedBuild();
 		RuntimeGate::SetSupported(supportedBuild);
+		if (const auto* build = EngineAddresses::SelectedBuildAddresses();
+			build != nullptr && !EngineAddresses::IsComplete(*build))
+		{
+			char summary[768];
+			Logging::LogMessage("exu: %s", EngineAddresses::FormatMissingSummary(*build, summary, sizeof(summary)));
+		}
 		Soundtrack::ResetMissionState();
 		PlayerControls::ResetMissionState();
 		GameObject::ResetObjectSurfaceRaycast();
@@ -898,6 +904,10 @@ namespace ExtraUtilities::Lua
 			{ "IsCommTowerPowered", &GameObject::IsCommTowerPowered },
             { "IsGunTowerPowered", &GameObject::IsGunTowerPowered },
             { "IsPowered", &GameObject::IsPowered },
+            { "TogglePower", &GameObject::TogglePower },
+            { "SetUnitAggression", &GameObject::SetUnitAggression },
+            { "GetUnitAggression", &GameObject::GetUnitAggression },
+            { "ClearUnitAggression", &GameObject::ClearUnitAggression },
 			{ "IsObjectiveOn",	&GameObject::IsObjectiveOn },
 			{ "GetHandle",		&GameObject::GetHandle },
 			{ "GetEntityVisible", &GameObject::GetEntityVisible },
@@ -936,8 +946,15 @@ namespace ExtraUtilities::Lua
 			{ "GetMaterialPassColors", &GameObject::GetMaterialPassColors },
 			{ "SetMaterialPassColors", &GameObject::SetMaterialPassColors },
             { "SetMaterialShaderVector", &GameObject::SetMaterialShaderVector },
+            { "SetUnitTint", &GameObject::SetUnitTint },
+            { "ClearUnitTint", &GameObject::ClearUnitTint },
+            { "SetTeamColor", &GameObject::SetTeamColor },
+            { "ClearTeamColor", &GameObject::ClearTeamColor },
             { "EntityLocalPoint", &GameObject::EntityLocalPoint },
             { "RaycastObjectSurface", &GameObject::RaycastObjectSurface },
+            { "RaycastTerrain", &GameObject::RaycastTerrain },
+            { "HasLineOfSight", &GameObject::HasLineOfSight },
+            { "ComputeFiringSolution", &GameObject::ComputeFiringSolution },
             { "CloneSurfaceMaterial", &GameObject::CloneSurfaceMaterial },
             { "ReleaseSurfaceMaterial", &GameObject::ReleaseSurfaceMaterial },
             { "SetSurfaceTexture", &GameObject::SetSurfaceTexture },
@@ -1156,6 +1173,7 @@ namespace ExtraUtilities::Lua
 			{ "AllowCoopProductionSharing", &Patches::AllowCoopProductionSharing },
 			{ "AllowAiStrandedCredit", &Patches::AllowAiStrandedCredit },
 			{ "AllowDepotMultiUnitService", &Patches::AllowDepotMultiUnitService },
+			{ "SetTechBuildingNetworkEnabled", &Patches::SetTechBuildingNetworkEnabled },
 			{ "OpenShimAllPeersMatch", &Patches::OpenShimAllPeersMatch },
 			{ "OpenShimMpGateLiftActive", &Patches::OpenShimMpGateLiftActive },
 			{ "SetMruNetworkEnabled", &Patches::SetMruNetworkEnabled },
@@ -1276,6 +1294,9 @@ namespace ExtraUtilities::Lua
             { "GetBuildTimeLeft", &ProducerScrap::GetBuildTimeLeft },
             { "SetBuildTimeLeft", &ProducerScrap::SetBuildTimeLeft },
             { "GetBuildingOdf", &ProducerScrap::GetBuildingOdf },
+            { "GetSelectedBuildOption", &ProducerScrap::GetSelectedBuildOption },
+            { "IsUnderConstruction", &ProducerScrap::IsUnderConstruction },
+            { "GetActiveConstructions", &ProducerScrap::GetActiveConstructions },
             { "GetCurScrapHold", &ProducerScrap::GetCurScrapHold },
             { "SetCurScrapHold", &ProducerScrap::SetCurScrapHold },
             { "GetMaxScrapHold", &ProducerScrap::GetMaxScrapHold },
@@ -1283,6 +1304,8 @@ namespace ExtraUtilities::Lua
             { "GetCurrentParam", &ProducerScrap::GetCurrentParam },
             { "GetCurrentWhen", &ProducerScrap::GetCurrentWhen },
             { "GetCurrentWhere", &ProducerScrap::GetCurrentWhere },
+            { "IsDeploying", &ProducerScrap::IsDeploying },
+            { "IsUndeployed", &ProducerScrap::IsUndeployed },
             { "GetCommandPriority", &ProducerScrap::GetCommandPriority },
             { "SetCommandPriority", &ProducerScrap::SetCommandPriority },
             { "AllBuildings", &ProducerScrap::AllBuildings },
