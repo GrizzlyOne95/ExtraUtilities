@@ -85,6 +85,23 @@ namespace ExtraUtilities::MsvcRtti
 		return false;
 	}
 
+	// Unsafe, same rules, on a vtable address. True if it is a class's primary
+	// vtable (object+0) and baseName is that class or a non-virtual base at
+	// displacement 0, so the base's field offsets hold for the object.
+	inline bool HasPrimaryBaseUnsafe(uintptr_t vtable, const char* baseName)
+	{
+		const auto* col = *(reinterpret_cast<CompleteObjectLocator* const*>(vtable) - 1);
+		if (!col || col->signature != 0 || col->offset != 0 || !col->pClassDescriptor || !col->pClassDescriptor->pBaseClassArray) return false;
+		const auto* hierarchy = col->pClassDescriptor;
+		for (uint32_t i = 0; i < hierarchy->numBaseClasses && i < 64; ++i)
+		{
+			const auto* base = hierarchy->pBaseClassArray[i];
+			if (base && base->pTypeDescriptor && base->where.mdisp == 0 && base->where.pdisp == -1
+				&& std::strcmp(base->pTypeDescriptor->name, baseName) == 0) return true;
+		}
+		return false;
+	}
+
 	// Unsafe, same rules: the undecorated class name (".?AVFoo@@" -> "Foo").
 	template <std::size_t N>
 	inline void ClassNameUnsafe(const void* object, char (&out)[N])

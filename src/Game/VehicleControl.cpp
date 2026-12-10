@@ -76,8 +76,9 @@ namespace ExtraUtilities::Lua::VehicleControl
                 if (!v.object) return false;
                 if (v.object == *reinterpret_cast<BZR::GameObject**>(BZR::GameObject::p_userObject))
                 { reason = "the local player cannot be claimed"; return false; }
-                if (Field<std::uintptr_t>(v.object, 0) != Addresses::HoverCraftVtable)
-                { reason = "vehicle control v1 requires an ordinary HoverCraft"; return false; }
+                // Every stock unit is a HoverCraft subclass (Wingman, Scavenger, ...).
+                if (!MsvcRtti::HasPrimaryBaseUnsafe(Field<std::uintptr_t>(v.object, 0), ".?AVHoverCraft@@"))
+                { reason = "vehicle control requires a hovercraft"; return false; }
                 v.process = Field<void*>(v.object, 0xFC);
                 if (!v.process || !HasBase(v.process, ".?AVUnitProcess@@"))
                 { reason = "vehicle has no supported UnitProcess"; return false; }

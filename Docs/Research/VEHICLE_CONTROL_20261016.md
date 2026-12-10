@@ -20,9 +20,9 @@ recalculating steering or deciding to fire after the script chooses otherwise.
 This retains the attached process, native hover physics, weapon implementations,
 ammo/cooldowns and ordinary object lifecycle.
 
-The initial supported object is an ordinary `HoverCraft` with a UnitProcess-derived
-AI process whose Execute slot is the stock UnitProcess implementation. The local
-player, non-hovercraft subclasses, non-unit AI, foreign Execute implementations,
+The supported object is a `HoverCraft` or a subclass of it (checked by RTTI, base at
+displacement 0) with a UnitProcess-derived AI process whose Execute slot is the stock
+UnitProcess implementation. The local player, other craft, non-unit AI, foreign Execute implementations,
 stale handles and network sessions are rejected. This is deliberately narrower
 than “any object with an AI pointer.” Failure returns `false, reason`; the getter
 returns `nil, reason`. Support failure does not disable unrelated EXU features.
@@ -98,7 +98,8 @@ The carrier is resolved again between native operations.
 
 The HoverCraft constructor at 0x004E9723 assigns primary vtable **0x0087ABE4** at
 complete object+0. Its distinct distributed-object vtable **0x0087AB8C** is at
-object+0x18. Confusing the two would reject every ordinary hovercraft. The live
+object+0x18. Stock units are subclasses (tanks are `Wingman`) with their own primary
+vtables, so the check is the RTTI base, not this exact address. The live
 process is found at object+0xFC, simulation object at +0x230, carrier at +0x1A0.
 Process owner +0x0C and craft +0x34 must both point back to the resolved live
 object. The cached process address/vtable are identity tokens, never sources of
@@ -147,8 +148,26 @@ extensions, not silently accepted fields in the current API.
   process was only read; this DLL was not injected or deployed there. Raw capture
   and qualification/build output are local under ignored `Release/`.
 
-**Not yet live-qualified:** driving/jump response, AI hand-back, firing/aim behavior,
-save/load, teardown in a real mission, and interactions with other mods/hooks.
-Static/live byte matching and host tests establish the prototype boundary; they
-do not establish those gameplay behaviors. Run the bounded single-player helper
-before considering a release. Steam/Proton/Wine and multiplayer are unqualified.
+### Live check, 2026-12-10 (Steam, Windows, single player, lcbench map)
+
+`tests/runtime/vehicle_control_live.lua`. The first run failed: v1 compared the exact
+`HoverCraft` vtable, so it rejected every stock unit tried. With the RTTI check, on an AI
+`avtank`:
+
+| Input | Result |
+|---|---|
+| none, 1.5 s | peak 1.06 m above terrain |
+| `jump` held 1 s | peak 5.76 m |
+| `throttle = 1`, 2 s | 22.1 m forward |
+| `strafe = 1`, 2 s | 30.4 m right |
+| `steer = 1`, 1 s | turned about 93 degrees |
+| `fire` false / true, 2 s | ammo unchanged / 1200 to 1137 |
+| release, then `Goto` | stock AI drove to the goal |
+| 0.2 s lease, not renewed | claim gone after 1 s |
+
+Claims were also accepted for `avfigh`, `avrckt`, `svtank`, `avturr` and `avapc` (not
+driven), and refused for `avscav` (no supported UnitProcess), `avwalk` and the player.
+
+**Not yet live-qualified:** pitch, turbo, special, weapon masks, aim, save/load, teardown
+in a real mission, and interactions with other mods/hooks. GOG, Proton and Wine have no
+live run; multiplayer is refused.

@@ -3665,7 +3665,8 @@ function exu.RemovePathPoint(name, point) end
 function exu.SetAiTaskState(h, state) end
 
 --- True when this executable's optional vehicle control hooks qualify and the session is single player.
---- Does not install a hook or claim a vehicle. Currently supports ordinary HoverCraft with stock UnitProcess Execute.
+--- Does not install a hook or claim a vehicle. Supports hovercraft (tanks, fighters, rocket tanks and other HoverCraft subclasses) run by the stock UnitProcess.
+--- Not walkers, pilots or scavengers.
 --- ```lua
 --- local available = exu.HasVehicleControl()
 --- ```
@@ -3691,7 +3692,7 @@ function exu.ClaimVehicleControl(h) end
 --- @field strafe? number Finite [-1,1], defaults to zero.
 --- @field throttle? number Finite [-1,1], defaults to zero.
 --- @field turbo? boolean Defaults to false.
---- @field jump? boolean Defaults to false.
+--- @field jump? boolean Jump thrusters, held while true. Needs a nonzero ODF accelJump (stock turret tanks, scavengers, tugs and APCs have 0). Defaults to false.
 --- @field fire? boolean Defaults to false.
 --- @field special? boolean Defaults to false.
 --- @field weaponMask? integer Five hardpoint bits [0,31]; omitted preserves selection.

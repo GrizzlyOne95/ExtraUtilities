@@ -106,18 +106,7 @@ namespace ExtraUtilities::Lua::PlayerControls
             static std::uintptr_t cachedVtable = 0;
             static bool cachedResult = false;
             if (vtable == cachedVtable) return cachedResult;
-            bool result = false;
-            const auto* col = *(reinterpret_cast<MsvcRtti::CompleteObjectLocator* const*>(vtable) - 1);
-            if (col && col->signature == 0 && col->offset == 0 && col->pClassDescriptor && col->pClassDescriptor->pBaseClassArray)
-            {
-                const auto* hierarchy = col->pClassDescriptor;
-                for (std::uint32_t i = 0; i < hierarchy->numBaseClasses && i < 64; ++i)
-                {
-                    const auto* base = hierarchy->pBaseClassArray[i];
-                    if (base && base->pTypeDescriptor && base->where.mdisp == 0 && base->where.pdisp == -1
-                        && std::strcmp(base->pTypeDescriptor->name, ".?AVHoverCraft@@") == 0) { result = true; break; }
-                }
-            }
+            const bool result = MsvcRtti::HasPrimaryBaseUnsafe(vtable, ".?AVHoverCraft@@");
             cachedVtable = vtable;
             cachedResult = result;
             return result;
