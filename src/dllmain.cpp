@@ -19,6 +19,7 @@
 // dllmain.cpp : Defines the entry point for the DLL application.
 
 #include "BasicPatch.h"
+#include "CrtFailure.h"
 #include "LuaState.h"
 
 #include <Windows.h>
@@ -35,8 +36,9 @@ BOOL WINAPI DllMain(
     case DLL_PROCESS_ATTACH:
         // Keep loader-lock work intentionally minimal. Normal runtime setup is
         // performed when luaopen_exu attaches EXU to the mission Lua state.
-        // No DisableThreadLibraryCalls: the static CRT (/MT) needs the thread
-        // notifications to set up and free its per-thread data.
+        // No DisableThreadLibraryCalls: Microsoft says not to use it in a DLL
+        // linked to the static CRT (/MT).
+        ExtraUtilities::CrtFailure::Install();
         break;
 
     case DLL_PROCESS_DETACH:
