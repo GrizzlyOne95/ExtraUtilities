@@ -1,5 +1,5 @@
 -- Opt-in mission helper. Call Start(enemy), Update(dt), Stop() from your mission.
--- Choose a known, ordinary HoverCraft (for example a stock tank/scout).
+-- Choose a hovercraft with jump thrust (for example a stock tank or fighter).
 -- Requires this EXU build. Single player only. No automatic unit spawning.
 local exu = require("exu")
 local M = {}
