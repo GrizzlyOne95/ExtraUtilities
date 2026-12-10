@@ -20,6 +20,8 @@ EXU is the reusable Lua/native runtime library for Battlezone 98 Redux (`Grizzly
 - Before writing a naked `__asm` hook or thunk at a game address, grep the sibling BZR-OpenShim repo (`%USERPROFILE%\Documents\GIT\BZR-OpenShim`, `src/patches`, `scripts/patches.json`) for the same address; it may already have a verified contract (example: EXU `TurboGateThunk.h` for 0x00601C92).
 - Write the entry contract in a comment, verified against the bytes before the site: which registers and stack slots hold what. Never assume eax/ecx hold the object; a preceding call leaves them as garbage.
 - Run the stolen instructions first, and check that nothing branches into the overwritten range.
+- Shipped native binaries link the VC++ runtime statically (`/MT`, Debug `/MTd`), so players never need a redistributable. CI checks the projects and `exu.dll`; add each new shipped binary to that check. Never pass CRT objects (`FILE*`, `std::` types, memory one side frees) between our DLLs.
+- Never overwrite a player's existing config values in an update, installer or migration; only the defaults of absent keys may change.
 - EXU APIs have no network gates; scripts opt in.
 - Current code and `ARCHITECTURE.md` take precedence over dated research under `Docs/Research/`.
 
@@ -30,6 +32,9 @@ EXU is the reusable Lua/native runtime library for Battlezone 98 Redux (`Grizzly
 - Start exploratory runtime or rendering work with the smallest testable API/prototype and targeted checks. Expand to full qualification, publication docs, or broad cleanup only after the direction is accepted or when explicitly requested.
 - A normal Windows release build is `msbuild ExtraUtilities.sln /p:Configuration=Release /p:Platform=x86`. Host-side checks use `bash tests/linux/run.sh`; on Windows run them through WSL with `powershell -File tests/linux/run-wsl.ps1` (never report them as "can't run here"). The committed Ogre headers under `third_party/ogre-1.10.0-bzr/include/` are authoritative; `_work/` is generated scratch.
 - For a new Redux executable/build, follow `ARCHITECTURE.md` and use `tools/`; do not invent replacement signatures for failed or ambiguous targets.
+- `origin/main` is not always the newest code. Before cutting a branch, run `gh pr list --state open` and `git log --all --since="3 weeks ago" --oneline -- <files you will touch>`. If an open PR or recent branch changes those files, base on it as a stacked PR or ask the user.
+- Live tests share one game install with other agents. Before deploying to it or launching the game, read the live-test entry ("Any game launch or harness work") in OpenShim's `AGENTS.md`: take `bzr_livetest.lock` in the game root, use `BZRHarness.ps1`, back up and hash-restore every file you replace, and stop only the game you started, by PID, never by image name.
+- Before asking to merge a risky native change (hooks, D3D state, memory, threads, shutdown, multiplayer), get an independent review from an agent that sees only the diff and the touched files.
 - Stage only task-owned files. Do not blanket-stage, clean, restore, force-push, or rewrite shared history. Agents may commit and push coherent checkpoints; merges, releases/tags, Workshop publication, and live deployment require explicit user instruction.
 - Do not commit secrets, credentials, player/save state, transient logs, crash dumps, build output, or generated scratch.
 
