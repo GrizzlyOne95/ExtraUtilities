@@ -19,4 +19,3 @@ Behaviour changes:
 - GetGameKey reports keys as held only while they are held and the game window is focused.
 - DrawLine, DrawBox and ClearVisuals are placeholders that draw nothing yet.
 
-Requires the Microsoft Visual C++ 2015-2022 Redistributable (x86).
