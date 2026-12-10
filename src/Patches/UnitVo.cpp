@@ -393,6 +393,9 @@ namespace ExtraUtilities::Patch
 
 			const bool useFilteredChoices = !availableChoices.empty();
 			const size_t choiceCount = useFilteredChoices ? availableChoices.size() : alternateIt->second.size();
+			// The static CRT starts rand() from the same seed on every EXU load.
+			static const bool seeded = (std::srand(GetTickCount()), true);
+			(void)seeded;
 			const size_t index = choiceCount == 1 ? 0 : static_cast<size_t>(std::rand()) % choiceCount;
 			return useFilteredChoices ? *availableChoices[index] : alternateIt->second[index];
 		}

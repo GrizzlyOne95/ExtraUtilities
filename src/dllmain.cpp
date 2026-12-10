@@ -26,7 +26,7 @@
 static_assert(_WIN32); // BZR is 32 bit
 
 BOOL WINAPI DllMain(
-    HINSTANCE hModule,
+    HINSTANCE,
     DWORD fdwReason,
     LPVOID lpReserved)
 {
@@ -35,7 +35,8 @@ BOOL WINAPI DllMain(
     case DLL_PROCESS_ATTACH:
         // Keep loader-lock work intentionally minimal. Normal runtime setup is
         // performed when luaopen_exu attaches EXU to the mission Lua state.
-        DisableThreadLibraryCalls(hModule);
+        // No DisableThreadLibraryCalls: the static CRT (/MT) needs the thread
+        // notifications to set up and free its per-thread data.
         break;
 
     case DLL_PROCESS_DETACH:

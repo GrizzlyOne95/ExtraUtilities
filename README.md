@@ -35,7 +35,7 @@ Install EXU through the [Steam Workshop item](https://steamcommunity.com/sharedf
 local exu = require("exu")
 ```
 
-On Windows, `exu.dll` needs the **Microsoft Visual C++ 2015-2022 Redistributable (x86)**, which the game itself does not install. A missing runtime or incorrect `package.cpath` can make `require("exu")` report that the module could not be found. Proton/Wine normally supplies the required runtime DLLs.
+EXU releases after 1.3.5 need no Visual C++ redistributable: the runtime is built into `exu.dll`. EXU 1.3.5 and older need the **Microsoft Visual C++ 2015-2022 Redistributable (x86)** on Windows; Proton/Wine normally supplies it. A missing runtime (older versions) or incorrect `package.cpath` can make `require("exu")` report that the module could not be found.
 
 Prefer the shared Workshop installation to bundling a private DLL with each mod, and confirm that the mod can actually resolve its location. A shared installation reduces conflicting versions, but does not guarantee a newly developed API is in the published DLL.
 
