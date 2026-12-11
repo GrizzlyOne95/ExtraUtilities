@@ -32,13 +32,18 @@ New for mission scripts:
 - `SetUnitAggression`, `GetUnitAggression` and `ClearUnitAggression` pin one unit's AI
   difficulty (#196).
 
-Not yet tested in game: the functions from #194, #195, #196, #197 and #200.
+Experimental (not yet tested in game, listed in `exu.EXPERIMENTAL`): `SetUnitTint`,
+`ClearUnitTint`, `SetTeamColor`, `ClearTeamColor`, `IsUnderConstruction`,
+`GetActiveConstructions`, `SetUnitAggression`, `GetUnitAggression`, `ClearUnitAggression`,
+`GetSelectedBuildOption` and `SetTechBuildingNetworkEnabled`.
 
 Fixes and internals:
 
 - `GetSteam64` no longer returns 0 (#192).
 - `ClaimVehicleControl` accepts stock tanks, fighters and rocket tanks. It refused every
   stock unit before (#201).
+- `exu.EXPERIMENTAL` lists the functions that have not been tested in game yet. Their
+  descriptions in `Definitions/ExtraUtils.lua` start with "Experimental:".
 - Engine addresses are chosen per game executable when EXU loads, so one `exu.dll` can
   support more than one game build (#199). 2.2.301 is still the only supported build.
 

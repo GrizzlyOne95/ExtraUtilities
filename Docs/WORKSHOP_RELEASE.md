@@ -65,8 +65,8 @@ Review `workshop_description.txt` before publication so installation guidance, r
 Each release updates two files:
 
 - `CHANGELOG.md` keeps the history. Add a `## <version> - <date>` section, newest first,
-  built from the merged pull requests since the previous release. Name functions that
-  have not been tested in game yet.
+  built from the merged pull requests since the previous release. Name the functions in
+  `exu.EXPERIMENTAL` (`src/luaexport.cpp`), the ones not tested in game yet.
 - `workshop_changenote.txt` is the Workshop publication input. Its first line is
   `Extra Utilities <version>`, followed by a short, player-facing summary of what is new
   since the previous Workshop upload. It points to `CHANGELOG.md` for the full history.
