@@ -102,6 +102,45 @@ test_persist() {
     fail "no Lua interpreter found for tests/host/persist_test.lua"
 }
 
+# The AI gunnery module reaches the game only through the exu table and stock
+# globals it is handed, so a fake of both plus a hovercraft model drives it.
+test_exu_aim() {
+    local lua
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            (cd "$ROOT" && "$lua" tests/host/aim_test.lua) \
+                || fail "exu_aim checks failed"
+            pass "AI gunnery module ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/aim_test.lua"
+}
+
+# The mocap recorder and the habit driver are checked the same way. The
+# recorder's log goes through tools/mocap_profile.py and the profile it makes
+# drives a tank again, so the three parts are checked end to end.
+test_exu_mocap() {
+    local lua tmp
+    python3 "$ROOT/tools/test_mocap_profile.py" >/dev/null 2>&1 \
+        || fail "tools/test_mocap_profile.py failed"
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            tmp="$(mktemp -d)"
+            (cd "$ROOT" && EXU_MOCAP_LOG="$tmp/BZLogger.txt" "$lua" tests/host/mocap_habit_test.lua) \
+                || fail "exu_mocap / exu_habit checks failed"
+            python3 "$ROOT/tools/mocap_profile.py" "$tmp/BZLogger.txt" -o "$tmp/profile.lua" \
+                || fail "mocap_profile.py could not read the recorder's log"
+            (cd "$ROOT" && EXU_HABIT_PROFILE="$tmp/profile.lua" "$lua" tests/host/mocap_habit_test.lua) \
+                || fail "a recorded profile did not drive the habit module"
+            rm -rf "$tmp"
+            pass "mocap recorder, profile tool and habit driver ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/mocap_habit_test.lua"
+}
+
 # The in-game pilot FSM capture script only reaches the game through the exu
 # table it is handed, so a fake one walks it through a whole session.
 test_pilot_fsm_capture() {
@@ -331,6 +370,8 @@ test_native_hud_controller
 test_ring_gauge
 test_weather_controller
 test_persist
+test_exu_aim
+test_exu_mocap
 test_pilot_fsm_capture
 test_exu_selftest
 test_selftest_not_shipped
