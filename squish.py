@@ -39,6 +39,10 @@ RELOCATIONS: dict[str, str] = {
     "exu_weather.lua": os.path.join("Scripts", "exu_weather.lua"),
     # Same for the ring gauge module: required by bare name from mission scripts.
     "exu_ring_gauge.lua": os.path.join("Scripts", "exu_ring_gauge.lua"),
+    # And the AI gunnery, mocap recorder and habit driver modules.
+    "exu_aim.lua": os.path.join("Scripts", "exu_aim.lua"),
+    "exu_mocap.lua": os.path.join("Scripts", "exu_mocap.lua"),
+    "exu_habit.lua": os.path.join("Scripts", "exu_habit.lua"),
     "monkey.jpg": os.path.join("Assets", "monkey.jpg"),
 }
 
