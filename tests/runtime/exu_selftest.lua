@@ -69,6 +69,7 @@ M.CHECKS = {
 -- Checks that stay manual, each with the reason. They are listed in the report
 -- as SKIP so it shows what the self-test did not cover.
 M.MANUAL = {
+	{ "ai_aim_live", "own lcbench fixture with its own Start and Update; hit rates read by a person" },
 	{ "bzx_environment_check", "changes the map's lightning and lava; read by a person" },
 	{ "bzx_net_identity_check", "prints values to compare between single player and a network game" },
 	{ "bzx_producer_check", "needs a deployed Recycler; read by a person" },
