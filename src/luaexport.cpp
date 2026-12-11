@@ -611,6 +611,9 @@ namespace ExtraUtilities::Lua
 		// Version string
 		lua_pushstring(L, version.c_str());
 		lua_setfield(L, exuIdx, "VERSION");
+		// Announce that version to other players through OpenShim's version
+		// handshake (exu.AllPeersMatchExu). A no-op on an older OpenShim.
+		Patches::AnnounceExuVersionToOpenShim();
 
 		MakeEnums(L, exuIdx);
 		PlayerControls::RegisterConstants(L, exuIdx);
@@ -1176,6 +1179,7 @@ namespace ExtraUtilities::Lua
 			{ "SetTechBuildingNetworkEnabled", &Patches::SetTechBuildingNetworkEnabled },
 			{ "OpenShimAllPeersMatch", &Patches::OpenShimAllPeersMatch },
 			{ "OpenShimMpGateLiftActive", &Patches::OpenShimMpGateLiftActive },
+			{ "AllPeersMatchExu", &Patches::AllPeersMatchExu },
 			{ "SetMruNetworkEnabled", &Patches::SetMruNetworkEnabled },
 			{ "PollMruDeployChange", &Patches::PollMruDeployChange },
 			{ "SetMruDeployed", &Patches::SetMruDeployed },
