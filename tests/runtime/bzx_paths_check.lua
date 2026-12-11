@@ -17,15 +17,25 @@
 -- Stock calls used for cross-checks: GetPathPointCount, GetPosition,
 -- GetPlayerHandle, SetVector, Goto.
 --
+-- The self-test (exu_selftest.lua) runs it through M.Run, without a unit.
+--
 -- Lua 5.1; uses no io/os/debug.
 
 local M = {}
 local done = false
 local NAME = "exu_bzx_paths_check"
 
+-- Every comparison goes through say. The self-test (check.Run) also collects
+-- them as results through `results`; the old entry point leaves it nil.
+local results = nil
+
 local function say(label, value, expected)
 	local ok = value == expected
 	print(string.format("[BZXPATH] %s = %s (want %s) %s", label, tostring(value), tostring(expected), ok and "ok" or "FAIL"))
+	if results ~= nil then
+		results[#results + 1] = { label, ok and "PASS" or "FAIL",
+			string.format("got %s, want %s", tostring(value), tostring(expected)) }
+	end
 	return ok
 end
 
@@ -42,12 +52,7 @@ local function listed(exu, name)
 	return false
 end
 
-function M.Update(exu, unit)
-	if done then
-		return
-	end
-	done = true
-
+local function run(exu, unit)
 	local names = exu.AllPaths()
 	say("AllPaths returns a table", type(names), "table")
 	print("[BZXPATH] map paths: " .. table.concat(names or {}, ", "))
@@ -115,6 +120,30 @@ function M.Update(exu, unit)
 		say("RemovePath main", exu.RemovePath(NAME), true)
 	end
 	say("main unlisted", listed(exu, NAME), false)
+end
+
+function M.Update(exu, unit)
+	if done then
+		return
+	end
+	done = true
+	run(exu, unit)
+end
+
+-- Self-test contract (see exu_selftest.lua): one result per comparison, run
+-- without a unit (the drive-the-path part needs a person watching).
+M.name = "bzx_paths_check"
+M.needs = { "player" }
+
+function M.Run(exu)
+	results = {}
+	local ok, err = pcall(run, exu, nil)
+	local collected = results
+	results = nil
+	if not ok then
+		collected[#collected + 1] = { "run", "FAIL", tostring(err) }
+	end
+	return collected
 end
 
 return M

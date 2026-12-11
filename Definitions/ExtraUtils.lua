@@ -5512,6 +5512,28 @@ function exu.GetAIMapBorder() end
 --- @return boolean ok false when unsupported
 function exu.SetAIMapBorder(enabled) end
 
+--- Writes text to one fixed file, `logs\exu_selftest.txt` in the game folder,
+--- which OpenShim's troubleshooting bundle collects with the other logs. The
+--- caller cannot choose a name or path. `newReport = true` starts a report:
+--- the file is emptied and a header of native facts is written first (EXU
+--- version, engine build and build profile, whether native patches are
+--- enabled, store, Wine version, Proton). Later calls append. Each call adds
+--- whole lines: carriage returns are dropped, other non-printable bytes
+--- become `?`, and a final newline is added. A call may write at most 16 KiB
+--- and a report at most 256 KiB; the write that would pass the cap writes one
+--- `TRUNCATED report size cap reached` line instead and later appends are
+--- refused until a new report starts. Local to this machine, any mission or
+--- network mode. Used by `tests/runtime/exu_selftest.lua`.
+--- ```lua
+--- exu.WriteDiagnosticReport("render " .. tostring(exu.GetEffectiveRenderProfile()), true)
+--- exu.WriteDiagnosticReport("SUMMARY fail=0")
+--- ```
+--- @param text string
+--- @param newReport boolean? true to empty the file and write the header first
+--- @return boolean ok
+--- @return string? error why nothing (or only the cap line) was written
+function exu.WriteDiagnosticReport(text, newReport) end
+
 --- Sets a craft's pilot eject ratio. Per object; in multiplayer the death roll
 --- runs on the owning machine, so set it there.
 --- ```lua

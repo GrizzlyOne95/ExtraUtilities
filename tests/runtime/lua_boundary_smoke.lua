@@ -1,7 +1,7 @@
 -- Run from an active mission on a qualified Redux build after require("exu").
 -- Does not write saves: every SaveGame call below has an invalid argument.
 -- The caller supplies the loaded EXU module and records the printed results.
-return function(exu)
+local function run(exu)
     local cases = {
         { "SaveGame invalid slot", function() exu.SaveGame(0) end },
         { "SaveGame invalid description", function() exu.SaveGame(10, {}) end },
@@ -37,3 +37,18 @@ return function(exu)
     print("[BOUNDARY] PASS missing particle template")
     print("[BOUNDARY] DONE passed=8")
 end
+
+local check = { name = "lua_boundary_smoke", needs = { "player" } }
+
+-- Self-test contract (see exu_selftest.lua). An assert is a FAIL.
+function check.Run(exu)
+    run(exu)
+    return {
+        { "argument_errors", "PASS", "7 bad-argument calls raise Lua errors and leave Lua usable" },
+        { "ogre_exception", "PASS", "missing particle template returns false" },
+        { "exu_log", "LOOK", "exu.log describes a C++ exception for EXU/AuditMissingTemplate, not a 0xE06D7363 crash" },
+    }
+end
+
+-- Old entry point: dofile(...)(exu) still runs the check directly.
+return setmetatable(check, { __call = function(_, ...) return run(...) end })

@@ -52,6 +52,7 @@
 #include "Game/ExplosionEvents.h"
 #include "Exports.h"
 #include "Util/BuildValidation.h"
+#include "Util/DiagnosticReportApi.h"
 #include "Util/Logging.h"
 #include "Util/RuntimeGate.h"
 #include "Util/Soundtrack.h"
@@ -1255,6 +1256,9 @@ namespace ExtraUtilities::Lua
 			{ "GetTimeDiff", &SmallCalls::GetTimeDiff },
 			{ "GetAIMapBorder", &SmallCalls::GetAIMapBorder },
 			{ "SetAIMapBorder", &SmallCalls::SetAIMapBorder },
+
+			// Diagnostics: logs\exu_selftest.txt only (Util/DiagnosticReport.h)
+			{ "WriteDiagnosticReport", &DiagnosticReportApi::WriteDiagnosticReport },
 
 			// Play Options
 			{ "GetAutoLevel",	 &PlayOption::GetAutoLevel },
