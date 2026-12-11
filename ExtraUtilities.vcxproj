@@ -264,6 +264,7 @@
     <ClCompile Include="src\Util\SoundOptions.cpp" />
     <ClCompile Include="src\Util\Soundtrack.cpp" />
     <ClCompile Include="src\Util\EngineBuildSelection.cpp" />
+    <ClCompile Include="src\Util\DiagnosticReportApi.cpp" />
     <ClCompile Include="src\Util\StorageApi.cpp" />
     <ClCompile Include="src\Util\StorageCodec.cpp" />
     <ClCompile Include="src\Game\Steam.cpp" />
@@ -450,6 +451,8 @@
     <ClInclude Include="src\Util\RuntimeGate.h" />
     <ClInclude Include="src\Util\SehGuard.h" />
     <ClInclude Include="src\Util\SignatureResolver.h" />
+    <ClInclude Include="src\Util\DiagnosticReport.h" />
+    <ClInclude Include="src\Util\DiagnosticReportApi.h" />
     <ClInclude Include="src\Util\StorageApi.h" />
     <ClInclude Include="src\Util\StorageCodec.h" />
     <ClInclude Include="src\Util\Vec3.h" />
