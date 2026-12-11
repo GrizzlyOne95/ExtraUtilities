@@ -7,6 +7,19 @@ error("This is a definition file, use require(\"exu\")")
 
 --- @diagnostic disable: unused-local
 
+--- Multiplayer tags. Every exu.Set*, Clear*, Enable* and Allow* entry has one line
+--- `--- Multiplayer: <scope>` saying where to call it in a network game
+--- (tools/validate_hardening.py checks this):
+---   local          changes only this machine's view, sound, HUD, input or Lua state;
+---                  calling it on one machine cannot make the game state differ.
+---   every-machine  changes a simulation rule or a per-object simulation value that
+---                  each machine keeps for itself; every peer's script must make the
+---                  same call, or the peers drift apart.
+---   owner          changes one object's or one player's state that the owning
+---                  machine simulates; call it on that machine.
+---   single-player  refused, or without effect, in a network game.
+--- exu.AllPeersMatchExu tells whether every player runs the same EXU version.
+
 --- Types
 
 --- @alias GameObject* lightuserdata pointer the underlying object of a Handle
@@ -468,6 +481,7 @@ function exu.GetCameraViewMatrix() end
 function exu.GetCameraMaxZoom() end
 
 --- Sets the maximum zoom factor for all cameras.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraMaxZoom(1.6)
 --- ```
@@ -483,6 +497,7 @@ function exu.SetCameraMaxZoom(zoom) end
 function exu.GetCameraMinZoom() end
 
 --- Sets the minimum zoom factor for all cameras.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraMinZoom(0.99)
 --- ```
@@ -515,6 +530,7 @@ function exu.GetCameraFOV() end
 function exu.GetCameraClipDistances() end
 
 --- Sets the current active Ogre camera clip distances.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraClipDistances(0.5, 4000)
 --- ```
@@ -532,6 +548,7 @@ function exu.SetCameraClipDistances(nearClip, farClip) end
 function exu.GetCameraAspectRatio() end
 
 --- Sets the current active Ogre camera aspect ratio.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraAspectRatio(16 / 9)
 --- ```
@@ -550,6 +567,7 @@ function exu.GetCameraProjectionType() end
 
 --- Sets the current active Ogre camera projection type.
 --- 0 = orthographic, 1 = perspective.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraProjectionType(1)
 --- ```
@@ -568,6 +586,7 @@ function exu.GetCameraPolygonMode() end
 
 --- Sets the current active Ogre camera polygon mode.
 --- 1 = points, 2 = wireframe, 3 = solid.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraPolygonMode(3)
 --- ```
@@ -575,6 +594,7 @@ function exu.GetCameraPolygonMode() end
 function exu.SetCameraPolygonMode(polygonMode) end
 
 --- Sets the current camera view mode.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraView(exu.CAMERA.CHASE)
 --- ```
@@ -592,6 +612,7 @@ function exu.GetCameraZoom(camera) end
 
 --- Sets the zoom factor of the given camera.
 --- Note: This will override the min/max zoom until the player tries to zoom with -+.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCameraZoom(exu.CAMERA.THIRD_PERSON, 1.2)
 --- ```
@@ -616,6 +637,7 @@ function exu.GetScrapPilotHudOffset() end
 
 --- Sets the live pixel offset applied to the stock scrap/pilot HUD text.
 --- Negative X moves it left and negative Y moves it upward.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetScrapPilotHudOffset(0, 0)
 --- ```
@@ -643,6 +665,7 @@ function exu.GetScrapPilotHudTopLeft() end
 
 --- Sets the top-left anchor of the stock scrap/pilot HUD text cluster.
 --- This keeps the stock relative spacing between the scrap/pilot text entries.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetScrapPilotHudTopLeft(0, 0)
 --- ```
@@ -661,6 +684,7 @@ function exu.SetScrapPilotHudTopLeft(x, y) end
 function exu.GetScrapHudTopLeft() end
 
 --- Sets the top-left anchor of the stock Scrap HUD text.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetScrapHudTopLeft(0, 0)
 --- ```
@@ -679,6 +703,7 @@ function exu.SetScrapHudTopLeft(x, y) end
 function exu.GetPilotHudTopLeft() end
 
 --- Sets the top-left anchor of the stock Pilot HUD text.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetPilotHudTopLeft(0, 0)
 --- ```
@@ -697,6 +722,7 @@ function exu.GetScrapHudColor() end
 
 --- Sets the ARGB color used for the stock Scrap HUD text.
 --- The integer format is 0xAARRGGBB.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetScrapHudColor(0xFFFFCC00) -- 0xAARRGGBB
 --- ```
@@ -714,6 +740,7 @@ function exu.GetPilotHudColor() end
 
 --- Sets the ARGB color used for the stock Pilot HUD text.
 --- The integer format is 0xAARRGGBB.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetPilotHudColor(0xFF00CCFF) -- 0xAARRGGBB
 --- ```
@@ -739,6 +766,7 @@ function exu.GetCommandMenuRect() end
 --- command palette/fading through the ownership protocol. False means an
 --- unsupported build or conflicting native hook; no external renderer is needed.
 --- Closing the mission Lua state releases presentation, including a pinned DLL.
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetBz2HudPresentationEnabled(true)
 --- if not accepted then print("BZ2 HUD presentation unavailable") end
@@ -870,6 +898,7 @@ function exu.UpdateCommandReplacements() end
 function exu.GetFog() end
 
 --- Sets the current map fog parameters. Can take either five number parameters or a fog table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetFog(0.6, 0.6, 0.7, 200, 1500)
 --- ```
@@ -881,6 +910,7 @@ function exu.GetFog() end
 function exu.SetFog(r, g, b, start, ending) end
 
 --- Sets the current map fog parameters. Can take either five number parameters or a fog table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetFog({ r = 0.6, g = 0.6, b = 0.7, start = 200, ending = 1500 })
 --- ```
@@ -897,6 +927,7 @@ function exu.GetGravity() end
 
 --- Sets the local player's current gravity velocity vector. This affects all units owned by the local player.
 --- Can take either three number parameters or a bz vector userdata.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetGravity(0, -4.9, 0)
 --- ```
@@ -910,6 +941,7 @@ function exu.SetGravity(x, y, z) end
 ---
 --- Multiplayer remarks: this will affect ONLY local units, to keep the game looking consistent you should set this to the
 --- same value across all clients if it's been changed from stock.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetGravity(SetVector(0, -4.9, 0))
 --- ```
@@ -927,6 +959,7 @@ function exu.SetGravity(v) end
 function exu.GetAmbientLight() end
 
 --- Sets the current scene ambient light parameters. Can take either three or four number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetAmbientLight(0.3, 0.3, 0.4)
 --- ```
@@ -937,6 +970,7 @@ function exu.GetAmbientLight() end
 function exu.SetAmbientLight(r, g, b, a) end
 
 --- Sets the current scene ambient light parameters. Can take either three or four number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetAmbientLight({ r = 0.3, g = 0.3, b = 0.4 })
 --- ```
@@ -954,6 +988,7 @@ function exu.SetAmbientLight(newColor) end
 function exu.GetSunAmbient() end
 
 --- Sets the current map sun ambient parameters. Can take either three number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunAmbient(0.3, 0.3, 0.4)
 --- ```
@@ -963,6 +998,7 @@ function exu.GetSunAmbient() end
 function exu.SetSunAmbient(r, g, b) end
 
 --- Sets the current map sun ambient parameters. Can take either three number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunAmbient({ r = 0.3, g = 0.3, b = 0.4 })
 --- ```
@@ -980,6 +1016,7 @@ function exu.SetSunAmbient(newColor) end
 function exu.GetSunDiffuse() end
 
 --- Sets the current map sun diffuse parameters. Can take either three number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunDiffuse(1.0, 0.9, 0.8)
 --- ```
@@ -989,6 +1026,7 @@ function exu.GetSunDiffuse() end
 function exu.SetSunDiffuse(r, g, b) end
 
 --- Sets the current map sun diffuse parameters. Can take either three number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunDiffuse({ r = 1.0, g = 0.9, b = 0.8 })
 --- ```
@@ -1006,6 +1044,7 @@ function exu.SetSunDiffuse(newColor) end
 function exu.GetSunSpecular() end
 
 --- Sets the current map sun specular parameters. Can take either three number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunSpecular(1.0, 1.0, 1.0)
 --- ```
@@ -1015,6 +1054,7 @@ function exu.GetSunSpecular() end
 function exu.SetSunSpecular(r, g, b) end
 
 --- Sets the current map sun specular parameters. Can take either three number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunSpecular({ r = 1.0, g = 1.0, b = 1.0 })
 --- ```
@@ -1032,6 +1072,7 @@ function exu.SetSunSpecular(newColor) end
 function exu.GetSunDirection() end
 
 --- Sets the current sun direction vector. Can take either a vector or three number parameters.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunDirection(0.3, -0.8, 0.5)
 --- ```
@@ -1041,6 +1082,7 @@ function exu.GetSunDirection() end
 function exu.SetSunDirection(x, y, z) end
 
 --- Sets the current sun direction vector. Can take either a vector or three number parameters.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunDirection(SetVector(0.3, -0.8, 0.5))
 --- ```
@@ -1050,6 +1092,7 @@ function exu.SetSunDirection(direction) end
 --- Sets the current terrain master light direction directly through Ogre.
 --- This is an Ogre-only override and does not update the native Battlezone time-of-day state.
 --- Can take either a vector or three number parameters.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOgreSunDirection(0.3, -0.8, 0.5)
 --- ```
@@ -1061,6 +1104,7 @@ function exu.SetOgreSunDirection(x, y, z) end
 --- Sets the current terrain master light direction directly through Ogre.
 --- This is an Ogre-only override and does not update the native Battlezone time-of-day state.
 --- Can take either a vector or three number parameters.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOgreSunDirection(SetVector(0.3, -0.8, 0.5))
 --- ```
@@ -1070,6 +1114,7 @@ function exu.SetOgreSunDirection(direction) end
 --- Sets the native map time-of-day using the TRN HHMM format, such as 600, 1200, or 1830.
 --- Minutes are stored, but the native light-model path currently advances in hour-sized steps.
 --- When `refreshSun` is true or omitted, the terrain master light is rebuilt immediately.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetTimeOfDay(1830) -- 18:30; the sun is rebuilt unless refreshSun is false
 --- ```
@@ -1086,6 +1131,7 @@ function exu.SetTimeOfDay(timeOfDay, refreshSun) end
 function exu.GetSunPowerScale() end
 
 --- Sets the current sun power scale multiplier.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunPowerScale(1.5)
 --- ```
@@ -1101,6 +1147,7 @@ function exu.SetSunPowerScale(powerScale) end
 function exu.GetSunShadowFarDistance() end
 
 --- Sets the current sun shadow far distance.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSunShadowFarDistance(100)
 --- ```
@@ -1143,6 +1190,7 @@ function exu.GetSkyPlaneParams() end
 function exu.GetSkyBoxEnabled() end
 
 --- Enables or disables the current skybox node.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSkyBoxEnabled(true)
 --- ```
@@ -1151,6 +1199,7 @@ function exu.SetSkyBoxEnabled(enabled) end
 
 --- Rebuilds the current skybox using the given material.
 --- The distance defaults to 5000, drawFirst defaults to true, and the resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetSkyBox("my_skybox", 5000)
 --- if not ok then print("SetSkyBox failed") end
@@ -1171,6 +1220,7 @@ function exu.SetSkyBox(materialName, distance, drawFirst, resourceGroup) end
 function exu.GetSkyDomeEnabled() end
 
 --- Enables or disables the current skydome node.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSkyDomeEnabled(true)
 --- ```
@@ -1180,6 +1230,7 @@ function exu.SetSkyDomeEnabled(enabled) end
 --- Rebuilds the current skydome using the given material.
 --- Defaults: curvature 10, tiling 8, distance 4000, drawFirst true, xsegments 16, ysegments 16, ysegmentsKeep -1.
 --- The resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetSkyDome("my_skydome", 10, 8, 4000)
 --- if not ok then print("SetSkyDome failed") end
@@ -1205,6 +1256,7 @@ function exu.SetSkyDome(materialName, curvature, tiling, distance, drawFirst, xs
 function exu.GetSkyPlaneEnabled() end
 
 --- Enables or disables the current skyplane node.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSkyPlaneEnabled(true)
 --- ```
@@ -1215,6 +1267,7 @@ function exu.SetSkyPlaneEnabled(enabled) end
 --- The plane table requires `d` or `distance`, and may optionally include `normal = Vector(...)`.
 --- Defaults: scale 1000, tiling 10, drawFirst true, bow 0, xsegments 1, ysegments 1.
 --- The resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetSkyPlane("my_clouds", { d = 500 }, 1000, 10)
 --- if not ok then print("SetSkyPlane failed") end
@@ -1253,6 +1306,7 @@ function exu.GetSkyClearColor() end
 --- bytes, so channels round to 1/255. Every terrain load restores the TRN value, and closing
 --- the Lua state puts it back too; re-apply it from Load() after a saved game is loaded.
 --- Returns false (and changes nothing) on an unsupported game build.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetSkyClearColor(0.1, 0.1, 0.2)
 --- if not ok then print("SetSkyClearColor failed") end
@@ -1264,6 +1318,7 @@ function exu.GetSkyClearColor() end
 function exu.SetSkyClearColor(r, g, b) end
 
 --- Sets the colour the game clears its viewports to every frame from a color table.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetSkyClearColor({ r = 0.1, g = 0.1, b = 0.2 })
 --- if not ok then print("SetSkyClearColor failed") end
@@ -1334,6 +1389,7 @@ function exu.HasParticleTemplate(name) end
 function exu.DestroyParticleSystem(name) end
 
 --- Moves the EXU-owned scene node for a named particle system to a Battlezone simulation-space position.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemPosition("exhaust1", GetPosition(GetPlayerHandle()))
 --- if not ok then print("exu.SetParticleSystemPosition failed") end
@@ -1344,6 +1400,7 @@ function exu.DestroyParticleSystem(name) end
 function exu.SetParticleSystemPosition(name, position) end
 
 --- Rotates the EXU-owned scene node for a named particle system to face the given Battlezone simulation-space direction.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemDirection("exhaust1", SetVector(0, -1, 0))
 --- if not ok then print("exu.SetParticleSystemDirection failed") end
@@ -1354,6 +1411,7 @@ function exu.SetParticleSystemPosition(name, position) end
 function exu.SetParticleSystemDirection(name, direction) end
 
 --- Enables or disables emission on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemEmitting("exhaust1", true)
 --- if not ok then print("exu.SetParticleSystemEmitting failed") end
@@ -1364,6 +1422,7 @@ function exu.SetParticleSystemDirection(name, direction) end
 function exu.SetParticleSystemEmitting(name, enabled) end
 
 --- Enables or disables visibility on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemVisible("exhaust1", true)
 --- if not ok then print("exu.SetParticleSystemVisible failed") end
@@ -1374,6 +1433,7 @@ function exu.SetParticleSystemEmitting(name, enabled) end
 function exu.SetParticleSystemVisible(name, enabled) end
 
 --- Sets the playback speed multiplier on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemSpeedFactor("exhaust1", 0.5)
 --- if not ok then print("exu.SetParticleSystemSpeedFactor failed") end
@@ -1384,6 +1444,7 @@ function exu.SetParticleSystemVisible(name, enabled) end
 function exu.SetParticleSystemSpeedFactor(name, speed) end
 
 --- Controls whether particles remain in local space on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemKeepLocalSpace("exhaust1", true)
 --- if not ok then print("exu.SetParticleSystemKeepLocalSpace failed") end
@@ -1395,6 +1456,7 @@ function exu.SetParticleSystemKeepLocalSpace(name, enabled) end
 
 --- Overrides the material on a named particle system.
 --- The resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemMaterial("exhaust1", "my_smoke_material")
 --- if not ok then print("SetParticleSystemMaterial failed") end
@@ -1406,6 +1468,7 @@ function exu.SetParticleSystemKeepLocalSpace(name, enabled) end
 function exu.SetParticleSystemMaterial(name, materialName, resourceGroup) end
 
 --- Sets the render queue group on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemRenderQueueGroup("exhaust1", 60)
 --- if not ok then print("exu.SetParticleSystemRenderQueueGroup failed") end
@@ -1416,6 +1479,7 @@ function exu.SetParticleSystemMaterial(name, materialName, resourceGroup) end
 function exu.SetParticleSystemRenderQueueGroup(name, queueGroup) end
 
 --- Raises the particle quota on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemParticleQuota("exhaust1", 200)
 --- if not ok then print("exu.SetParticleSystemParticleQuota failed") end
@@ -1426,6 +1490,7 @@ function exu.SetParticleSystemRenderQueueGroup(name, queueGroup) end
 function exu.SetParticleSystemParticleQuota(name, quota) end
 
 --- Sets the default billboard dimensions on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemDefaultDimensions("exhaust1", 2, 2)
 --- if not ok then print("SetParticleSystemDefaultDimensions failed") end
@@ -1438,6 +1503,7 @@ function exu.SetParticleSystemDefaultDimensions(name, width, height) end
 
 --- Sets how long a named particle system keeps simulating after it leaves view.
 --- Weather volumes should set a small timeout so an off-screen storm stops costing CPU.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleSystemNonVisibleUpdateTimeout("exhaust1", 2.0)
 --- if not ok then print("exu.SetParticleSystemNonVisibleUpdateTimeout failed") end
@@ -1530,6 +1596,7 @@ function exu.GetParticleSystemEmitterCount(name) end
 function exu.GetParticleEmitterEmissionRate(name, emitterIndex) end
 
 --- Enables or disables one emitter on a named particle system.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterEnabled("exhaust1", 0, true)
 --- if not ok then print("exu.SetParticleEmitterEnabled failed") end
@@ -1543,6 +1610,7 @@ function exu.SetParticleEmitterEnabled(name, emitterIndex, enabled) end
 --- Sets the emission rate of one emitter, in particles per second.
 --- This is how a single authored system varies storm intensity smoothly instead of
 --- swapping between several near-identical templates.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterEmissionRate("exhaust1", 0, 25)
 --- if not ok then print("exu.SetParticleEmitterEmissionRate failed") end
@@ -1554,6 +1622,7 @@ function exu.SetParticleEmitterEnabled(name, emitterIndex, enabled) end
 function exu.SetParticleEmitterEmissionRate(name, emitterIndex, rate) end
 
 --- Sets the emission direction of one emitter. Used to drive precipitation from a wind vector.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterDirection("exhaust1", 0, SetVector(0, -1, 0))
 --- if not ok then print("exu.SetParticleEmitterDirection failed") end
@@ -1565,6 +1634,7 @@ function exu.SetParticleEmitterEmissionRate(name, emitterIndex, rate) end
 function exu.SetParticleEmitterDirection(name, emitterIndex, direction) end
 
 --- Sets the emitter's position relative to the particle system's node.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterPosition("exhaust1", 0, GetPosition(GetPlayerHandle()))
 --- if not ok then print("exu.SetParticleEmitterPosition failed") end
@@ -1576,6 +1646,7 @@ function exu.SetParticleEmitterDirection(name, emitterIndex, direction) end
 function exu.SetParticleEmitterPosition(name, emitterIndex, position) end
 
 --- Sets the emitter's particle velocity range. Omit the maximum for a fixed velocity.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterVelocity("exhaust1", 0, 2, 5)
 --- if not ok then print("SetParticleEmitterVelocity failed") end
@@ -1588,6 +1659,7 @@ function exu.SetParticleEmitterPosition(name, emitterIndex, position) end
 function exu.SetParticleEmitterVelocity(name, emitterIndex, minVelocity, maxVelocity) end
 
 --- Sets the emitter's spread angle, in degrees, matching .particle script units.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterAngle("exhaust1", 0, 15)
 --- if not ok then print("exu.SetParticleEmitterAngle failed") end
@@ -1599,6 +1671,7 @@ function exu.SetParticleEmitterVelocity(name, emitterIndex, minVelocity, maxVelo
 function exu.SetParticleEmitterAngle(name, emitterIndex, degrees) end
 
 --- Sets the emitter's particle lifetime range in seconds. Omit the maximum for a fixed lifetime.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterTimeToLive("exhaust1", 0, 1, 2)
 --- if not ok then print("SetParticleEmitterTimeToLive failed") end
@@ -1612,6 +1685,7 @@ function exu.SetParticleEmitterTimeToLive(name, emitterIndex, minTimeToLive, max
 
 --- Sets the emitter's particle colour range. Pass one colour table for a flat colour, or two
 --- for a random range. Also accepts r, g, b[, a] numbers for a flat colour.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterColor("exhaust1", 0, { r = 1, g = 0.5, b = 0, a = 1 }, { r = 0.2, g = 0.2, b = 0.2, a = 0 })
 --- if not ok then print("SetParticleEmitterColor failed") end
@@ -1643,6 +1717,7 @@ function exu.GetLightningColor() end
 --- Sets the lightning colour; channels are integers 0-255 and alpha defaults to 255.
 --- Unlike BZ 1.5's palette index, Redux stores a packed ARGB colour.
 --- Local only: in multiplayer each machine that should see it must call it.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightningColor(160, 180, 255)
 --- ```
@@ -1659,6 +1734,7 @@ function exu.SetLightningColor(r, g, b, a) end
 function exu.GetLightningDistance() end
 
 --- Sets the lightning strike distance in world units (finite, 0 or more).
+--- Multiplayer: local
 --- @param distance number
 --- @return boolean
 function exu.SetLightningDistance(distance) end
@@ -1670,6 +1746,7 @@ function exu.GetLightningDuration() end
 
 --- Sets how long each bolt stays lit, in milliseconds (0 or more), as TRN `Duration` does.
 --- A bolt picks up the new value at its next strike.
+--- Multiplayer: local
 --- @param ms number
 --- @return boolean
 function exu.SetLightningDuration(ms) end
@@ -1682,6 +1759,7 @@ function exu.GetLightningMaxDelay() end
 --- Sets the longest wait between strikes, in milliseconds (0 or more).
 --- Each bolt draws a new wait between the min and max delay after it strikes.
 --- Keep it at or above the min delay; with min, max and duration all 0 a bolt strikes every frame.
+--- Multiplayer: local
 --- @param ms number
 --- @return boolean
 function exu.SetLightningMaxDelay(ms) end
@@ -1692,6 +1770,7 @@ function exu.SetLightningMaxDelay(ms) end
 function exu.GetLightningMinDelay() end
 
 --- Sets the shortest wait between strikes, in milliseconds (0 or more).
+--- Multiplayer: local
 --- @param ms number
 --- @return boolean
 function exu.SetLightningMinDelay(ms) end
@@ -1702,6 +1781,7 @@ function exu.SetLightningMinDelay(ms) end
 function exu.GetLightningSound() end
 
 --- Sets the sound file each strike plays, at most 15 characters; "" is silent.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightningSound("thunder.wav")
 --- ```
@@ -1751,6 +1831,7 @@ function exu.StopLava() end
 
 --- Makes terrain material `textureType` (0-15, the TRN `[NormalView] Lava` index) the lava
 --- material for craft damage, and turns lava on. Same caveats as `exu.StartLava`.
+--- Multiplayer: every-machine
 --- @param textureType integer
 --- @return boolean
 function exu.SetLava(textureType) end
@@ -1759,6 +1840,7 @@ function exu.SetLava(textureType) end
 --- uses. It lasts one frame: the engine draws alpha min(total, 1) * 224 and clears it, so
 --- call it every frame for a lasting effect. Not drawn in some camera modes.
 --- Local only: it affects only the calling machine's screen.
+--- Multiplayer: local
 --- ```lua
 --- function Update() exu.SetGlare(0.5) end
 --- ```
@@ -1811,6 +1893,7 @@ function exu.GetParticleEmitterParameter(name, emitterIndex, parameter) end
 --- Numbers and booleans are converted to the text Ogre expects; strings pass through, so
 --- vectors and colours are written as space-separated text ("20 0 -5").
 --- Returns false for an unknown parameter or a value the emitter type refuses to parse.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterParameter("exhaust1", 0, "width", 20)
 --- if not ok then print("exu.SetParticleEmitterParameter failed") end
@@ -1873,6 +1956,7 @@ function exu.GetParticleAffectorParameter(name, affectorIndex, parameter) end
 --- driven at runtime: `force_vector` on a LinearForce, `colour0`/`time0` on a
 --- ColourInterpolator, `rate` on a Scaler.
 --- Returns false for an unknown parameter or a value the affector type refuses to parse.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleAffectorParameter("exhaust1", 0, "force_vector", "0 5 0")
 --- if not ok then print("exu.SetParticleAffectorParameter failed") end
@@ -1893,6 +1977,7 @@ function exu.SetParticleAffectorParameter(name, affectorIndex, parameter, value)
 function exu.GetShowBoundingBoxes() end
 
 --- Enables or disables scene bounding boxes.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetShowBoundingBoxes(true)
 --- ```
@@ -1908,6 +1993,7 @@ function exu.SetShowBoundingBoxes(enabled) end
 function exu.GetShowDebugShadows() end
 
 --- Enables or disables debug shadows.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetShowDebugShadows(true)
 --- ```
@@ -1923,6 +2009,7 @@ function exu.SetShowDebugShadows(enabled) end
 function exu.GetViewportShadowsEnabled() end
 
 --- Enables or disables shadow rendering on the current active viewport.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetViewportShadowsEnabled(true)
 --- ```
@@ -1939,6 +2026,7 @@ function exu.GetLightingMode() end
 
 --- Sets the active viewport lighting mode.
 --- Accepts `default`, `enhanced`, `retro`, or numeric aliases `1`, `2`, `3`.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightingMode("enhanced")
 --- ```
@@ -1954,6 +2042,7 @@ function exu.SetLightingMode(mode) end
 function exu.GetRetroLightingMode() end
 
 --- Switches the current active viewport between the normal material scheme and the `og-*` retro lighting scheme.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetRetroLightingMode(true)
 --- ```
@@ -2052,6 +2141,7 @@ function exu.GetRenderCapabilities() end
 --- no-op returning false and the mission carries on.
 ---
 --- Effects: `"ssao"`, `"depth_haze"`, `"soft_particles"`. An unknown name is an error.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetRenderEffectEnabled("ssao", true)
 --- if not ok then print("exu.SetRenderEffectEnabled failed") end
@@ -2067,6 +2157,7 @@ function exu.SetRenderEffectEnabled(effect, enabled) end
 --- Parameters are semantic: `"strength"`, `"radius"`, `"fade_start"`, `"fade_end"`,
 --- `"quality"`. There is deliberately no way to name a shader constant, sampler or
 --- compositor pass from Lua. An unknown name is an error.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetRenderEffectFloat("ssao", "strength", 0.5)
 --- if not ok then print("exu.SetRenderEffectFloat failed") end
@@ -2122,6 +2213,7 @@ function exu.ResetRenderEffects() end
 function exu.GetSceneVisibilityMask() end
 
 --- Sets the current scene visibility mask.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSceneVisibilityMask(0)
 --- ```
@@ -2187,6 +2279,7 @@ function exu.HideOverlay(name) end
 
 --- Sets the z-order of an overlay.
 --- Valid range is 0 to 650.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayZOrder("myOverlay", 100)
 --- ```
@@ -2195,6 +2288,7 @@ function exu.HideOverlay(name) end
 function exu.SetOverlayZOrder(name, zOrder) end
 
 --- Sets the scroll offset on an overlay.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayScroll("myOverlay", 0.1, 0.0)
 --- ```
@@ -2279,6 +2373,7 @@ function exu.HideOverlayElement(name) end
 
 --- Sets the metrics mode for an overlay element.
 --- See `exu.OVERLAY_METRICS`.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayMetricsMode("myOverlay", exu.OVERLAY_METRICS.PIXELS)
 --- ```
@@ -2287,6 +2382,7 @@ function exu.HideOverlayElement(name) end
 function exu.SetOverlayMetricsMode(name, mode) end
 
 --- Sets the position of an overlay element.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayPosition("myPanel", 0.05, 0.05)
 --- ```
@@ -2296,6 +2392,7 @@ function exu.SetOverlayMetricsMode(name, mode) end
 function exu.SetOverlayPosition(name, left, top) end
 
 --- Sets the dimensions of an overlay element.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayDimensions("myPanel", 0.2, 0.1)
 --- ```
@@ -2305,6 +2402,7 @@ function exu.SetOverlayPosition(name, left, top) end
 function exu.SetOverlayDimensions(name, width, height) end
 
 --- Sets the material name of an overlay element.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayMaterial("myPanel", "my_panel_material")
 --- ```
@@ -2320,6 +2418,7 @@ function exu.SetOverlayMaterial(name, materialName) end
 --- `BorderPanel`: `border_size`, `border_material`, `border_*_uv`
 --- `TextArea`: `alignment`, `space_width`, `colour_top`, `colour_bottom`
 --- Base element params: `horz_align`, `vert_align`, `visible`, `caption`
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetOverlayParameter("myPanel", "horz_align", "center")
 --- if not ok then print("parameter rejected") end
@@ -2332,6 +2431,7 @@ function exu.SetOverlayParameter(name, parameterName, value) end
 
 --- Sets the color of an overlay element.
 --- Can take either four number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayColor("myPanel", 0.2, 0.8, 0.2, 0.5)
 --- ```
@@ -2344,6 +2444,7 @@ function exu.SetOverlayColor(name, r, g, b, a) end
 
 --- Sets the color of an overlay element.
 --- Can take either four number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayColor("myPanel", { r = 0.2, g = 0.8, b = 0.2, a = 0.5 })
 --- ```
@@ -2353,6 +2454,7 @@ function exu.SetOverlayColor(name, color) end
 
 --- Sets the caption text of an overlay element.
 --- This is primarily useful for text areas.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayCaption("myText", "Hello")
 --- ```
@@ -2368,6 +2470,7 @@ function exu.SetOverlayCaption(name, text) end
 --- the game root, `addon`, `mods`, `packaged_mods` or the Steam Workshop content folder; with none of those
 --- it is built from the stock `bzfont.dds`. Any other name must already be a loaded Ogre font, for example
 --- one defined by a `.fontdef` in a registered directory.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetOverlayTextFont("myText", "my_font")
 --- if not ok then print("unknown font") end
@@ -2393,6 +2496,7 @@ function exu.AddOverlayFontDirectory(directory) end
 
 --- Sets the top and bottom text colors of a text area created through `CreateOverlayElement("TextArea", ...)`.
 --- Can take either four number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayTextColor("myText", 1.0, 1.0, 0.0, 1.0)
 --- ```
@@ -2405,6 +2509,7 @@ function exu.SetOverlayTextColor(name, r, g, b, a) end
 
 --- Sets the top and bottom text colors of a text area created through `CreateOverlayElement("TextArea", ...)`.
 --- Can take either four number parameters or a color table.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayTextColor("myText", { r = 1.0, g = 1.0, b = 0.0, a = 1.0 })
 --- ```
@@ -2413,6 +2518,7 @@ function exu.SetOverlayTextColor(name, r, g, b, a) end
 function exu.SetOverlayTextColor(name, color) end
 
 --- Sets the character height of a text area created through `CreateOverlayElement("TextArea", ...)`.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetOverlayTextCharHeight("myText", 0.03)
 --- ```
@@ -2525,6 +2631,7 @@ function exu.GetEntityQueryFlags(h) end
 function exu.GetEntityRenderQueueGroup(h) end
 
 --- Sets whether the object's Ogre entity is visible.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityVisible(GetPlayerHandle(), false)
 --- ```
@@ -2533,6 +2640,7 @@ function exu.GetEntityRenderQueueGroup(h) end
 function exu.SetEntityVisible(h, visible) end
 
 --- Sets whether the object's Ogre entity casts shadows.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityCastShadows(GetPlayerHandle(), true)
 --- ```
@@ -2541,6 +2649,7 @@ function exu.SetEntityVisible(h, visible) end
 function exu.SetEntityCastShadows(h, castShadows) end
 
 --- Sets the object's Ogre rendering distance.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityRenderingDistance(GetPlayerHandle(), 500)
 --- ```
@@ -2549,6 +2658,7 @@ function exu.SetEntityCastShadows(h, castShadows) end
 function exu.SetEntityRenderingDistance(h, distance) end
 
 --- Sets the object's Ogre visibility flags mask.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityVisibilityFlags(GetPlayerHandle(), 1)
 --- ```
@@ -2557,6 +2667,7 @@ function exu.SetEntityRenderingDistance(h, distance) end
 function exu.SetEntityVisibilityFlags(h, flags) end
 
 --- Sets the object's Ogre query flags mask.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityQueryFlags(GetPlayerHandle(), 1)
 --- ```
@@ -2565,6 +2676,7 @@ function exu.SetEntityVisibilityFlags(h, flags) end
 function exu.SetEntityQueryFlags(h, flags) end
 
 --- Sets the object's Ogre render queue group.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityRenderQueueGroup(GetPlayerHandle(), 50)
 --- ```
@@ -2573,6 +2685,7 @@ function exu.SetEntityQueryFlags(h, flags) end
 function exu.SetEntityRenderQueueGroup(h, group) end
 
 --- Sets whether a specific sub-entity is visible.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSubEntityVisible(GetPlayerHandle(), 0, false)
 --- ```
@@ -2591,6 +2704,7 @@ function exu.SetSubEntityVisible(h, subEntityIndex, visible) end
 --- is rebuilt on vehicle and view changes, which drops the setting: re-apply
 --- it while the view is up. Returns how many sub-entities changed (0 when the
 --- entity is absent or nothing matched) and the first changed index.
+--- Multiplayer: local
 --- ```lua
 --- local changed, firstIndex = exu.SetSubEntityRenderQueueGroup(exu.animation.TargetCockpit(GetPlayerHandle()), "glass", 80)
 --- if changed == 0 then print("no sub-entity matched") end
@@ -2661,6 +2775,7 @@ function exu.GetMaterialName(h, subEntityIndex) end
 
 --- Sets the material name used by the object's whole render entity.
 --- The resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityMaterial(GetPlayerHandle(), "my_material")
 --- ```
@@ -2698,6 +2813,7 @@ function exu.CreateStaticGeometry(name, mesh, material, instances, options) end
 --- mission. Opt-in; does not change explosions or send network messages. False
 --- means this supported-build/entry-hook capability is unavailable. Disabling
 --- clears queued events. Lua is never called from the engine hook.
+--- Multiplayer: local
 --- ```lua
 --- local available = exu.SetExplosionEventsEnabled(true)
 --- ```
@@ -2746,6 +2862,7 @@ function exu.DestroyAllStaticGeometry() end
 function exu.GetStaticGeometryInfo(name) end
 
 --- Shows or hides all regions in an EXU-owned StaticGeometry object.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetStaticGeometryVisible("rocks1", false)
 --- ```
@@ -2785,6 +2902,7 @@ function exu.SetStaticGeometryVisible(name, visible) end
 function exu.CreatePointLight(name, position, colour, range) end
 
 --- Moves an EXU point light to a simulation position.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetPointLightPosition("beacon1", GetPosition(GetPlayerHandle()))
 --- ```
@@ -2797,6 +2915,7 @@ function exu.SetPointLightPosition(name, position, y, z) end
 
 --- Sets an EXU point light's diffuse colour, and its specular colour
 --- (defaults to the diffuse colour). The power scale multiplies both.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetPointLightColour("beacon1", { r = 1.0, g = 0.6, b = 0.2 })
 --- ```
@@ -2808,6 +2927,7 @@ function exu.SetPointLightColour(name, diffuse, specular) end
 
 --- Sets an EXU point light's range and resets its falloff to the engine curve
 --- for that range (see `CreatePointLight`).
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetPointLightRange("beacon1", 80)
 --- ```
@@ -2819,6 +2939,7 @@ function exu.SetPointLightRange(name, range) end
 --- Sets an EXU point light's range and raw Ogre attenuation terms:
 --- brightness = 1 / (constant + linear*d + quadratic*d^2) inside `range`.
 --- Terms must be finite and non-negative, not all zero.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetPointLightAttenuation("beacon1", 80, 1.0, 0.0, 0.005)
 --- ```
@@ -2833,6 +2954,7 @@ function exu.SetPointLightAttenuation(name, range, constant, linear, quadratic) 
 --- Scales an EXU point light's brightness (0..100, default 1). Applied to the
 --- uploaded colours, because no Redux or Campaign Reimagined shader reads
 --- Ogre's light power; 0 makes the light dark but it still takes a slot.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetPointLightPowerScale("beacon1", 1.5)
 --- ```
@@ -2842,6 +2964,7 @@ function exu.SetPointLightAttenuation(name, range, constant, linear, quadratic) 
 function exu.SetPointLightPowerScale(name, scale) end
 
 --- Shows or hides an EXU point light. A hidden light takes no light slot.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetPointLightVisible("beacon1", false)
 --- ```
@@ -2895,6 +3018,7 @@ function exu.GetPointLightStats() end
 
 --- Sets the material name used by a specific sub-entity.
 --- The resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSubEntityMaterial(GetPlayerHandle(), 0, "my_material")
 --- ```
@@ -2907,6 +3031,7 @@ function exu.SetSubEntityMaterial(h, subEntityIndex, materialName, resourceGroup
 --- Sets the material name used by the object's render entity.
 --- If a sub-entity index is provided, changes only that sub-entity. Otherwise changes the whole entity.
 --- The resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- exu.SetMaterialName(GetPlayerHandle(), "my_material")
 --- ```
@@ -2944,6 +3069,7 @@ function exu.CloneMaterial(sourceMaterialName, cloneMaterialName, resourceGroup)
 --- This is useful for swapping atlas-backed HUD materials like `HUDcombi` at runtime.
 --- The technique index defaults to 0, the pass index defaults to 0, the texture unit index defaults to 0,
 --- and the resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialTexture("my_material", "my_texture.dds")
 --- if not ok then print("SetMaterialTexture failed") end
@@ -2960,6 +3086,7 @@ function exu.SetMaterialTexture(materialName, textureName, techniqueIndex, passI
 --- Sets the current UV scroll offset on a material pass texture unit.
 --- The technique index defaults to 0, the pass index defaults to 0, the texture unit index defaults to 0,
 --- and the resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialTextureScroll("my_material", 0.1, 0.0)
 --- if not ok then print("SetMaterialTextureScroll failed") end
@@ -2977,6 +3104,7 @@ function exu.SetMaterialTextureScroll(materialName, u, v, techniqueIndex, passIn
 --- Sets the UV scale of a material pass texture unit (Ogre setTextureScale,
 --- about the texture centre: 2 makes the texture look twice as big). Same
 --- defaults as SetMaterialTextureScroll.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialTextureScale("my_material", 2.0, 2.0)
 --- if not ok then print("exu.SetMaterialTextureScale failed") end
@@ -2997,6 +3125,7 @@ function exu.SetMaterialTextureScale(materialName, uScale, vScale, techniqueInde
 --- rotation is left as it is. techniqueIndex -1 applies it to every technique
 --- (for example the DX11 and DX9 techniques at once). Returns the number of
 --- texture units changed.
+--- Multiplayer: local
 --- ```lua
 --- local changed = exu.SetMaterialTextureWindow("my_material", 0.0, 0.0, 0.5, 0.5)
 --- if changed == 0 then print("no texture unit matched") end
@@ -3016,6 +3145,7 @@ function exu.SetMaterialTextureWindow(materialName, u0, v0, du, dv, techniqueInd
 --- Sets the current UV rotation on a material pass texture unit in radians.
 --- The technique index defaults to 0, the pass index defaults to 0, the texture unit index defaults to 0,
 --- and the resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialTextureRotate("my_material", math.pi / 4)
 --- if not ok then print("SetMaterialTextureRotate failed") end
@@ -3032,6 +3162,7 @@ function exu.SetMaterialTextureRotate(materialName, radians, techniqueIndex, pas
 --- Sets scrolling UV animation speeds on a material pass texture unit.
 --- The technique index defaults to 0, the pass index defaults to 0, the texture unit index defaults to 0,
 --- and the resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialTextureScrollAnimation("my_material", 0.1, 0.0)
 --- if not ok then print("exu.SetMaterialTextureScrollAnimation failed") end
@@ -3049,6 +3180,7 @@ function exu.SetMaterialTextureScrollAnimation(materialName, uSpeed, vSpeed, tec
 --- Sets rotational UV animation speed on a material pass texture unit in radians per second.
 --- The technique index defaults to 0, the pass index defaults to 0, the texture unit index defaults to 0,
 --- and the resource group defaults to "General".
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialTextureRotateAnimation("my_material", 0.5)
 --- if not ok then print("exu.SetMaterialTextureRotateAnimation failed") end
@@ -3078,6 +3210,7 @@ function exu.GetTerrainMaterialName(trnFilename) end
 --- Supported texture fields are `diffuse`, `detail`, `normal`, `specular`, and `emissive`.
 --- EXU also accepts the `*Map` aliases shown in `TerrainTextureSet`.
 --- If `material` is omitted, EXU resolves the current map's terrain material from the TRN.
+--- Multiplayer: local
 --- ```lua
 --- local success, materialName = exu.SetTerrainTextureSet({ diffuse = "my_diffuse.dds", detail = "my_detail.dds" })
 --- if not success then print("terrain texture swap failed") end
@@ -3107,6 +3240,7 @@ function exu.GetMaterialPassColors(materialName, techniqueIndex, passIndex, reso
 --- When targeting every technique (`techniqueIndex == -1`), `includeGlowScheme`
 --- optionally includes bloom-mask passes. It defaults to false so ordinary
 --- material tints do not make the whole mesh bleed into the glow buffer.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetMaterialPassColors("my_material", { diffuse = { r = 1, g = 0.5, b = 0.5, a = 1 } })
 --- if not ok then print("SetMaterialPassColors failed") end
@@ -3142,6 +3276,7 @@ function exu.HasEntityAnimation(h, animationName) end
 function exu.GetEntityAnimationInfo(h, animationName) end
 
 --- Enables or disables a named entity animation state.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityAnimationEnabled(GetPlayerHandle(), "my_animation", true)
 --- ```
@@ -3151,6 +3286,7 @@ function exu.GetEntityAnimationInfo(h, animationName) end
 function exu.SetEntityAnimationEnabled(h, animationName, enabled) end
 
 --- Sets whether a named entity animation loops.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityAnimationLoop(GetPlayerHandle(), "my_animation", true)
 --- ```
@@ -3160,6 +3296,7 @@ function exu.SetEntityAnimationEnabled(h, animationName, enabled) end
 function exu.SetEntityAnimationLoop(h, animationName, loop) end
 
 --- Sets the blend weight of a named entity animation.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityAnimationWeight(GetPlayerHandle(), "my_animation", 1.0)
 --- ```
@@ -3169,6 +3306,7 @@ function exu.SetEntityAnimationLoop(h, animationName, loop) end
 function exu.SetEntityAnimationWeight(h, animationName, weight) end
 
 --- Sets the current time position of a named entity animation.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEntityAnimationTime(GetPlayerHandle(), "my_animation", 0.0)
 --- ```
@@ -3178,6 +3316,7 @@ function exu.SetEntityAnimationWeight(h, animationName, weight) end
 function exu.SetEntityAnimationTime(h, animationName, timePosition) end
 
 --- Sets the diffuse color of the headlight of the given object (if it exists).
+--- Multiplayer: local
 --- ```lua
 --- exu.SetHeadlightDiffuse(GetPlayerHandle(), 1.0, 0.9, 0.7)
 --- ```
@@ -3188,6 +3327,7 @@ function exu.SetEntityAnimationTime(h, animationName, timePosition) end
 function exu.SetHeadlightDiffuse(h, r, g, b) end
 
 --- Sets the specular color of the headlight of the given object (if it exists).
+--- Multiplayer: local
 --- ```lua
 --- exu.SetHeadlightSpecular(GetPlayerHandle(), 1.0, 0.9, 0.7)
 --- ```
@@ -3200,6 +3340,7 @@ function exu.SetHeadlightSpecular(h, r, g, b) end
 --- Sets the range parameters of the headlight of the given object (if it exists).
 --- From the Ogre documentation: "Sets the range of a spotlight, i.e. the angle of the inner and outer cones and the rate of falloff between them."
 --- 1.0 falloff is linear, <0 is slower and >0 is faster. Angles measured in radians.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetHeadlightRange(GetPlayerHandle(), exu.OGRE.HEADLIGHT_RANGE.INNER_ANGLE, exu.OGRE.HEADLIGHT_RANGE.OUTER_ANGLE, exu.OGRE.HEADLIGHT_RANGE.FALLOFF)
 --- ```
@@ -3210,6 +3351,7 @@ function exu.SetHeadlightSpecular(h, r, g, b) end
 function exu.SetHeadlightRange(h, innerAngle, outerAngle, falloff) end
 
 --- Sets whether or not a headlight is visible or hidden.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetHeadlightVisible(GetPlayerHandle(), true)
 --- ```
@@ -3228,6 +3370,7 @@ function exu.SetHeadlightVisible(h, visible) end
 function exu.GetLightPowerScale(h) end
 
 --- Sets the power scale of the object's Ogre light.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightPowerScale(GetPlayerHandle(), 1.5)
 --- ```
@@ -3246,6 +3389,7 @@ function exu.SetLightPowerScale(h, powerScale) end
 function exu.GetLightPosition(h) end
 
 --- Sets the position of the object's Ogre light.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightPosition(GetPlayerHandle(), 0, 5, 0)
 --- ```
@@ -3256,6 +3400,7 @@ function exu.GetLightPosition(h) end
 function exu.SetLightPosition(h, x, y, z) end
 
 --- Sets the position of the object's Ogre light.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightPosition(GetPlayerHandle(), GetPosition(GetPlayerHandle()))
 --- ```
@@ -3274,6 +3419,7 @@ function exu.SetLightPosition(h, position) end
 function exu.GetLightDirection(h) end
 
 --- Sets the direction of the object's Ogre light.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightDirection(GetPlayerHandle(), 0, -1, 0)
 --- ```
@@ -3284,6 +3430,7 @@ function exu.GetLightDirection(h) end
 function exu.SetLightDirection(h, x, y, z) end
 
 --- Sets the direction of the object's Ogre light.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightDirection(GetPlayerHandle(), SetVector(0, -1, 0))
 --- ```
@@ -3292,6 +3439,7 @@ function exu.SetLightDirection(h, x, y, z) end
 function exu.SetLightDirection(h, direction) end
 
 --- Sets the attenuation parameters of the object's Ogre light.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetLightAttenuation(GetPlayerHandle(), 100, 1.0, 0.0, 0.005)
 --- ```
@@ -3317,6 +3465,7 @@ function exu.GetMass(h, default) end
 
 --- Sets the mass of the given object. This affects collisions and knockback.
 --- Does nothing when the handle no longer refers to a live object.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetMass(GetPlayerHandle(), 5000)
 --- ```
@@ -3363,6 +3512,7 @@ function exu.GetConstructionRigSelectionInfo(h) end
 --- removes the frame listener and destroys only the EXU-owned display entity/node.
 --- Returns false on unsupported builds, hook conflicts, missing renderer exports
 --- or incomplete configuration. Stock placement feedback stays active throughout.
+--- Multiplayer: local
 --- ```lua
 --- local available = exu.SetConstructionHologramEnabled(true, { abwpow = "abwpow.mesh" }, "my_holo")
 --- if not available then print("hologram unavailable") end
@@ -3679,6 +3829,7 @@ function exu.RemovePathPoint(name, point) end
 --- Numbers and vector components must be finite and within +/-10000; an invalid
 --- field raises an error before anything is written. Returns false, writing
 --- nothing, when the handle is dead or a task field is given and the object has no UnitTask.
+--- Multiplayer: owner
 --- ```lua
 --- local ok = exu.SetAiTaskState(GetHandle("tank1"), { strafe = 0.5, turbo = true })
 --- ```
@@ -3727,6 +3878,7 @@ function exu.ClaimVehicleControl(h) end
 --- Unknown fields, wrong types and nonfinite values raise before anything changes.
 --- Renew from Update; expiry clears held movement and returns the vehicle to stock AI.
 --- Fire uses the current native muzzle aim; this API does not solve a new aimPoint or target lock.
+--- Multiplayer: single-player
 --- ```lua
 --- local accepted, reason = exu.SetVehicleControls(GetHandle("tank1"), { throttle = 1, steer = -0.5, timeout = 0.5 })
 --- if not accepted then print(reason) end
@@ -3792,6 +3944,7 @@ function exu.GetAiRecycleTaskState(h) end
 function exu.GetRadarPeriod(h, default) end
 
 --- Sets the radar scan period for the given object.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetRadarPeriod(GetPlayerHandle(), 2.0)
 --- ```
@@ -3812,6 +3965,7 @@ function exu.SetRadarPeriod(h, period) end
 function exu.GetRadarRange(h, default) end
 
 --- Sets the radar range of the given object.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetRadarRange(GetPlayerHandle(), 100)
 --- ```
@@ -3829,6 +3983,7 @@ function exu.SetRadarRange(h, range) end
 function exu.GetVelocJam(h) end
 
 --- Sets the velocjam value (maximum speed in m/s) for the given object.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetVelocJam(GetHandle("jammer1"), 10) -- maximum speed in m/s
 --- ```
@@ -3905,6 +4060,7 @@ function exu.GetWeaponEnabled(h, slot) end
 ---
 --- Multiplayer: the mask is local to each machine; call on the machine that
 --- owns the unit (and on every machine if the HUD should agree).
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetWeaponEnabled(h, 1, false) -- slot 1 stops firing
 --- ```
@@ -3988,6 +4144,7 @@ function exu.GetGameKey(key) end
 --- Opt-in native filtering starts on the next UserProcess simulation, follows
 --- pilot/craft changes, preserves UI keys, and clears at Lua-state teardown.
 --- This filters user input, not scripted FireAt/EjectPilot or physical momentum.
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetPlayerControlMask("mymod", exu.CONTROL.FIRE + exu.CONTROL.JUMP)
 --- if not accepted then print("control mask unavailable") end
@@ -3998,6 +4155,7 @@ function exu.GetGameKey(key) end
 function exu.SetPlayerControlMask(owner, mask) end
 
 --- Idempotently release only the named owner's control mask.
+--- Multiplayer: local
 --- ```lua
 --- local cleared = exu.ClearPlayerControlMask("mymod")
 --- ```
@@ -4035,6 +4193,7 @@ function exu.GetPlayerControlState() end
 --- (unsupported-build, qualification-failed,
 --- fire-qualification-failed, clock-unavailable, invalid-command). Bad fields
 --- raise a Lua error. Verified on a wingman-class tank; pilot-on-foot is untested.
+--- Multiplayer: local
 --- ```lua
 --- local accepted, reason = exu.SetPlayerInputs({ throttle = 1, steer = 0.25, timeout = 0.5 })
 --- if not accepted then print(reason) end
@@ -4045,6 +4204,7 @@ function exu.GetPlayerControlState() end
 function exu.SetPlayerInputs(inputs) end
 
 --- End the scripted input lease on the next simulation update. Idempotent.
+--- Multiplayer: local
 --- ```lua
 --- local cleared = exu.ClearPlayerInputs()
 --- ```
@@ -4117,6 +4277,7 @@ function exu.IsAllyPromptOpen() end
 --- Backtick and Ctrl+C still open chat. The engine re-parses gamekey.map when the ESC menu closes and re-binds Enter,
 --- so call this every frame while Enter must stay free.
 --- Returns true when Enter's entry matches the request afterwards; false if the build is unsupported or Enter holds another action.
+--- Multiplayer: local
 --- ```lua
 --- local applied = exu.SetChatOnEnter(true)
 --- ```
@@ -4167,6 +4328,7 @@ function exu.GetCustomKillMessage(team) end
 --- Sets a custom kill message for the given team.
 --- Can be used to rename generic AI teams (Team 5 etc.)
 --- [Custom name] killed by [Custom name 2]
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCustomKillMessage(1, "was scrapped") -- must be under 32 characters
 --- ```
@@ -4183,6 +4345,7 @@ function exu.SetCustomKillMessage(team, message) end
 function exu.GetLives() end
 
 --- Sets the local player's life count. This must be called during or after Start(), otherwise lives are not initialized in the map yet.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetLives(3)
 --- ```
@@ -4207,6 +4370,7 @@ function exu.GetShowKillMessages() end
 
 --- Mission-scoped local presentation switch, reset when the Lua state closes.
 --- Returns false if the released executable's formatter cannot be qualified.
+--- Multiplayer: local
 --- ```lua
 --- local applied = exu.SetShowKillMessages(false)
 --- ```
@@ -4258,6 +4422,7 @@ function exu.GetNetworkTrafficStats() end
 function exu.GetShowScoreboard() end
 
 --- Sets the state of the multiplayer scoreboard. (Default toggle key M).
+--- Multiplayer: local
 --- ```lua
 --- exu.SetShowScoreboard(true)
 --- ```
@@ -4383,6 +4548,7 @@ function exu.GetStartLocation() end
 --- When the mission ends, EXU puts back the value the engine had before
 --- the first call.
 --- Returns false when there is no network session or a coordinate is not finite.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetStartLocation(GetPosition("spawn_red"))
 --- ```
@@ -4395,6 +4561,7 @@ function exu.SetStartLocation(pos, y, z) end
 --- Sets the OpenShim target-reticle popup mode.
 --- 1 = Default, 3 = Explicit Only
 --- 2 remains reserved for the experimental neutral-only path and downgrades to Default in normal builds.
+--- Multiplayer: local
 --- ```lua
 --- local applied = exu.SetTargetReticlePopupMode(2) -- mode 1-3
 --- ```
@@ -4539,6 +4706,7 @@ function exu.GetCoeffBallistic() end
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call,
 --- or mortar trajectories differ between peers. EXU restores the pre-mission value when the mission's
 --- Lua state closes. Raises an error for a non-finite value.
+--- Multiplayer: every-machine
 --- ```lua
 --- local applied = exu.SetCoeffBallistic(4.9)
 --- ```
@@ -4633,6 +4801,7 @@ function exu.GetTeamEngineFlameColor(team) end
 --- Sets the engine flame color override for a team.
 --- Valid colors are "default", "blue", "red", and "green".
 --- This currently stores EXU-side configuration for the native engine flame patch path.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetTeamEngineFlameColor(1, "blue")
 --- ```
@@ -4642,6 +4811,7 @@ function exu.SetTeamEngineFlameColor(team, color) end
 
 --- Clears the engine flame color override for a team.
 --- Equivalent to setting the color to "default".
+--- Multiplayer: local
 --- ```lua
 --- exu.ClearTeamEngineFlameColor(1)
 --- ```
@@ -4660,6 +4830,7 @@ function exu.GetDamageFlashEnabled() end
 --- Enables or disables the red full-screen flash when the local player's craft or pilot takes damage.
 --- Only the stock damage flash is affected; mission ColorFade() calls and other flashes still play.
 --- Mission scoped: resets to enabled when the Lua state closes, so set it again after loading a save.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetDamageFlashEnabled(true)
 --- ```
@@ -4676,6 +4847,7 @@ function exu.GetHeatFlashEnabled() end
 
 --- Enables or disables the orange full-screen flash while the local player's craft overheats.
 --- Mission scoped: resets to enabled when the Lua state closes, so set it again after loading a save.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetHeatFlashEnabled(true)
 --- ```
@@ -4707,6 +4879,7 @@ function exu.GetStockStatusHudVisible(part) end
 --- lease: OpenShim yields its draw/tint/fade handling for the claimed part instead
 --- of both DLLs replacing the same CALL bytes. Saved OpenShim settings are unchanged.
 --- Mission scoped: resets to visible when the Lua state closes, so set it again after loading a save.
+--- Multiplayer: local
 --- ```lua
 --- local applied = exu.SetStockStatusHudVisible("hull", false)
 --- ```
@@ -4726,6 +4899,7 @@ function exu.GetGlobalTurbo() end
 --- Sets the state of the global turbo mode patch.
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call.
 --- Returns false when enabling fails because the turbo hooks are not installed (unsupported build or site already patched).
+--- Multiplayer: every-machine
 --- ```lua
 --- local ok = exu.SetGlobalTurbo(true)
 --- if not ok then print("exu.SetGlobalTurbo failed") end
@@ -4747,6 +4921,7 @@ function exu.GetUnitTurbo(h) end
 --- `false` is an override too: that unit keeps stock turbo behaviour even while global turbo is on.
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call.
 --- Returns false for a dead handle, or when enabling fails because the turbo hooks are not installed.
+--- Multiplayer: every-machine
 --- ```lua
 --- local ok = exu.SetUnitTurbo(GetPlayerHandle(), true)
 --- if not ok then print("exu.SetUnitTurbo failed") end
@@ -4766,6 +4941,7 @@ function exu.GetOrdnanceVelocInheritance() end
 
 --- Makes projectiles inherit the velocity of the shooter, and patches the TLI for both the player and AI to account for this, currently does NOT work in multiplayer, and the TLI on mortars is not accurate.
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call.
+--- Multiplayer: every-machine
 --- ```lua
 --- local ok = exu.SetOrdnanceVelocInheritance(true)
 --- if not ok then print("exu.SetOrdnanceVelocInheritance failed") end
@@ -4783,6 +4959,7 @@ function exu.SetOrdnanceVelocInheritance(state) end
 function exu.GetShotConvergence() end
 
 --- Sets the hovercraft shot convergence patch true or false (default false).
+--- Multiplayer: single-player
 --- ```lua
 --- exu.SetShotConvergence(true)
 --- ```
@@ -4800,6 +4977,7 @@ function exu.SetShotConvergence(enabled) end
 function exu.GetPlayerReticleShotConvergence() end
 
 --- Sets the local player's smart-reticle shot convergence patch true or false (default false).
+--- Multiplayer: single-player
 --- ```lua
 --- exu.SetPlayerReticleShotConvergence(true)
 --- ```
@@ -4817,6 +4995,7 @@ function exu.GetUnitVoThrottle() end
 
 --- Sets the global unit VO throttle window in milliseconds.
 --- `0` disables throttling.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetUnitVoThrottle(1500)
 --- ```
@@ -4834,6 +5013,7 @@ function exu.GetUnitVoQueueDepthLimit() end
 
 --- Sets the maximum number of queued unit barks EXU allows before it compacts the queue.
 --- `0` disables queue depth compaction.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetUnitVoQueueDepthLimit(4)
 --- ```
@@ -4851,6 +5031,7 @@ function exu.GetUnitVoQueueStaleMs() end
 
 --- Sets the queue age threshold in milliseconds used to flush stale unit bark backlogs.
 --- `0` disables stale-queue compaction.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetUnitVoQueueStaleMs(3000)
 --- ```
@@ -4868,6 +5049,7 @@ function exu.GetUnitVoMuted() end
 
 --- Sets whether EXU suppresses likely unit VO bark enqueue requests before they enter the stock queue.
 --- This only affects filenames that pass EXU's stock unit-bark heuristic.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetUnitVoMuted(true)
 --- ```
@@ -4887,6 +5069,7 @@ function exu.GetUnitVoAlternates(filename) end
 
 --- Replaces the bark rotation for the given unit VO filename.
 --- Pass `nil` as the second argument to clear the mapping.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetUnitVoAlternates("my_bark.wav", { "my_bark1.wav", "my_bark2.wav" }) -- pass nil to clear
 --- ```
@@ -4912,6 +5095,7 @@ function exu.GetDifficulty() end
 --- Note that it won't change what it says in the menu, but it will in fact change in-game.
 --- It also won't work in multiplayer where the difficulty is locked to very hard.
 --- Values outside 0-4 raise an error. The previous value is restored when the mission ends.
+--- Multiplayer: single-player
 --- ```lua
 --- exu.SetDifficulty(exu.DIFFICULTY.HARD)
 --- ```
@@ -4927,6 +5111,7 @@ function exu.SetDifficulty(difficulty) end
 function exu.GetAutoLevel() end
 
 --- Sets the local player's automatic leveling setting.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetAutoLevel(true)
 --- ```
@@ -4942,6 +5127,7 @@ function exu.SetAutoLevel(newAL) end
 function exu.GetTLI() end
 
 --- Sets the local player's target lead indicator setting.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetTLI(true)
 --- ```
@@ -4957,6 +5143,7 @@ function exu.SetTLI(newTLI) end
 function exu.GetReverseMouse() end
 
 --- Sets the local player's reverse mouse setting.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetReverseMouse(true)
 --- ```
@@ -4976,6 +5163,7 @@ function exu.SetReverseMouse(newMouse) end
 function exu.GetRadarState() end
 
 --- Sets the current radar state.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetRadarState(exu.RADAR.RADAR)
 --- ```
@@ -4993,6 +5181,7 @@ function exu.GetRadarSizeScale() end
 
 --- Sets the radar-specific HUD size scale and refreshes the radar layout immediately.
 --- Note that changing the game's HUD scaling option may overwrite this value.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetRadarSizeScale(1.5)
 --- ```
@@ -5009,6 +5198,7 @@ function exu.RefreshEdgePathBounds() end
 --- Replaces the existing edge_path point coordinates in place and refreshes the live map bounds.
 --- The number of points must match the map's existing edge_path exactly.
 --- Each entry may be a vector-like userdata/table with x/z fields, or a two-number array {x, z}.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetEdgePathCoords({ { 0, 0 }, { 0, 1000 }, { 1000, 1000 }, { 1000, 0 } }) -- point count must match the map's edge_path
 --- ```
@@ -5069,6 +5259,7 @@ function exu.GetReticleHit() end
 function exu.GetReticleRange() end
 
 --- Sets the current range of the smart cursor.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetReticleRange(100)
 --- ```
@@ -5117,6 +5308,7 @@ function exu.GetSatMaxZoom() end
 
 --- Sets the maximum zoom level of satellite view.
 --- Default = `8`
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSatMaxZoom(8)
 --- ```
@@ -5134,6 +5326,7 @@ function exu.GetSatMinZoom() end
 
 --- Sets the minimum zoom level of satellite view.
 --- Default = `2`
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSatMinZoom(2)
 --- ```
@@ -5151,6 +5344,7 @@ function exu.GetSatPanSpeed() end
 
 --- Sets the current pan speed of satellite view.
 --- Default = `1250`
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSatPanSpeed(1250)
 --- ```
@@ -5178,6 +5372,7 @@ function exu.GetSatZoom() end
 
 --- Sets the current zoom level of satellite view.
 --- Make sure to stay within the boundaries defined by min and max zoom, otherwise it'll cause issues.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetSatZoom(4)
 --- ```
@@ -5253,6 +5448,7 @@ function exu.VectorUnrotate(v, perspectiveMat) end
 
 --- Runtime exports that predated their LuaLS declarations.
 --- These conservative declarations keep editor/runtime API parity exact.
+--- Multiplayer: every-machine
 --- ```lua
 --- local cleared = exu.ClearAiUnitTuning(GetHandle("tank1"))
 --- ```
@@ -5260,6 +5456,7 @@ function exu.VectorUnrotate(v, perspectiveMat) end
 --- @return boolean cleared false when OpenShim lacks the export or the handle is dead
 function exu.ClearAiUnitTuning(h) end
 
+--- Multiplayer: every-machine
 --- ```lua
 --- local cleared = exu.ClearAllAiUnitTuning()
 --- ```
@@ -5268,6 +5465,7 @@ function exu.ClearAllAiUnitTuning() end
 
 --- Placeholder: clears nothing. Debug line and box drawing is not implemented yet;
 --- the function exists so scripts that call it keep working.
+--- Multiplayer: local
 --- ```lua
 --- exu.ClearVisuals()
 --- ```
@@ -5401,6 +5599,7 @@ function exu.ResetMissionHookOverrides() end
 
 --- Clears the engine's chat/message list (the engine's own clear, run when a
 --- network game ends). Local to this machine.
+--- Multiplayer: local
 --- ```lua
 --- exu.ClearMessages()
 --- ```
@@ -5431,6 +5630,7 @@ function exu.GetEjectSound() end
 
 --- Replaces the pilot eject sound for every craft; nil restores "bail.wav".
 --- The stock sound returns when the Lua state closes. Local to this machine.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetEjectSound("mybail.wav")
 --- exu.SetEjectSound(nil)
@@ -5450,6 +5650,7 @@ function exu.GetHopOutSound() end
 --- Replaces the hop-out sound; nil restores "jump.wav". Only the hop-out
 --- sound changes: other "jump.wav" uses keep the stock name. Restored when the
 --- Lua state closes. Local to this machine.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetHopOutSound("myhop.wav")
 --- ```
@@ -5483,6 +5684,7 @@ function exu.IsPortable(h) end
 --- lets tugs pick up buildings/artifacts. On craft the engine resets it every
 --- frame and craft pickup ignores it. Not saved, so reapply after load. Local to
 --- each machine: call it on every machine in multiplayer. Idea credit: bzx.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetPortable(h, true)
 --- ```
@@ -5505,6 +5707,7 @@ function exu.GetAIMapBorder() end
 --- in multiplayer; each machine pushes the craft it simulates. Off by default
 --- and reset when the mission's Lua state closes; not saved, so call it again
 --- in Load(). Idea credit: bzx.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetAIMapBorder(true)
 --- ```
@@ -5536,6 +5739,7 @@ function exu.WriteDiagnosticReport(text, newReport) end
 
 --- Sets a craft's pilot eject ratio. Per object; in multiplayer the death roll
 --- runs on the owning machine, so set it there.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetPersonEjectRatio(h, 0) -- never eject
 --- ```
@@ -5586,6 +5790,7 @@ function exu.DeactivateSatellite() end
 --- exu.ResetSatellite, exu.DisableSatellite or the end of the mission. Loading
 --- a save clears it, so re-apply it in Load(). exu.HasSatellite reports the
 --- result, override included.
+--- Multiplayer: local
 --- ```lua
 --- exu.EnableSatellite()
 --- ```
@@ -5862,6 +6067,7 @@ function exu.RestoreHudSprite(spriteName) end
 --- @return boolean accepted
 function exu.ResumeMusic() end
 
+--- Multiplayer: single-player
 --- ```lua
 --- local accepted = exu.SetAiOdfGameplayTuningEnabled(true)
 --- ```
@@ -5869,6 +6075,7 @@ function exu.ResumeMusic() end
 --- @return boolean accepted false when OpenShim lacks the export
 function exu.SetAiOdfGameplayTuningEnabled(enabled) end
 
+--- Multiplayer: every-machine
 --- ```lua
 --- local accepted = exu.SetAiTargetScoringEnabled(true)
 --- if not accepted then print("target scoring hook unavailable") end
@@ -5877,6 +6084,7 @@ function exu.SetAiOdfGameplayTuningEnabled(enabled) end
 --- @return boolean accepted false when the native hook could not be installed
 function exu.SetAiTargetScoringEnabled(enabled) end
 
+--- Multiplayer: every-machine
 --- ```lua
 --- local accepted = exu.SetAiTargetSelectEnabled(true)
 --- if not accepted then print("target select hook unavailable") end
@@ -5885,6 +6093,7 @@ function exu.SetAiTargetScoringEnabled(enabled) end
 --- @return boolean accepted false when the native hook could not be installed
 function exu.SetAiTargetSelectEnabled(enabled) end
 
+--- Multiplayer: every-machine
 --- ```lua
 --- local accepted = exu.SetAiUnitTuning(GetHandle("tank1"), { engageRange = 120, retargetPeriod = 0.5 })
 --- if not accepted then print("AI unit tuning unavailable") end
@@ -5906,6 +6115,7 @@ function exu.HasNativeDamageResistance() end
 --- 0 is immunity, 1 restores stock damage. Healing and direct SetCurHealth edits
 --- are unchanged. Applies after stock difficulty adjustment; never changes the
 --- shared blast damage record. Reapply after loading a mission save.
+--- Multiplayer: every-machine
 --- ```lua
 --- local accepted = exu.SetUnitDamageMultiplier(GetHandle("tank1"), 0.5)
 --- ```
@@ -5915,6 +6125,7 @@ function exu.HasNativeDamageResistance() end
 function exu.SetUnitDamageMultiplier(h, multiplier) end
 
 --- Clears an override, including after destruction. Does not dereference h.
+--- Multiplayer: every-machine
 --- ```lua
 --- local ok = exu.ClearUnitDamageMultiplier(GetPlayerHandle())
 --- if not ok then print("exu.ClearUnitDamageMultiplier failed") end
@@ -5931,6 +6142,7 @@ function exu.ClearUnitDamageMultiplier(h) end
 --- @return boolean accepted
 function exu.ResetUnitDamageMultipliers() end
 
+--- Multiplayer: single-player
 --- ```lua
 --- local accepted = exu.SetAttackRevealEnabled(true)
 --- ```
@@ -5940,6 +6152,7 @@ function exu.SetAttackRevealEnabled(enabled) end
 
 --- Deprecated: does nothing. Bomber range is now part of OpenShim's
 --- AiOdfGameplayTuning; use exu.SetAiOdfGameplayTuningEnabled.
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetBomberAiRangeEnabled(true) -- deprecated
 --- ```
@@ -5949,6 +6162,7 @@ function exu.SetAttackRevealEnabled(enabled) end
 function exu.SetBomberAiRangeEnabled(enabled) end
 
 --- Turns the OpenShim Legacy Tank AI (1.4/TRO strafe-and-retreat attack AI) on or off for this mission. Single player only; reverts at mission end. Returns false if OpenShim is missing.
+--- Multiplayer: single-player
 --- ```lua
 --- local ok = exu.SetLegacyTankAiEnabled(true)
 --- if not ok then print("exu.SetLegacyTankAiEnabled failed") end
@@ -5959,6 +6173,7 @@ function exu.SetLegacyTankAiEnabled(enabled) end
 
 --- Selects which teams use the OpenShim Legacy Tank AI (1.4/TRO strafe-and-retreat attack AI). Single player only; reverts at mission end. Returns false if OpenShim is missing or too old.
 --- Modes: 0 = off, 1 = all teams, 2 = AI teams only (not the player's team).
+--- Multiplayer: single-player
 --- ```lua
 --- local ok = exu.SetLegacyTankAiMode(1)
 --- if not ok then print("exu.SetLegacyTankAiMode failed") end
@@ -5968,6 +6183,7 @@ function exu.SetLegacyTankAiEnabled(enabled) end
 function exu.SetLegacyTankAiMode(mode) end
 
 --- Makes Follow orders use Formation rules (fire at the closest enemy, no chasing). Returns false if OpenShim or the export is missing, or OpenShim refuses (e.g. multiplayer).
+--- Multiplayer: single-player
 --- ```lua
 --- local ok = exu.SetFollowEngageEnabled(true)
 --- if not ok then print("exu.SetFollowEngageEnabled failed") end
@@ -5977,6 +6193,7 @@ function exu.SetLegacyTankAiMode(mode) end
 function exu.SetFollowEngageEnabled(enabled) end
 
 --- Makes Defend keep up with a moving target. Returns false if OpenShim or the export is missing, or OpenShim refuses (e.g. multiplayer).
+--- Multiplayer: single-player
 --- ```lua
 --- local ok = exu.SetDefendRefreshEnabled(true)
 --- if not ok then print("exu.SetDefendRefreshEnabled failed") end
@@ -5986,6 +6203,7 @@ function exu.SetFollowEngageEnabled(enabled) end
 function exu.SetDefendRefreshEnabled(enabled) end
 
 --- Marks a unit as held. Issue stock Defend(h, 0) (Defend with no target) first. A held unit stands still, fires at the closest enemy and never chases. Returns false if OpenShim or the export is missing, or OpenShim refuses (e.g. multiplayer).
+--- Multiplayer: single-player
 --- ```lua
 --- local accepted = exu.SetAiHold(GetHandle("tank1"), true)
 --- ```
@@ -5995,6 +6213,7 @@ function exu.SetDefendRefreshEnabled(enabled) end
 function exu.SetAiHold(h, hold) end
 
 --- Sets the camera distance beyond which units are hidden while culling is enabled.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCullDistance(800)
 --- ```
@@ -6003,12 +6222,14 @@ function exu.SetCullDistance(distance) end
 
 --- Enables or disables distance culling of units. Disabling it (or raising the distance)
 --- shows again every unit culling hid; units hidden by the game itself are not touched.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCullingEnabled(true)
 --- ```
 --- @param enabled boolean
 function exu.SetCullingEnabled(enabled) end
 
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetHowitzerVolleyEnabled(true)
 --- ```
@@ -6016,6 +6237,7 @@ function exu.SetCullingEnabled(enabled) end
 --- @return boolean accepted false when OpenShim lacks the export
 function exu.SetHowitzerVolleyEnabled(enabled) end
 
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetHudSpriteRect("my_sprite", 10, 10, 64, 64)
 --- if not accepted then print("sprite rect not applied") end
@@ -6028,6 +6250,7 @@ function exu.SetHowitzerVolleyEnabled(enabled) end
 --- @return boolean accepted false when OpenShim lacks the export or refuses
 function exu.SetHudSpriteRect(spriteName, x, y, width, height) end
 
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetHudSpriteVisible("my_sprite", false)
 --- ```
@@ -6038,6 +6261,7 @@ function exu.SetHudSpriteVisible(spriteName, visible) end
 
 --- Enables or disables infinite ammo for the local player.
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call.
+--- Multiplayer: every-machine
 --- ```lua
 --- local ok = exu.SetInfiniteAmmo(true)
 --- if not ok then print("exu.SetInfiniteAmmo failed") end
@@ -6048,6 +6272,7 @@ function exu.SetInfiniteAmmo(enabled) end
 
 --- Enables or disables infinite scrap.
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call.
+--- Multiplayer: every-machine
 --- ```lua
 --- local ok = exu.SetInfiniteScrap(true)
 --- if not ok then print("exu.SetInfiniteScrap failed") end
@@ -6056,6 +6281,7 @@ function exu.SetInfiniteAmmo(enabled) end
 --- @return boolean applied
 function exu.SetInfiniteScrap(enabled) end
 
+--- Multiplayer: single-player
 --- ```lua
 --- local effective = exu.SetJumpSnipeCrouch(false)
 --- ```
@@ -6079,6 +6305,7 @@ function exu.IsPlant(odf) end
 --- apply, with their defaults when absent), `false` forces it to not be a plant, and
 --- `nil` removes the override. Overrides beat the ODF `isPlant` flag.
 --- In multiplayer this is local to each machine: every peer's mission script must make the same call.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetPlant("avtank", true) -- pass nil to restore the ODF's own setting
 --- ```
@@ -6091,6 +6318,7 @@ function exu.SetPlant(odf, enabled) end
 --- would otherwise make Betty speak every time; use `exu.PlayUserAmmoWarning` to play the
 --- line when truly dry. The detour is installed on the first `false`; own-team units are
 --- unaffected. Mission-scoped: Betty is back on at mission end.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetUserAmmoWarning(false)
 --- ```
@@ -6118,6 +6346,7 @@ function exu.PlayUserAmmoWarning() end
 --- Selects and plays a single looping NN.ogg soundtrack through the native manager.
 --- Works with EXU alone on the qualified Redux build. Cancels EXU fades.
 --- Missing content leaves the current track and fade unchanged.
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetMusicTrack(3)
 --- ```
@@ -6133,12 +6362,14 @@ function exu.SetMusicTrack(track) end
 --- @return boolean accepted
 function exu.PlayMusic(track) end
 
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetOrdnanceVelocMode(1)
 --- ```
 --- @param mode integer 0 or 1
 function exu.SetOrdnanceVelocMode(mode) end
 
+--- Multiplayer: single-player
 --- ```lua
 --- local accepted = exu.SetTurretAimPitchEnabled(true)
 --- ```
@@ -6148,6 +6379,7 @@ function exu.SetTurretAimPitchEnabled(enabled) end
 
 --- Lets producer rally points work in this network-game mission (co-op).
 --- Cleared on every mission reset; the player's setting still decides.
+--- Multiplayer: every-machine
 --- ```lua
 --- local accepted = exu.AllowRallyPoints(true)
 --- ```
@@ -6157,6 +6389,7 @@ function exu.AllowRallyPoints(allowed) end
 
 --- Shares scrap and pilot pools across human teams 1-4 in a network-game mission.
 --- The mission must call this on every peer. Cleared on every mission reset.
+--- Multiplayer: every-machine
 --- @param allowed boolean
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowCoopProductionSharing(allowed) end
@@ -6168,6 +6401,7 @@ function exu.AllowCoopProductionSharing(allowed) end
 --- the same rule. Each call restarts every AI team's stall clock; a peer that
 --- joins mid-game starts with fresh clocks, so call it again on every machine
 --- when a player joins. Cleared on every mission reset.
+--- Multiplayer: every-machine
 --- @param allowed boolean
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.AllowAiStrandedCredit(allowed) end
@@ -6177,6 +6411,7 @@ function exu.AllowAiStrandedCredit(allowed) end
 --- Service Depots (`classLabel = "servicedepot"`). Every peer must opt in.
 --- Cleared on mission reset. Ignored in single player where `openshim.ini` owns
 --- the setting.
+--- Multiplayer: every-machine
 --- @param allowed boolean
 --- @return boolean accepted false when OpenShim is missing or hooks did not install
 function exu.AllowDepotMultiUnitService(allowed) end
@@ -6186,6 +6421,7 @@ function exu.AllowDepotMultiUnitService(allowed) end
 --- prerequisites) take effect in this network-game mission. Off by default in
 --- network games; every peer must opt in. Cleared on mission reset. Ignored in
 --- single player, where tech buildings are always active.
+--- Multiplayer: every-machine
 --- @param enabled boolean
 --- @return boolean accepted false when OpenShim is missing or refuses
 function exu.SetTechBuildingNetworkEnabled(enabled) end
@@ -6195,6 +6431,21 @@ function exu.SetTechBuildingNetworkEnabled(enabled) end
 --- OpenShim is missing (older build).
 --- @return boolean
 function exu.OpenShimAllPeersMatch() end
+
+--- Read-only: true in a network game where every remote player announced the
+--- same EXU version (`exu.VERSION`) as this machine, through OpenShim's version
+--- handshake. False in single player, with no remote player, or when any player
+--- runs another EXU version (for example a copy bundled in another mod), an
+--- OpenShim without the EXU field, or no OpenShim. nil when this machine's
+--- OpenShim has no EXU handshake (older build or not loaded), so the answer is
+--- unknown rather than false. Independent of `exu.OpenShimAllPeersMatch`: check
+--- both when a feature needs the same OpenShim build and the same EXU. Late
+--- joiners take a moment to announce.
+--- ```lua
+--- if exu.AllPeersMatchExu() == false then print("players run different EXU versions") end
+--- ```
+--- @return boolean|nil
+function exu.AllPeersMatchExu() end
 
 --- Read-only: true while the host-announced OpenShim multiplayer gate lift is
 --- active (all peers match and the host announced it). False otherwise or when
@@ -6208,6 +6459,7 @@ function exu.OpenShimMpGateLiftActive() end
 --- deploys, drops pods and drains the gauge. Relay the owner's deploy state
 --- with PollMruDeployChange / SetMruDeployed (OpenShim Docs/MRU_CLASS.md
 --- "Multiplayer").
+--- Multiplayer: every-machine
 --- ```lua
 --- local accepted = exu.SetMruNetworkEnabled(true)
 --- ```
@@ -6256,6 +6508,7 @@ function exu.GetMruDeployStates() end
 --- @return boolean held false outside a network game, for a local, dead or deleted object, a non-orthonormal rotation, or when OpenShim is missing or older
 function exu.HoldRemotePose(h, matrix) end
 
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetUnderAttackAlertMode(2)
 --- ```
@@ -6263,12 +6516,14 @@ function exu.HoldRemotePose(h, matrix) end
 --- @return boolean accepted false when OpenShim lacks the export
 function exu.SetUnderAttackAlertMode(mode) end
 
+--- Multiplayer: local
 --- ```lua
 --- exu.SetViewportOverlaysEnabled(false)
 --- ```
 --- @param enabled boolean
 function exu.SetViewportOverlaysEnabled(enabled) end
 
+--- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetWeaponMaskCarrierBiasEnabled(true)
 --- ```
@@ -6276,6 +6531,7 @@ function exu.SetViewportOverlaysEnabled(enabled) end
 --- @return boolean accepted false when OpenShim lacks the export
 function exu.SetWeaponMaskCarrierBiasEnabled(enabled) end
 
+--- Multiplayer: local
 --- ```lua
 --- exu.SetWireframe(true)
 --- ```
@@ -6387,6 +6643,7 @@ function exu.GetNativeHudMeterDefaultRect(meter) end
 --- be within -65535..65535. Fractional/non-finite values are rejected.
 --- The intended adapter transforms live bar/clip, label and ammo marker/readout.
 --- Accepted requests are mission scoped; this checkpoint returns unavailable.
+--- Multiplayer: local
 --- ```lua
 --- local accepted, reason = exu.SetNativeHudMeterRect("hull", 20, 20, 160, 16)
 --- if not accepted then print(reason) end
@@ -6402,6 +6659,7 @@ function exu.SetNativeHudMeterRect(meter, x, y, width, height) end
 
 --- Sets meter-group visibility without disabling simulation or warning audio.
 --- Requires a boolean. Does not hide unrelated radar, weapons or HUD sprites.
+--- Multiplayer: local
 --- ```lua
 --- local accepted, reason = exu.SetNativeHudMeterVisible("ammo", false)
 --- if not accepted then print(reason) end
@@ -6438,6 +6696,7 @@ function exu.RestoreAllNativeHudMeters() end
 --- OpenShim resets it to 0 whenever the game leaves a mission, so set it each
 --- mission. Needs an OpenShim build with the laser sight; nil without it.
 --- Raises an error for anything but 0 or 1.
+--- Multiplayer: local
 --- ```lua
 --- local inEffect = exu.SetLaserSightMode(1)
 --- if not inEffect then return end -- OpenShim lacks the laser sight
@@ -6533,6 +6792,7 @@ function exu.CloneSurfaceMaterial(source, name) end
 function exu.ReleaseSurfaceMaterial(name) end
 
 --- Assigns an owned surface clone. Does not retain the entity pointer.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetSurfaceMaterial(GetPlayerHandle(), 0, "exu_surface_my_clone")
 --- if not ok then print("SetSurfaceMaterial failed") end
@@ -6545,6 +6805,7 @@ function exu.SetSurfaceMaterial(target, index, name) end
 
 --- Writes an ordinary finite float4 to matching fragment passes; skips absent/wrong types.
 --- Negative technique/pass selects all supported passes. See Docs/SURFACE_MATERIAL_API.md.
+--- Multiplayer: local
 --- ```lua
 --- local changedPasses = exu.SetMaterialShaderVector("exu_surface_my_clone", "my_tint", 1, 0.5, 0.5, 1)
 --- ```
@@ -6569,6 +6830,7 @@ function exu.SetMaterialShaderVector(material, parameter, x, y, z, w, technique,
 --- multiplied by the colour (DX9/Redux and unmasked materials). Colours are 0..1; strength 0..1
 --- (default 1) blends the tint toward neutral white. Repeat calls update in place. Returns false
 --- for a bad handle, no entity, or non-finite values. Cleared at mission end.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetUnitTint(GetPlayerHandle(), 1.0, 0.3, 0.2)
 --- exu.ClearUnitTint(GetPlayerHandle())
@@ -6583,6 +6845,7 @@ function exu.SetUnitTint(h, r, g, b, strength) end
 
 --- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Restores the object's original sub-entity materials and releases the tint clones.
+--- Multiplayer: local
 --- @param h Handle
 --- @return boolean true when a tint was removed
 function exu.ClearUnitTint(h) end
@@ -6590,6 +6853,7 @@ function exu.ClearUnitTint(h) end
 --- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Applies SetUnitTint to every current object of `team` (via AllObjects/GetTeamNum). Objects
 --- created later are not tinted automatically: call again, or call SetUnitTint from AddObject.
+--- Multiplayer: local
 --- @param team integer
 --- @param r number
 --- @param g number
@@ -6600,11 +6864,13 @@ function exu.SetTeamColor(team, r, g, b, strength) end
 
 --- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Applies ClearUnitTint to every current object of `team`.
+--- Multiplayer: local
 --- @param team integer
 --- @return integer restored number of objects restored
 function exu.ClearTeamColor(team) end
 
 --- Replaces an alias/unit texture across an owned clone's techniques, including Glow.
+--- Multiplayer: local
 --- ```lua
 --- local changedUnits = exu.SetSurfaceTexture("exu_surface_my_clone", "diffuse", "my_texture.dds")
 --- ```
@@ -6616,6 +6882,7 @@ function exu.SetSurfaceTexture(material, alias, texture) end
 
 --- Sets the texture of every unit whose texture_alias or unit name matches alias (case-insensitive)
 --- across all techniques of any named material. Native exu_surface_chunk_* names are refused.
+--- Multiplayer: local
 --- ```lua
 --- local changedUnits = exu.SetMaterialTextureAlias("my_material", "diffuse", "my_texture.dds")
 --- ```
@@ -6628,6 +6895,7 @@ function exu.SetMaterialTextureAlias(material, alias, texture, group) end
 
 --- Swaps the fragment program (resetParams) of every pass with one, in techniques whose scheme equals
 --- schemeName, on an owned exu_surface_* clone. Other materials and exu_surface_chunk_* are refused.
+--- Multiplayer: local
 --- ```lua
 --- local changedPasses = exu.SetSurfaceFragmentProgram("exu_surface_my_clone", "Glow", "my_fragment_program")
 --- ```
@@ -6800,6 +7068,7 @@ function exu.TogglePower(handle, powered) end
 --- player's team and in multiplayer). Applies on the unit's next AI tick. Ranges and retarget period are
 --- exu.SetAiUnitTuning. Local only: in multiplayer every peer's script must set the same value.
 --- Mission-scoped: cleared when the Lua state closes; a destroyed unit's entry is dropped.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.SetUnitAggression(GetHandle("ace"), { difficulty = 4 })
 --- ```
@@ -6821,6 +7090,7 @@ function exu.GetUnitAggression(handle) end
 
 --- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Releases a unit's aggression override; its next AI tick uses the stock difficulty again.
+--- Multiplayer: every-machine
 --- ```lua
 --- exu.ClearUnitAggression(GetHandle("ace"))
 --- ```
@@ -6829,6 +7099,7 @@ function exu.GetUnitAggression(handle) end
 function exu.ClearUnitAggression(handle) end
 
 --- Optional shared scorched debris finish, creation-time only; disabled on Lua-state teardown.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetReactiveChunksEnabled(true)
 --- ```
@@ -6865,6 +7136,7 @@ function exu.IsPointInView(target) end
 --- Enables local-authority production notifications. Returns false if targets fail qualification.
 --- No Lua callbacks execute inside engine hooks. Disabling clears pending events.
 --- Events are mission-local observations; remote replicas do not duplicate local builds.
+--- Multiplayer: local
 --- ```lua
 --- local available = exu.SetBuildEventsEnabled(true)
 --- ```
@@ -6928,6 +7200,7 @@ function exu.GetBuildTimeLeft(h) end
 
 --- Sets the seconds left on a Producer's active build (0..1e6; 0 finishes it on the next deployed update).
 --- False when idle, not a producer, or out of range. Local effect only: in a net game call it on the owner.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetBuildTimeLeft(GetFactoryHandle(), 2.5)
 --- ```
@@ -7036,6 +7309,7 @@ function exu.GetCurScrapHold(h) end
 
 --- Sets the scrap a Scavenger holds, clamped to [0, GetMaxScrapHold] and truncated to an integer.
 --- False for a non-scavenger or NaN. Local effect only: in a net game call it on the owner.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetCurScrapHold(GetHandle("scav1"), 10)
 --- ```
@@ -7056,6 +7330,7 @@ function exu.GetMaxScrapHold(h) end
 --- Sets a Scavenger's scrap capacity (1..1e6, truncated); the held amount is clamped to it.
 --- Not saved: a loaded game restores the ODF capacity, so set it again after load.
 --- Local effect only: in a net game call it on the owner.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetMaxScrapHold(GetHandle("scav1"), 40)
 --- ```
@@ -7107,6 +7382,7 @@ function exu.GetCommandPriority(h) end
 
 --- Updates the priority of the unit's current command in place without issuing a new command
 --- or interrupting the unit's active AI task.
+--- Multiplayer: owner
 --- ```lua
 --- exu.SetCommandPriority(GetHandle("tank1"), 0) -- hand control back to player without interrupting
 --- ```
@@ -7216,6 +7492,7 @@ function exu.GetConsoleVariable(name) end
 
 --- Requires the registered type and bounds; bad values raise Lua argument errors.
 --- Value is committed before notification; callback failure returns false,error and preserves the new value.
+--- Multiplayer: local
 --- ```lua
 --- local ok, err = exu.SetConsoleVariable("mymod.speed", 2)
 --- if not ok then print(err) end
@@ -7236,6 +7513,7 @@ function exu.ListConsoleItems() end
 --- Mission-scoped radar presentation: tilted projection, original backdrop hidden.
 --- Native contacts, grid, visibility, scan and controls are retained.
 --- Returns false on unsupported builds or a conflicting patch; restores on Lua close.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetRadarPresentation(true, 30, 8)
 --- if not ok then print("radar presentation unavailable") end
@@ -7257,6 +7535,7 @@ function exu.GetRadarLayout() end
 --- Adapts BZ2 terrain-cluster wireframe, pulse brightness, scan ring and white
 --- height stems to the active native radar. Requires SetRadarPresentation first.
 --- Disabling presentation also disables this drawing. Native contacts stay native.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetRadarTerrain(true, 32, 0x0078FF)
 --- if not ok then print("radar terrain unavailable") end
@@ -7271,6 +7550,7 @@ function exu.SetRadarTerrain(enabled, gridSpacing, color) end
 --- the native HUD batch, and hides the stock heading compass while it draws.
 --- Requires SetRadarTerrain first; disabling or re-enabling terrain clears the mesh.
 --- If the mesh cannot draw, the native compass comes back.
+--- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetRadarMesh(true, "my_radar_material", { -1, 0, -1, 0, 0,  1, 0, -1, 1, 0,  0, 0, 1, 0.5, 1 }) -- one triangle: x, y, z, u, v per vertex
 --- if not ok then print("radar mesh unavailable") end
