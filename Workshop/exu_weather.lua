@@ -7,6 +7,9 @@
 --   Weather.SetProfile("rain_heavy", 8.0)
 --   -- once per frame:
 --   Weather.Update(dt)
+--   -- in the mission's Save() / Load():
+--   M.weather = Weather.Save()
+--   Weather.Load(M.weather)
 --
 -- Scope: this drives the baseline templates in exu_weather.particle - creating
 -- and destroying the systems, interpolating between weather states, steering
@@ -25,7 +28,7 @@
 
 local Weather = {}
 
-Weather.VERSION = "1.0"
+Weather.VERSION = "1.1"
 
 -- ---------------------------------------------------------------------------
 -- Guarded access to exu
@@ -250,20 +253,33 @@ end
 -- Baseline capture
 -- ---------------------------------------------------------------------------
 
+-- Fills in whatever part of the baseline is still missing. exu.GetFog returns
+-- nil while the scene is not ready (for example while a save is loading), so a
+-- capture made from Load() can come back empty and is retried from Update.
+-- Retrying is safe because nothing writes a channel whose baseline is unknown:
+-- ApplyEnvironment skips fog until baseline.fog exists, and the same for light.
 local function CaptureBaseline()
-    if state.baseline ~= nil then
-        return
+    local baseline = state.baseline
+    if baseline == nil then
+        baseline = {}
+        state.baseline = baseline
     end
 
-    local fog = Call("GetFog")
-    local ambient = Call("GetAmbientLight")
-    local sunDiffuse = Call("GetSunDiffuse")
+    if baseline.fog == nil then
+        baseline.fog = Call("GetFog")
+    end
+    if baseline.ambient == nil then
+        baseline.ambient = Call("GetAmbientLight")
+    end
+    if baseline.sunDiffuse == nil then
+        baseline.sunDiffuse = Call("GetSunDiffuse")
+    end
+end
 
-    state.baseline = {
-        fog = fog,
-        ambient = ambient,
-        sunDiffuse = sunDiffuse,
-    }
+local function BaselineComplete()
+    local baseline = state.baseline
+    return baseline ~= nil and baseline.fog ~= nil
+        and baseline.ambient ~= nil and baseline.sunDiffuse ~= nil
 end
 
 local function RestoreBaseline()
@@ -473,7 +489,8 @@ end
 -- ---------------------------------------------------------------------------
 
 --- Prepares the controller. Safe to call again; a second call re-captures the
---- mission's fog and light baseline and drops any existing systems.
+--- mission's fog and light baseline and drops any existing systems. After a
+--- saved game loads, call Weather.Load instead (see Weather.Save).
 --- @param options table? optional { prefix = string, windTurnRate = number }
 function Weather.Init(options)
     options = options or {}
@@ -609,6 +626,10 @@ function Weather.Update(dt)
 
     state.elapsed = state.elapsed + dt
 
+    if not BaselineComplete() then
+        CaptureBaseline()
+    end
+
     -- Ease the intensity toward its target.
     if state.transitionRate > 0.0 then
         local step = state.transitionRate * dt
@@ -642,6 +663,110 @@ function Weather.Update(dt)
     -- Camera-attached systems that could not bind to a real camera scene node
     -- are driven by EXU's own follower list, which needs one tick per frame.
     Call("UpdateParticleFollowers")
+end
+
+-- Reads a saved number back, refusing anything that is not a finite number.
+local function SavedNumber(value, fallback)
+    value = tonumber(value)
+    if value == nil or value ~= value or value == math.huge or value == -math.huge then
+        return fallback
+    end
+    return value
+end
+
+--- Returns the controller's state as a flat table of strings and numbers, for
+--- a mission's Save(). Particle systems and the captured fog/light baseline are
+--- not included: Ogre objects do not survive a save, and a loaded game puts the
+--- map's own fog back, which Load() captures afresh. Returns nil before Init.
+--- ```lua
+--- function Save() M.weather = Weather.Save(); return M end
+--- ```
+--- @return table|nil
+function Weather.Save()
+    if not state.initialized then
+        return nil
+    end
+
+    return {
+        version = 1,
+        profileName = state.profileName,
+        intensity = state.intensity,
+        targetIntensity = state.targetIntensity,
+        transitionRate = state.transitionRate,
+        intensityScale = state.intensityScale,
+        windX = state.wind.x,
+        windZ = state.wind.z,
+        windSpeed = state.wind.speed,
+        windTargetX = state.windTarget.x,
+        windTargetZ = state.windTarget.z,
+        windTargetSpeed = state.windTarget.speed,
+        windTurnRate = state.windTurnRate,
+        prefix = state.prefix,
+        elapsed = state.elapsed,
+    }
+end
+
+--- Restores a table from Weather.Save(), for a mission's Load(). Runs Init,
+--- which captures the fog and light the loaded map has now, then rebuilds the
+--- saved profile at its saved strength with no fade-in, and applies one frame
+--- so the fog matches the frame that was saved. A profile the mission added to
+--- Weather.Profiles must be added again before this is called; an unknown
+--- profile loads as clear. If the mission also restores its own fog or light
+--- (for example through exu_persist), do that first so it becomes the baseline.
+--- ```lua
+--- function Load(state) M = state; Weather.Load(M.weather) end
+--- ```
+--- @param saved table|nil the table Weather.Save() returned
+--- @return boolean true when a saved weather state was restored
+function Weather.Load(saved)
+    if type(saved) ~= "table" then
+        return false
+    end
+
+    local prefix = saved.prefix
+    if type(prefix) ~= "string" or prefix == "" then
+        prefix = nil
+    end
+
+    Weather.Init({
+        prefix = prefix,
+        windTurnRate = math.max(0.0, SavedNumber(saved.windTurnRate, 0.25)),
+    })
+
+    local name = saved.profileName
+    if type(name) ~= "string" or Weather.Profiles[name] == nil then
+        if name ~= nil then
+            Warn("load-profile:" .. tostring(name),
+                "saved profile '" .. tostring(name) .. "' is not defined; loading clear")
+        end
+        name = "clear"
+    end
+
+    Weather.SetProfile(name, 0.0)
+    Weather.SetIntensity(SavedNumber(saved.intensityScale, 1.0))
+
+    Weather.SetWind(SavedNumber(saved.windTargetX, 1.0), SavedNumber(saved.windTargetZ, 0.0),
+        SavedNumber(saved.windTargetSpeed, 0.0), false)
+    local wx, wy, wz = Normalize(SavedNumber(saved.windX, 1.0), 0.0, SavedNumber(saved.windZ, 0.0))
+    if wx == 0.0 and wz == 0.0 then
+        wx = 1.0
+    end
+    state.wind.x, state.wind.y, state.wind.z = wx, wy, wz
+    state.wind.speed = math.max(0.0, SavedNumber(saved.windSpeed, 0.0))
+
+    state.elapsed = math.max(0.0, SavedNumber(saved.elapsed, 0.0))
+
+    if name ~= "clear" then
+        state.intensity = Clamp01(SavedNumber(saved.intensity, 1.0))
+        state.targetIntensity = Clamp01(SavedNumber(saved.targetIntensity, 1.0))
+        state.transitionRate = math.max(0.0, SavedNumber(saved.transitionRate, 0.0))
+
+        -- One zero-length frame puts emission, wind and fog where they were
+        -- when the game was saved, instead of waiting for the next Update.
+        Weather.Update(0.0)
+    end
+
+    return true
 end
 
 --- Destroys every system this controller created and restores the fog and

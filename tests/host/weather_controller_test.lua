@@ -63,6 +63,10 @@ local function makeFakeExu(options)
     local api = {}
 
     function api.GetFog()
+        -- exu.GetFog returns nil while the scene is not ready.
+        if self.sceneNotReady then
+            return nil
+        end
         return { r = self.fog.r, g = self.fog.g, b = self.fog.b,
                  start = self.fog.start, ending = self.fog.ending }
     end
@@ -490,6 +494,124 @@ local function TestProfileSwitchReplacesSystems()
     end)
 end
 
+-- A save taken mid-storm must load back into the same storm: same profile,
+-- same strength, same wind, and the same fog on the first frame.
+local function TestSaveLoadRoundTrip()
+    local saved, fogBefore, rateBefore
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        Weather.Init({ prefix = "storm_", windTurnRate = 0.5 })
+        Weather.SetProfile("rain_heavy", 8.0)
+        Weather.SetIntensity(0.8)
+        Weather.SetWind(0.0, 1.0, 30.0)
+        Weather.Update(2.0)
+
+        fogBefore = f.fog
+        rateBefore = f.systems["storm_rain"].emitters[0].rate
+        saved = Weather.Save()
+    end)
+
+    check(type(saved) == "table", "Save returns a table once initialized")
+    for key, value in pairs(saved) do
+        local kind = type(value)
+        check(kind == "number" or kind == "string",
+            "saved field " .. tostring(key) .. " is a plain value, got " .. kind)
+    end
+
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        check(Weather.Load(saved) == true, "Load accepts a saved table")
+        check(Weather.GetProfile() == "rain_heavy", "the saved profile is restored")
+        checkNear(Weather.GetIntensity(), 0.8, 1e-9, "the intensity scale is restored")
+        check(f.systems["storm_rain"] ~= nil, "systems are rebuilt under the saved prefix")
+        check(f.systems["storm_mist"] ~= nil, "every system of the profile is rebuilt")
+
+        -- No fade-in: the first frame after load is the frame that was saved.
+        checkNear(f.systems["storm_rain"].emitters[0].rate, rateBefore, 1e-6,
+            "emission resumes at the saved rate, not from zero")
+        checkNear(f.fog.r, fogBefore.r, 1e-9, "fog colour matches the saved frame")
+        checkNear(f.fog.start, fogBefore.start, 1e-9, "fog start matches the saved frame")
+        checkNear(f.fog.ending, fogBefore.ending, 1e-9, "fog end matches the saved frame")
+
+        local _, _, speed = Weather.GetWind()
+        local again = Weather.Save()
+        checkNear(speed, saved.windSpeed, 1e-9, "the current wind speed is restored")
+        checkNear(again.windTargetSpeed, 30.0, 1e-9, "the wind target is restored")
+        checkNear(again.windTurnRate, 0.5, 1e-9, "the wind turn rate is restored")
+        checkNear(again.intensity, saved.intensity, 1e-9, "the fade position is restored")
+
+        -- The fade that was in progress carries on from where it was saved.
+        Weather.Update(10.0)
+        checkNear(f.systems["storm_rain"].emitters[0].rate, 900 * 0.8, 1e-6,
+            "an interrupted fade finishes at the authored strength")
+    end)
+end
+
+-- The loaded map restores its own fog; Load must take that as the baseline,
+-- not anything carried over from before the save.
+local function TestLoadRecapturesBaseline()
+    local saved
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        Weather.Init()
+        Weather.SetProfile("mist", 0.0)
+        Weather.Update(0.1)
+        saved = Weather.Save()
+    end)
+
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        f.fog = { r = 0.9, g = 0.1, b = 0.1, start = 20, ending = 900 }
+        Weather.Load(saved)
+        Weather.SetProfile("clear")
+        checkNear(f.fog.r, 0.9, 1e-9, "clear after a load returns to the loaded map's fog")
+        checkNear(f.fog.ending, 900, 1e-9, "the loaded map's fog end is the baseline")
+    end)
+end
+
+-- exu.GetFog is nil while the scene is loading. The baseline must be taken
+-- later instead of being left empty for the rest of the mission.
+local function TestLoadBeforeSceneIsReady()
+    local saved
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        Weather.Init()
+        Weather.SetProfile("rain_heavy", 0.0)
+        Weather.Update(0.1)
+        saved = Weather.Save()
+    end)
+
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        f.sceneNotReady = true
+        Weather.Load(saved)
+        check(#f.calls > 0, "systems are still rebuilt while the scene loads")
+        local fogWrites = 0
+        for _, call in ipairs(f.calls) do
+            if call.name == "SetFog" then fogWrites = fogWrites + 1 end
+        end
+        check(fogWrites == 0, "no fog is written before the baseline is known")
+
+        f.sceneNotReady = false
+        local mapFog = f.fog
+        Weather.Update(0.016)
+        check(f.fog.start < mapFog.start, "weather fog applies once the scene is ready")
+
+        Weather.SetProfile("clear")
+        checkNear(f.fog.start, mapFog.start, 1e-9, "the late baseline is the map's fog")
+    end)
+end
+
+local function TestLoadRejectsBadInput()
+    withFake({ affectorTypes = STOCK_AFFECTORS }, function(Weather, f)
+        check(Weather.Save() == nil, "Save before Init returns nil")
+        check(Weather.Load(nil) == false, "Load(nil) is refused")
+        check(Weather.Load("rain") == false, "Load of a non-table is refused")
+        check(countSystems(f) == 0, "a refused load creates nothing")
+
+        check(Weather.Load({ profileName = "no_such_profile", intensity = 0 / 0,
+                             windSpeed = "fast" }) == true,
+            "a damaged save still loads")
+        check(Weather.GetProfile() == "clear", "an unknown saved profile loads as clear")
+        local _, _, speed = Weather.GetWind()
+        checkNear(speed, 0.0, 1e-9, "a non-numeric wind speed falls back to calm")
+    end)
+end
+
 TestInitCapturesBaseline()
 TestSetProfileCreatesSystems()
 TestUnknownProfileIsRejected()
@@ -506,6 +628,10 @@ TestShutdownRestoresBaseline()
 TestClearProfileRestoresBaseline()
 TestPulseIsDeterministic()
 TestProfileSwitchReplacesSystems()
+TestSaveLoadRoundTrip()
+TestLoadRecapturesBaseline()
+TestLoadBeforeSceneIsReady()
+TestLoadRejectsBadInput()
 
 if failures > 0 then
     io.stderr:write(failures .. " weather controller check(s) failed\n")
