@@ -45,6 +45,21 @@ function Update(dt)
     -- Weather.SetIntensity(0.4)
 end
 
+-- Particle systems do not survive a saved game, and a load puts the map's own
+-- fog back. Save the controller's state and hand it back on load: the weather
+-- comes back at the strength it was saved at, with no fade-in.
+local M = {}
+
+function Save()
+    M.weather = Weather.Save()
+    return M
+end
+
+function Load(state)
+    M = state or {}
+    Weather.Load(M.weather)
+end
+
 -- Call this from a mission-owned teardown/reload path if that mission has one.
 -- Do not wire it to DeleteObject(handle): Redux invokes that callback whenever
 -- any game object is deleted, which would turn the weather off mid-mission.
