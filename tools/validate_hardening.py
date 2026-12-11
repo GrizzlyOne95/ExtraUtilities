@@ -125,7 +125,20 @@ def check_versions() -> None:
             f"resource={sorted(resource_values)}"
         )
 
-    print(f"Version parity OK: {runtime.group(1)}")
+    # The Workshop change note and the changelog must describe this release,
+    # so a version bump cannot ship with last release's text.
+    version = runtime.group(1)
+    changenote = read("workshop_changenote.txt")
+    first_line = changenote.splitlines()[0].strip() if changenote.strip() else ""
+    if first_line != f"Extra Utilities {version}":
+        fail(
+            f"workshop_changenote.txt must start with 'Extra Utilities {version}', "
+            f"found {first_line!r}"
+        )
+    if not re.search(rf"^## {re.escape(version)}(?![0-9.])", read("CHANGELOG.md"), re.MULTILINE):
+        fail(f"CHANGELOG.md has no '## {version}' section")
+
+    print(f"Version parity OK: {version} (including change note and changelog)")
 
 
 def resolve_catalog_path(catalog: dict, path: str) -> dict:
