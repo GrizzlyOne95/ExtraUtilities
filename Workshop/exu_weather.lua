@@ -384,8 +384,11 @@ local function CreateSystem(spec)
 
     -- At full density the template's own quota stands untouched.
     if spec.quota ~= nil and state.density < 1.0 then
-        Call("SetParticleSystemParticleQuota", name,
-            math.max(1, math.floor(spec.quota * state.density + 0.5)))
+        local quota = math.max(1, math.floor(spec.quota * state.density + 0.5))
+        if Call("SetParticleSystemParticleQuota", name, quota) == true then
+            Warn("quota:" .. spec.template .. ":" .. quota, string.format(
+                "density %.2f: %s quota %d", state.density, spec.template, quota))
+        end
     end
 
     if spec.follow == "camera" then
