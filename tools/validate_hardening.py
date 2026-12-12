@@ -693,6 +693,79 @@ def check_exception_barriers() -> None:
     print(f"Exception barriers OK: {excepts} __except filters, {pushes} individually pushed Lua functions")
 
 
+# Where a mutating exu entry must be called in a network game (legend at the
+# top of Definitions/ExtraUtils.lua, OpenShim #1320).
+MULTIPLAYER_SCOPES = ("local", "every-machine", "owner", "single-player")
+MULTIPLAYER_TAG_RE = re.compile(r"^--- Multiplayer: (" + "|".join(MULTIPLAYER_SCOPES) + r")$")
+MULTIPLAYER_TAG_LIKE_RE = re.compile(r"^--- Multiplayer:\s*(" + "|".join(MULTIPLAYER_SCOPES) + r")\b")
+MUTATING_EXU_RE = re.compile(r"^function\s+exu\.((?:Set|Clear|Enable|Allow)[A-Za-z0-9_]*)\s*\(")
+ANY_EXU_FUNCTION_RE = re.compile(r"^function\s+exu\.([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+
+# Mutating entries whose scope is not settled yet, so they carry no tag. Each
+# needs a decision; remove it here once its entry is tagged. Nothing new goes
+# in without a reason in the pull request.
+MULTIPLAYER_TAG_PENDING = {
+    "SetAsUser",       # stock GameObject::SetAsUser; what a network game replicates is unverified
+    "SetMruDeployed",  # called on every machine except the MRU's owner
+}
+
+
+def check_multiplayer_tags() -> None:
+    """Every exu.Set*/Clear*/Enable*/Allow* doc block in Definitions/ExtraUtils.lua
+    has exactly one `--- Multiplayer: <scope>` line, and no tag line sits
+    outside an exu function's doc block."""
+    path = "Definitions/ExtraUtils.lua"
+    lines = read(path).splitlines()
+    in_block: set[int] = set()
+    untagged: list[str] = []
+    tagged_pending: set[str] = set()
+    seen: set[str] = set()
+    blocks = 0
+    pending_blocks = 0
+    for index, line in enumerate(lines):
+        match = ANY_EXU_FUNCTION_RE.match(line)
+        if not match:
+            continue
+        start = index
+        while start > 0 and lines[start - 1].startswith("---"):
+            start -= 1
+        in_block.update(range(start, index))
+        name = match.group(1)
+        tags = [number for number in range(start, index) if MULTIPLAYER_TAG_RE.match(lines[number])]
+        if len(tags) > 1:
+            fail(f"{path}:{tags[1] + 1}: exu.{name} has more than one Multiplayer tag")
+        if not MUTATING_EXU_RE.match(line):
+            continue
+        blocks += 1
+        seen.add(name)
+        if name in MULTIPLAYER_TAG_PENDING:
+            pending_blocks += 1
+            if tags:
+                tagged_pending.add(name)
+        elif not tags:
+            untagged.append(f"exu.{name} ({path}:{index + 1})")
+
+    for number, line in enumerate(lines):
+        if MULTIPLAYER_TAG_LIKE_RE.match(line) and not MULTIPLAYER_TAG_RE.match(line):
+            fail(f"{path}:{number + 1}: malformed Multiplayer tag {line!r}; use exactly "
+                 f"'--- Multiplayer: <scope>' with one of {', '.join(MULTIPLAYER_SCOPES)}")
+        if MULTIPLAYER_TAG_RE.match(line) and number not in in_block:
+            fail(f"{path}:{number + 1}: Multiplayer tag outside an exu function's doc block")
+
+    if untagged:
+        fail(
+            "mutating exu entries without a '--- Multiplayer: <scope>' line "
+            f"({', '.join(MULTIPLAYER_SCOPES)}; legend at the top of {path}): " + ", ".join(untagged)
+        )
+    if tagged_pending:
+        fail(f"tagged now, so remove from MULTIPLAYER_TAG_PENDING: {sorted(tagged_pending)}")
+    stale = sorted(MULTIPLAYER_TAG_PENDING - seen)
+    if stale:
+        fail(f"MULTIPLAYER_TAG_PENDING names no mutating exu entry: {stale}")
+
+    print(f"Multiplayer tags OK: {blocks - pending_blocks} of {blocks} mutating entries tagged, {pending_blocks} pending")
+
+
 def main() -> None:
     check_api_parity()
     check_experimental_apis()
@@ -704,6 +777,7 @@ def main() -> None:
     check_hardening_markers()
     check_patch_preimages()
     check_exception_barriers()
+    check_multiplayer_tags()
     print("All EXU hardening validation checks passed.")
 
 

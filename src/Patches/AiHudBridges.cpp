@@ -18,12 +18,15 @@
 
 #include "AiHudBridges.h"
 
+#include "About.h"
 #include "LuaHelpers.h"
 #include "OpenShimBridge.h"
 #include "Util/Logging.h"
+#include "Util/VersionHash.h"
 #include "bzr.h"
 
 #include <Windows.h>
+#include <cstdint>
 
 namespace ExtraUtilities::Lua::Patches
 {
@@ -236,6 +239,25 @@ namespace ExtraUtilities::Lua::Patches
             static constinit OpenShimBridge::CachedExport<OpenShimQueryBoolFn> bridge{
                 "OpenShimMpGateLiftActive",
                 "[EXU::UnitVo] OpenShim MP gate-lift query unavailable" };
+            return bridge.Get();
+        }
+
+        using OpenShimSetCompanionVersionHashFn = BOOL(WINAPI*)(DWORD hash);
+
+        // OpenShim builds before #1320 have neither export: the EXU match is
+        // then unknown (nil in Lua), never a guess.
+        OpenShimSetCompanionVersionHashFn ResolveCompanionVersionSetBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimSetCompanionVersionHashFn> bridge{
+                "OpenShimSetCompanionVersionHash",
+                "[EXU] OpenShim companion version handshake unavailable (older OpenShim); exu.AllPeersMatchExu returns nil" };
+            return bridge.Get();
+        }
+
+        OpenShimQueryBoolFn ResolveAllPeersMatchCompanionBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimQueryBoolFn> bridge{
+                "OpenShimAllPeersMatchCompanion" };
             return bridge.Get();
         }
 
@@ -807,6 +829,30 @@ namespace ExtraUtilities::Lua::Patches
     {
         OpenShimQueryBoolFn fn = ResolveAllPeersMatchBridge();
         lua_pushboolean(L, (fn && fn()) ? 1 : 0);
+        return 1;
+    }
+
+    bool AnnounceExuVersionToOpenShim()
+    {
+        // Same string as exu.VERSION. Idempotent: OpenShim only re-announces
+        // when the hash changes, so calling it on every library load is fine.
+        static const std::uint32_t hash = VersionHash::Fnv1a(ExtraUtilities::version.c_str());
+        OpenShimSetCompanionVersionHashFn fn = ResolveCompanionVersionSetBridge();
+        return fn && fn(static_cast<DWORD>(hash));
+    }
+
+    // Read-only: true in a network game where every remote player announced
+    // the same EXU version as this one, false otherwise, nil when OpenShim
+    // has no companion handshake (older build or not loaded).
+    int AllPeersMatchExu(lua_State* L)
+    {
+        OpenShimQueryBoolFn query = ResolveAllPeersMatchCompanionBridge();
+        if (!query || !AnnounceExuVersionToOpenShim())
+        {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_pushboolean(L, query() ? 1 : 0);
         return 1;
     }
 

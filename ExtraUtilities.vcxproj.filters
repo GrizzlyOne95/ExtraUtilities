@@ -538,6 +538,9 @@
     <ClInclude Include="src\Util\Logging.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Util\VersionHash.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Util\SehGuard.h">
       <Filter>Header Files</Filter>
     </ClInclude>

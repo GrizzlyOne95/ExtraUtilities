@@ -74,6 +74,10 @@ namespace ExtraUtilities::Lua::Patches
 	int SetTechBuildingNetworkEnabled(lua_State* L);
 	int OpenShimAllPeersMatch(lua_State* L);
 	int OpenShimMpGateLiftActive(lua_State* L);
+	int AllPeersMatchExu(lua_State* L);
+	// Tells OpenShim's version handshake which EXU version this machine runs
+	// (exu.VERSION, hashed). False when OpenShim lacks the companion export.
+	bool AnnounceExuVersionToOpenShim();
 	int SetMruNetworkEnabled(lua_State* L);
 	int PollMruDeployChange(lua_State* L);
 	int SetMruDeployed(lua_State* L);
