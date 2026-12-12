@@ -12,7 +12,7 @@ New for mission scripts:
 - SetUnitAggression pins one unit's AI difficulty.
 - Co-op bindings for OpenShim features: MRU deploy relay, remote pose hold, stranded AI credit, production sharing, depot service and tech buildings.
 
-Not yet tested in game: SetUnitTint, ClearUnitTint, SetTeamColor, ClearTeamColor, IsUnderConstruction, GetActiveConstructions, SetUnitAggression, GetUnitAggression, ClearUnitAggression, GetSelectedBuildOption and SetTechBuildingNetworkEnabled.
+Experimental, not yet tested in game (listed in exu.EXPERIMENTAL): SetUnitTint, ClearUnitTint, SetTeamColor, ClearTeamColor, IsUnderConstruction, GetActiveConstructions, SetUnitAggression, GetUnitAggression, ClearUnitAggression, GetSelectedBuildOption and SetTechBuildingNetworkEnabled.
 
 Fixes:
 - GetSteam64 no longer returns 0.
