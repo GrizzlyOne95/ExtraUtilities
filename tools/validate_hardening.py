@@ -98,6 +98,71 @@ def check_api_parity() -> None:
     print(f"API parity OK: {len(runtime)} exu functions, {total} including sub-APIs")
 
 
+EXPERIMENTAL_TAG = "--- Experimental:"
+
+
+def experimental_tagged_functions(path: str) -> tuple[set[str], list[int]]:
+    """exu functions whose doc comment block (the --- lines directly above
+    `function exu.Name(`) has a line starting with EXPERIMENTAL_TAG, and the
+    line numbers of every such tag line."""
+    lines = read(path).splitlines()
+    tagged: set[str] = set()
+    for index, line in enumerate(lines):
+        match = re.match(r"function\s+exu\.([A-Za-z_][A-Za-z0-9_]*)\s*\(", line)
+        if not match:
+            continue
+        start = index
+        while start > 0 and lines[start - 1].startswith("---"):
+            start -= 1
+        if any(doc.startswith(EXPERIMENTAL_TAG) for doc in lines[start:index]):
+            tagged.add(match.group(1))
+    tag_lines = [number + 1 for number, line in enumerate(lines) if line.startswith(EXPERIMENTAL_TAG)]
+    return tagged, tag_lines
+
+
+def check_experimental_apis() -> None:
+    """exu.EXPERIMENTAL (src/luaexport.cpp), its documented copy in
+    Definitions/ExtraUtils.lua and the "--- Experimental:" tags must name the
+    same registered functions, so an API cannot leave the list in one place only."""
+    source = LINE_COMMENT_RE.sub("", read("src/luaexport.cpp"))
+    array = re.search(r"experimentalApis\[\]\s*=\s*\{(.*?)\};", source, re.S)
+    if not array:
+        fail("could not locate the experimentalApis table in src/luaexport.cpp")
+    runtime_list = re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', array.group(1))
+    runtime = set(runtime_list)
+    if len(runtime) != len(runtime_list):
+        fail("src/luaexport.cpp experimentalApis lists a name twice")
+    if not re.search(r'lua_setfield\(\s*L\s*,\s*exuIdx\s*,\s*"EXPERIMENTAL"\s*\)', source):
+        fail("src/luaexport.cpp no longer sets exu.EXPERIMENTAL")
+
+    defs = read("Definitions/ExtraUtils.lua")
+    table = re.search(r"^exu\.EXPERIMENTAL\s*=\s*\{(.*?)^\}", defs, re.S | re.M)
+    if not table:
+        fail("could not locate exu.EXPERIMENTAL in Definitions/ExtraUtils.lua")
+    documented = set(re.findall(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*true\s*,?\s*$", table.group(1), re.M))
+
+    tagged, tag_lines = experimental_tagged_functions("Definitions/ExtraUtils.lua")
+    if len(tag_lines) != len(tagged):
+        fail(
+            'Definitions/ExtraUtils.lua has a "--- Experimental:" line outside an exu function\'s doc '
+            f"block, or two in one block (tag lines {tag_lines})"
+        )
+
+    exported = registered_names("src/luaexport.cpp", "const luaL_Reg exuExports[] = {")
+    unknown = sorted(runtime - exported)
+    if unknown:
+        fail(f"exu.EXPERIMENTAL names functions that are not registered: {unknown}")
+
+    for label, names in (("Definitions exu.EXPERIMENTAL", documented), ('"--- Experimental:" tags', tagged)):
+        if names != runtime:
+            fail(
+                f"{label} disagree with src/luaexport.cpp experimentalApis: "
+                f"missing {sorted(runtime - names)}, extra {sorted(names - runtime)}"
+            )
+
+    print(f"Experimental APIs OK: {len(runtime)} functions tagged and listed in exu.EXPERIMENTAL")
+
+
 def check_versions() -> None:
     about = read("src/About.h")
     public = read("include/ExtraUtils.h")
@@ -125,7 +190,20 @@ def check_versions() -> None:
             f"resource={sorted(resource_values)}"
         )
 
-    print(f"Version parity OK: {runtime.group(1)}")
+    # The Workshop change note and the changelog must describe this release,
+    # so a version bump cannot ship with last release's text.
+    version = runtime.group(1)
+    changenote = read("workshop_changenote.txt")
+    first_line = changenote.splitlines()[0].strip() if changenote.strip() else ""
+    if first_line != f"Extra Utilities {version}":
+        fail(
+            f"workshop_changenote.txt must start with 'Extra Utilities {version}', "
+            f"found {first_line!r}"
+        )
+    if not re.search(rf"^## {re.escape(version)}(?![0-9.])", read("CHANGELOG.md"), re.MULTILINE):
+        fail(f"CHANGELOG.md has no '## {version}' section")
+
+    print(f"Version parity OK: {version} (including change note and changelog)")
 
 
 def resolve_catalog_path(catalog: dict, path: str) -> dict:
@@ -617,6 +695,7 @@ def check_exception_barriers() -> None:
 
 def main() -> None:
     check_api_parity()
+    check_experimental_apis()
     check_shared_bzr_docs()
     check_versions()
     check_address_catalog()

@@ -224,6 +224,26 @@ test_script_syntax() {
     pass "installer and host scripts parse"
 }
 
+# The tests/runtime/ fixtures only run inside the game, so without this a syntax
+# error in one would first show up during a live test. Lua 5.1 is what Redux runs.
+test_runtime_lua_syntax() {
+    command -v lua5.1 >/dev/null 2>&1 || fail "Lua 5.1 is required to syntax-check tests/runtime/*.lua"
+    local scripts=("$ROOT"/tests/runtime/*.lua)
+    [[ -e "${scripts[0]}" ]] || fail "no tests/runtime/*.lua scripts found"
+    lua5.1 - "${scripts[@]}" <<'LUA' || fail "a tests/runtime/*.lua script does not compile under Lua 5.1"
+local bad = 0
+for i = 1, #arg do
+    local chunk, err = loadfile(arg[i])
+    if not chunk then
+        io.stderr:write(err, "\n")
+        bad = bad + 1
+    end
+end
+os.exit(bad == 0 and 0 or 1)
+LUA
+    pass "runtime Lua fixtures compile (${#scripts[@]} scripts, Lua 5.1)"
+}
+
 test_steam_path_override() {
     # shellcheck source=scripts/steam_game_paths.sh
     source "$ROOT/scripts/steam_game_paths.sh"
@@ -290,6 +310,7 @@ test_persist
 test_pilot_fsm_capture
 test_weather_particle_color_contract
 test_script_syntax
+test_runtime_lua_syntax
 test_installer_marker
 test_backup_pruning
 test_steam_path_override

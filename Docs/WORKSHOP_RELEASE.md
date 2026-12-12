@@ -54,13 +54,22 @@ Do not put a release version in the static `customtags` list. The DLL/API releas
 - `include/ExtraUtils.h`
 - `Definitions/ExtraUtils.lua`
 
-Release tags are validated against `src/About.h` by CI.
+Release tags are validated against `src/About.h` by CI. `tools/validate_hardening.py`
+also fails unless the first line of `workshop_changenote.txt` is
+`Extra Utilities <version>` and `CHANGELOG.md` has a `## <version>` section.
 
-## Description and changenote
+## Description, changenote and changelog
 
 Review `workshop_description.txt` before publication so installation guidance, repository links, compatibility statements, and credits still match the current project.
 
-Update `workshop_changenote.txt` for each Workshop publication; it is intentionally a publication input rather than a historical changelog.
+Each release updates two files:
+
+- `CHANGELOG.md` keeps the history. Add a `## <version> - <date>` section, newest first,
+  built from the merged pull requests since the previous release. Name the functions in
+  `exu.EXPERIMENTAL` (`src/luaexport.cpp`), the ones not tested in game yet.
+- `workshop_changenote.txt` is the Workshop publication input. Its first line is
+  `Extra Utilities <version>`, followed by a short, player-facing summary of what is new
+  since the previous Workshop upload. It points to `CHANGELOG.md` for the full history.
 
 ## Thumbnail uploader quirk
 
@@ -69,7 +78,8 @@ SteamCMD has historically failed to update this Workshop item's thumbnail reliab
 ## Safety checks before upload
 
 1. Build and validate the exact EXU DLL intended for publication.
-2. Confirm the Workshop description and changenote are current.
+2. Confirm the Workshop description, `workshop_changenote.txt` and the `CHANGELOG.md`
+   section for this version are current.
 3. Confirm `Workshop/ExtraUtilities.ini` contains no stale version-specific tag.
 4. Package the Workshop payload and inspect `Build/` before upload.
 5. Never commit `.env`, `workshop.vdf`, Steam credentials, local player state, or generated build output.

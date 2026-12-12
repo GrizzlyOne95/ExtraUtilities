@@ -6,7 +6,7 @@ EXU targets the 32-bit Windows build of Battlezone 98 Redux 2.2.301, including t
 
 The compatibility policy covers Windows/GOG, Windows/Steam, Linux/Steam via Proton, and Linux/GOG through a compatible Wine/Proton prefix. Each affected runtime needs its own validation; see the shared [platform compatibility policy](Docs/BZR_PLATFORM_COMPATIBILITY.md).
 
-**Source vs. release:** The features below describe the current `main` branch, which can be ahead of the [latest published DLL](../../releases/latest) or Workshop upload. Check the runtime's `exu.VERSION` against [`src/About.h`](src/About.h) before relying on newly added APIs.
+**Source vs. release:** The features below describe the current `main` branch, which can be ahead of the [latest published DLL](../../releases/latest) or Workshop upload. Check the runtime's `exu.VERSION` against [`src/About.h`](src/About.h) before relying on newly added APIs. Functions in `exu.EXPERIMENTAL` have not been tested in game yet; see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Features
 
