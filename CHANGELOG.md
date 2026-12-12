@@ -7,6 +7,18 @@ tagged. Numbers in brackets are pull requests in this repository.
 Function names are `exu.` functions unless another table is named. Each function's
 arguments and an example call are in `Definitions/ExtraUtils.lua`.
 
+## 1.3.7 - 2026-12-12
+
+New for mission scripts:
+
+- `exu_weather` saves and restores weather with a saved game: two lines in a mission's
+  `Save`/`Load` bring it back at the saved strength (#206).
+- `exu_aim`, `exu_mocap` and `exu_habit` (Lua only): aim a tank at a lead point, record a
+  player's tank to the log, and drive enemy tanks from a recorded behaviour profile (#212).
+- An in-game self-test, off by default, writes `logs\exu_selftest.txt`, with a new
+  native call for writing that report (#210).
+- `CHANGELOG.md` added; CI checks it and the change note name the same version (#207).
+
 ## 1.3.6 - 2026-12-10
 
 For players:

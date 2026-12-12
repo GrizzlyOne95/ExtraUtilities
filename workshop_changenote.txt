@@ -1,21 +1,6 @@
-Extra Utilities 1.3.6
+Extra Utilities 1.3.7
 
-For players:
-- The Microsoft Visual C++ 2015-2022 Redistributable is no longer needed. The runtime is built into exu.dll.
-
-New for mission scripts:
-- Command menu: PressCommandMenuKey and GetCommandMenuItems.
-- Construction: IsDeploying, IsUndeployed, AllBuildings, GetCommandPriority, SetCommandPriority, IsUnderConstruction, GetActiveConstructions and GetSelectedBuildOption.
-- Line of fire: RaycastTerrain, HasLineOfSight and ComputeFiringSolution.
-- TogglePower forces a gun, comm or shield tower on or off.
-- SetUnitTint and SetTeamColor tint a unit or a whole team.
-- SetUnitAggression pins one unit's AI difficulty.
-- Co-op bindings for OpenShim features: MRU deploy relay, remote pose hold, stranded AI credit, production sharing, depot service and tech buildings.
-
-Experimental, not yet tested in game (listed in exu.EXPERIMENTAL): SetUnitTint, ClearUnitTint, SetTeamColor, ClearTeamColor, IsUnderConstruction, GetActiveConstructions, SetUnitAggression, GetUnitAggression, ClearUnitAggression, GetSelectedBuildOption and SetTechBuildingNetworkEnabled.
-
-Fixes:
-- GetSteam64 no longer returns 0.
-- ClaimVehicleControl accepts stock tanks, fighters and rocket tanks.
-
-Full history since 1.3.0: CHANGELOG.md in the GitHub repository.
+For mission makers:
+- Weather can be saved and restored with a saved game.
+- New Lua modules to aim AI tanks at a lead point, record a player's tank, and drive enemy tanks from a recorded profile.
+- An optional in-game self-test that writes logs\exu_selftest.txt.
