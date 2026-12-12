@@ -372,6 +372,10 @@ if rawget(_G, "ExuDllPath") ~= nil and rawget(_G, "Update") == nil then
 			return
 		end
 		loader()
+		-- The harness opted in by naming the dll; turn the setting on too. Do not
+		-- load exu.dll anywhere else: a second luaopen_exu in the same process
+		-- sees the first load's patches and disables every native call.
+		pcall(rawget(_G, "exu").SaveSettingBool, M.SETTING_SECTION, M.SETTING_LABEL, true)
 		runner = M.New(rawget(_G, "exu"))
 	end
 	function Update(dt)
