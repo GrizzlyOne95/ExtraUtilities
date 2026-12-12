@@ -26,6 +26,10 @@ local exu = require("exu")
 local Weather = require("exu_weather")
 
 function Start()
+    -- On a map with no atmosphere, pass { airless = true } and rain and mist
+    -- are refused; { allowedProfiles = { "dust" } } limits a map to a list.
+    -- Density (0.25-1) comes from the player's exu_weather/Density setting,
+    -- which a mission can replace with { density = 0.5 }.
     Weather.Init()
 
     -- Profiles: "clear", "rain_light", "rain_heavy", "dust", "mist".
