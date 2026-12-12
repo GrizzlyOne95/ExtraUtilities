@@ -1,0 +1,176 @@
+# Changelog
+
+Changes to Extra Utilities (EXU) by release, newest first. Version numbers match
+`exu.VERSION`. Releases are tagged `vX.Y.Z`, except 1.3.0 and 1.3.3, which were never
+tagged. Numbers in brackets are pull requests in this repository.
+
+Function names are `exu.` functions unless another table is named. Each function's
+arguments and an example call are in `Definitions/ExtraUtils.lua`.
+
+## 1.3.6 - 2026-12-10
+
+For players:
+
+- EXU no longer needs the Microsoft Visual C++ 2015-2022 Redistributable. The runtime is
+  built into `exu.dll` (#202).
+
+New for mission scripts:
+
+- Command menu: `PressCommandMenuKey` and `GetCommandMenuItems` (#182).
+- Co-op bindings for OpenShim features: `SetMruNetworkEnabled`, `PollMruDeployChange`,
+  `SetMruDeployed` and `GetMruDeployStates` (#183), `HoldRemotePose` (#184),
+  `AllowAiStrandedCredit` (#185), `OpenShimAllPeersMatch` and `OpenShimMpGateLiftActive`
+  (#186), `AllowCoopProductionSharing` (#187), `AllowDepotMultiUnitService` (#188) and
+  `SetTechBuildingNetworkEnabled` (#200).
+- Construction and production: `IsDeploying` and `IsUndeployed` (#189), `AllBuildings`,
+  `GetCommandPriority` and `SetCommandPriority` (#190), `IsUnderConstruction` and
+  `GetActiveConstructions` (#195), and `GetSelectedBuildOption` (#197).
+- Line of fire: `RaycastTerrain`, `HasLineOfSight` and `ComputeFiringSolution` (#191).
+- `TogglePower` forces a gun, comm or shield tower on or off (#193).
+- `SetUnitTint`, `ClearUnitTint`, `SetTeamColor` and `ClearTeamColor` tint one unit or a
+  whole team (#194).
+- `SetUnitAggression`, `GetUnitAggression` and `ClearUnitAggression` pin one unit's AI
+  difficulty (#196).
+
+Experimental (not yet tested in game, listed in `exu.EXPERIMENTAL`): `SetUnitTint`,
+`ClearUnitTint`, `SetTeamColor`, `ClearTeamColor`, `IsUnderConstruction`,
+`GetActiveConstructions`, `SetUnitAggression`, `GetUnitAggression`, `ClearUnitAggression`,
+`GetSelectedBuildOption` and `SetTechBuildingNetworkEnabled`.
+
+Fixes and internals:
+
+- `GetSteam64` no longer returns 0 (#192).
+- `ClaimVehicleControl` accepts stock tanks, fighters and rocket tanks. It refused every
+  stock unit before (#201).
+- `exu.EXPERIMENTAL` lists the functions that have not been tested in game yet. Their
+  descriptions in `Definitions/ExtraUtils.lua` start with "Experimental:".
+- Engine addresses are chosen per game executable when EXU loads, so one `exu.dll` can
+  support more than one game build (#199). 2.2.301 is still the only supported build.
+
+## 1.3.5 - 2026-11-23
+
+- New: `DisplayMessage` with colours from `exu.CHAT_COLOR` (#177); `GetCurDate`,
+  `GetCurTime`, `GetTimeDiff`, `GetUnitMessage` and `exu.UNIT_MESSAGE` (#176);
+  `IsPortable` and `SetPortable` (#178); `EnableSatellite`, `DisableSatellite` and
+  `ResetSatellite` (#179); `SetAIMapBorder` and `GetAIMapBorder` (#180).
+- Fix: `GetSatState` reported the satellite state the wrong way round (#181).
+
+## 1.3.4 - 2026-11-23
+
+- Getters that return `nil` for a missing component (`GetMass`, `GetRadarPeriod`,
+  `GetRadarRange`, `GetVelocJam`) take an optional default to return instead (#175).
+- Weapons: `FireWeapons`, `FireSpecialWeapon`, `CeaseFire`, `SetWeaponEnabled`,
+  `GetWeaponEnabled`, `IsSpecialActive` and `GetHardpoint` (#168).
+- Network identity: `GetNetworkID`, `GetHandleFromNetworkID`, `GetOwnerID`, `AllPlayers`,
+  `IsDeathmatch`, `GetNetGameOptions`, `GetStartLocation` and `SetStartLocation` (#169).
+- Producers: `CancelBuild`, `FinishBuild`, `GetBuildTimeLeft`, `SetBuildTimeLeft`,
+  `GetBuildingOdf`, scrap hold, and the current command's `GetCurrentWhen`,
+  `GetCurrentWhere` and `GetCurrentParam` (#170).
+- Lightning, lava and glare (#171).
+- Messages, eject and hop-out sounds, person eject ratio, `MakeScrapField`, satellite
+  activation, unit voice messages, and saved settings (`GetSetting*`, `SaveSetting*`,
+  `DeleteSetting`) (#172).
+- Mission paths: `AddPathPoint`, `RemovePathPoint`, `BuildPath`, `RemovePath` and
+  `AllPaths` (#173).
+- `FileExists` checks for a game file without logging an error (#174).
+- AI and pathing: `GetAiState` and `GetAiPath` (#161); `FindPath`, `IsPathReachable`,
+  `GetPathCell`, `GetPathRegion` and `GetAiGridCell` (#162).
+- `GetHardpointTransform` and `GetBoneTransform` (#160).
+- Fix: `SetChatOnEnter` now takes effect (#167).
+- Every function in `Definitions/ExtraUtils.lua` has an example call (#164).
+
+## 1.3.3 - 2026-11-13
+
+- `SetPlayerInputs` and `ClearPlayerInputs` drive the local player's controls from a
+  script (#149). The player control mask also works in network sessions (#150).
+- `IsPowered` for gun, comm and shield towers (#151).
+- Lua callbacks `TargetChanged`, `PreGetIn` and `PrePickupPowerup` (#152).
+- `SetLaserSightMode` and `GetLaserSightMode` (#153); `AllowRallyPoints` for co-op (#154).
+- Plants are hidden from the radar and map, show no hit marker and cannot be targeted
+  (#155). `[PlantClass] collisionExplosion` adds a bump effect (#156).
+- Fixes for Lua-facing calls found in a bug audit (#158).
+
+## 1.3.2 - 2026-11-08
+
+- Native radar: `SetRadarPresentation`, `SetRadarTerrain`, `SetRadarMesh`, `GetRadarLayout`
+  and `IsRadarMeshDrawing`; construction previews with `SetConstructionHologramEnabled`;
+  `RaycastObjectSurface` (#140, #144, #146).
+- BZ2-style command interface and target presentation, `SetBz2HudPresentationEnabled`
+  (#141, #145). A HUD group hides the stock pilots readout (#143).
+- AI: `SetLegacyTankAiEnabled` and `SetLegacyTankAiMode` (#137, #138);
+  `SetFollowEngageEnabled`, `SetDefendRefreshEnabled` and `SetAiHold` (#139).
+  `SetBomberAiRangeEnabled` is deprecated.
+- `exu.animation.GetTargetTransform` (#136).
+- Craft damage resistance works without OpenShim (#132), and so do the liveness probe and
+  the overlay font (#133).
+- Fixes: the sun is only changed while it is a live light (#127); material groups and
+  material and font references are kept balanced (#129, #130); skies a script enabled are
+  turned off when EXU shuts down (#134); per-frame `ShowOverlay` logging is throttled
+  (#135); flash suppression and plant hooks keep working beside OpenShim (#147); EXU uses
+  the main viewport rather than the last one drawn (#148); radar terrain sampling reuses
+  its buffers (#142).
+
+## 1.3.1 - 2026-10-27
+
+- First-person and pilot animation: the `exu.fps` and `exu.animation` tables, pilot state
+  inspection and overrides, cross-fades and a first-person death view (#73-#82, #90, #92),
+  cockpit-entity targets (#93) and looping long person clips (#98).
+- Effects: BZ2-style muzzle flashes (`exu.flash`, #97, #119, #120, #123), shell casings
+  (`exu.casing`, #94), skinned gibs without OpenShim (`exu.gibs`, #105), cockpit glass
+  (#95), point lights (`CreatePointLight`, #117), sky clear colour (#118), surface
+  materials (`SetSurfaceMaterial` and related calls), reactive chunks and explosion events
+  (#121, #122).
+- Particles: `ParseResourceScript` and `HasParticleTemplate` (#85).
+- HUD: native HUD layout controls (#86, #88), damage and overheat flash control (#91),
+  Betty's ammo warning (`SetUserAmmoWarning`, #106), and the loading mod's overlay font
+  (#103).
+- Music: native soundtrack playback and fades (#87).
+- Co-op: `AdoptObject`, `IsObjectiveOn` (#107, #108), `GetReticleHit`,
+  `IsTextEntryActive`, `IsAllyPromptOpen` (#109), kill notices and scoreboard stats (#110),
+  network diagnostics (#111, #112) and `SetChatOnEnter` (#128).
+- Player and vehicle control: `SetPlayerControlMask` (#113) and `ClaimVehicleControl`
+  (#114).
+- Plants (`SetPlant`, #104), path-grid footprints for ODF-flagged buildings (#96), and
+  per-craft damage resistance (`SetUnitDamageMultiplier`).
+- Camera, production and placement: `WorldToScreen`, `IsPointInView`,
+  `IsTerrainBuildable` and build events; console commands and variables
+  (`RegisterConsoleCommand`, `RegisterConsoleVariable` and related calls); and
+  `GetPlayerSteam64` (#124). `GetClock` and `GetClockMs` (#115).
+- Hardening from the 2026-09-27 audit continued: engine addresses come from `exu.json`,
+  Lua calls are guarded against native faults, and large source files were split
+  (#66-#72). Scanner reads and material lookups are bounds-checked (#101, #116).
+
+## 1.3.0 - 2026-09-27
+
+New for mission scripts:
+
+- Static geometry: build mission-scoped static geometry for large numbers of props
+  (#27, #29).
+- Particles: attach particle systems to the camera, objects or skeleton bones, and tune
+  emitters and affectors live (#20, #22, #24).
+- Weather: light and heavy rain, dust and mist profiles with a reusable controller,
+  `exu_weather` (#24, #28).
+- Optional render-effect requests to OpenShim (SSAO, depth haze, soft particles) when
+  OpenShim provides them (#25).
+
+Stability and safety (from the 2026-09-27 code audit, #37-#64):
+
+- Dead or recycled unit handles are rejected instead of reading freed objects.
+- Every fixed-address patch checks the game's original bytes first, and EXU refuses to
+  patch or call into an unrecognised game build.
+- Mission state (patches, overlays, particles, fog, culling, command replacements) is
+  reset when a mission ends, so nothing leaks into the next mission.
+- Several crash fixes in AI task inspection, ordnance, storage and overlays.
+
+Behaviour changes:
+
+- `SaveGame` keeps mission saves intact, writes binary saves when the game runs with
+  `-binarysave`, and only writes files inside the game's Save folder.
+- Turbo, infinite ammo and scrap, and ordnance velocity work in multiplayer. Each machine
+  applies them locally, so every player's script must make the same call.
+- `SetOverlayColor`, `SetOverlayMetricsMode` and `SetOverlayMaterial` work on text areas
+  and panels.
+- `GetGameKey` reports a key as held only while it is held and the game window has focus.
+- `DrawLine`, `DrawBox` and `ClearVisuals` are placeholders that draw nothing yet.
+
+Also: Linux/Proton installers and host-side CI (#18).
