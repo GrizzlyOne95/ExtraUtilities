@@ -101,7 +101,7 @@ local CONTROLLER_DEFAULTS = {
     pitchGain = 2.5,
     pitchDamping = 0.25,
     turnRate = 1.6,       -- rad/s of yaw per unit steer (live: steer 1 turned ~93 deg in 1 s)
-    pitchTurnRate = 1.0,  -- rad/s of pitch per unit pitch input (not yet measured live)
+    pitchTurnRate = 1.0,  -- rad/s of pitch per unit pitch input (rate mode only)
     feedForward = true,   -- add the aim point's own angular rate, so a moving aim point is tracked without lag
     maxFeedForward = 0.6, -- cap on the feed-forward share of a command
     feedForwardBlend = 0.3, -- smoothing of the aim point's angular rate (0..1, higher is faster)
@@ -112,11 +112,20 @@ local CONTROLLER_DEFAULTS = {
     maxSteer = 1.0,       -- cap on |steer| (a difficulty knob)
     maxPitch = 1.0,
     steerSign = nil,      -- +1 / -1 when known; nil learns it from the response
-    pitchSign = nil,
+    pitchSign = 1,        -- live: positive pitch raised the nose. Given, not learned: a nose-angle
+                          -- axis lags its held angle, so its response cannot settle a sign.
     learnSamples = 6,     -- strong-command samples needed to settle a sign
     learnCommand = 0.35,  -- |command| that counts as a strong sample
-    learnRate = 0.15,     -- rad/s of response that counts as a reading
+    learnAccel = 0.5,     -- rad/s^2 of response that counts as a reading
+    learnHold = 0.15,     -- seconds a command must keep its sign before its response counts
+    trapAngle = 2.4,      -- radians of yaw error that, held for trapTime, mean the steer sign is wrong
+    trapTime = 1.5,
     usePitch = true,
+    -- Live: hover pitch input sets a nose angle, not a rate (the stabiliser
+    -- held the nose ~7 deg up against a 10 deg error under a PD loop; full
+    -- input held ~15 deg). The command integrates the pitch error instead.
+    pitchHold = true,
+    pitchHoldGain = 8.0,  -- command per radian-second of pitch error
 }
 
 local Controller = {}
@@ -133,13 +142,17 @@ function Aim.NewController(opts)
 end
 
 -- Settles an axis sign from how the craft answered the last command.
--- A positive command should raise the measured error-reducing rate; if it
--- consistently moves the other way, the sign is flipped for good.
-local function Learn(c, axis, command, rate)
+-- A positive command should speed up the error-reducing turn. The reading is
+-- the change of turn rate, not the rate itself, and only once the command has
+-- held its sign for learnHold: a craft still spinning from stock AI or from
+-- the previous command (live: the first six frames after a claim) otherwise
+-- votes for the wrong sign, and a wrong steer sign then holds the nose
+-- pointing straight away from the target.
+local function Learn(c, axis, command, held, accel)
     local signKey, votesKey, countKey = axis .. "Sign", axis .. "Votes", axis .. "Count"
     if c[signKey] ~= nil then return end
-    if abs(command) < c.learnCommand or abs(rate) < c.learnRate then return end
-    c[votesKey] = c[votesKey] + ((command > 0) == (rate > 0) and 1 or -1)
+    if abs(command) < c.learnCommand or held < c.learnHold or abs(accel) < c.learnAccel then return end
+    c[votesKey] = c[votesKey] + ((command > 0) == (accel > 0) and 1 or -1)
     c[countKey] = c[countKey] + 1
     if c[countKey] >= c.learnSamples then
         c[signKey] = c[votesKey] >= 0 and 1 or -1
@@ -156,10 +169,26 @@ function Controller:Step(dt, frame, dir)
     local live = self.prevFront and dt and dt > 1e-4
     if live then
         local d = Sub(front, self.prevFront)
-        self.yawSpeed = Dot(d, frame.right) / dt
-        self.pitchSpeed = Dot(d, frame.up) / dt
-        if self.lastSteer then Learn(self, "steer", self.lastSteer, self.yawSpeed) end
-        if self.lastPitch then Learn(self, "pitch", self.lastPitch, self.pitchSpeed) end
+        local yawSpeed, pitchSpeed = Dot(d, frame.right) / dt, Dot(d, frame.up) / dt
+        if self.lastSteer then
+            Learn(self, "steer", self.lastSteer, self.steerHeld or 0, (yawSpeed - self.yawSpeed) / dt)
+        end
+        if self.lastPitch then
+            Learn(self, "pitch", self.lastPitch, self.pitchHeld or 0, (pitchSpeed - self.pitchSpeed) / dt)
+        end
+        self.yawSpeed, self.pitchSpeed = yawSpeed, pitchSpeed
+        -- A wrong steer sign is stable facing away from the aim point; a right
+        -- one cannot stay there. Held too long, the sign (learned, given or
+        -- still the +1 assumption) is flipped and learning stops.
+        if abs(yawErr) > self.trapAngle then
+            self.trapped = (self.trapped or 0) + dt
+            if self.trapped >= self.trapTime then
+                self.steerSign, self.trapped, self.yawSum = -(self.steerSign or 1), 0, 0
+                self.flips = (self.flips or 0) + 1
+            end
+        else
+            self.trapped = 0
+        end
     end
     self.prevFront = front
 
@@ -193,11 +222,23 @@ function Controller:Step(dt, frame, dir)
     local steer = Clamp(ffYaw + self.yawGain * yawErr + self.yawDamping * (wantYaw - self.yawSpeed)
         + self.integral * (self.yawSum or 0), -self.maxSteer, self.maxSteer)
     local pitch = 0
-    if self.usePitch then
+    if self.usePitch and self.pitchHold then
+        if live then
+            self.pitchCommand = Clamp((self.pitchCommand or 0) + self.pitchHoldGain * pitchErr * dt,
+                -self.maxPitch, self.maxPitch)
+        end
+        pitch = self.pitchCommand or 0
+    elseif self.usePitch then
         local ffPitch = Clamp(wantPitch / self.pitchTurnRate, -self.maxFeedForward, self.maxFeedForward)
         pitch = Clamp(ffPitch + self.pitchGain * pitchErr + self.pitchDamping * (wantPitch - self.pitchSpeed)
             + self.integral * (self.pitchSum or 0), -self.maxPitch, self.maxPitch)
     end
+    local function Held(prev, held, now)
+        if prev and now ~= 0 and (prev > 0) == (now > 0) then return (held or 0) + (dt or 0) end
+        return 0
+    end
+    self.steerHeld = Held(self.lastSteer, self.steerHeld, steer)
+    self.pitchHeld = Held(self.lastPitch, self.pitchHeld, pitch)
     self.lastSteer, self.lastPitch = steer, pitch
     return steer * ss, pitch * ps, yawErr, pitchErr
 end
@@ -206,6 +247,7 @@ function Controller:Reset()
     self.prevFront, self.prevDir, self.lastSteer, self.lastPitch = nil, nil, nil, nil
     self.yawSpeed, self.pitchSpeed, self.dirYawRate, self.dirPitchRate = 0, 0, 0, 0
     self.yawSum, self.pitchSum = 0, 0
+    self.steerHeld, self.pitchHeld, self.pitchCommand, self.trapped = 0, 0, 0, 0
 end
 
 -- ---------------------------------------------------------------------------
@@ -604,10 +646,10 @@ function Gunner:Update(dt, move)
         local onTarget = off <= tolerance
         if onTarget then self.stats.onTarget = self.stats.onTarget + 1 end
         fire = onTarget and not self.hold and sol.distance <= self.maxRange and self:LineOfSight(t, muzzle)
-        self.lastSolution, self.lastOffAxis = sol, off
+        self.lastSolution, self.lastOffAxis, self.lastYawError, self.lastPitchError = sol, off, yawErr, pitchErr
     else
         self.controller:Reset()
-        self.lastSolution, self.lastOffAxis = nil, nil
+        self.lastSolution, self.lastOffAxis, self.lastYawError, self.lastPitchError = nil, nil, nil, nil
     end
     self:CountShots(t, fire, sol)
 

@@ -32,6 +32,7 @@ local home, shooterHome, targetHome
 local shots, hits, lastAmmo, lastHealth
 local legEnd, legDir = 0, 1
 local offSum, offCount, msSum, msCount = 0, 0, 0, 0
+local yawSum, pitchSum = 0, 0
 local started, done = false, false
 
 local PHASE_TIME = rawget(_G, "AimPhaseTime") or 45
@@ -65,10 +66,13 @@ local function EndPhase()
         local modes = {}
         for k, v in pairs(s.modes) do modes[#modes + 1] = k .. "=" .. v end
         table.sort(modes)
-        extra = string.format(" onTarget=%.2f meanOff=%.2fdeg steerSign=%s pitchSign=%s updateMs=%.3f modes=%s",
+        extra = string.format(" onTarget=%.2f meanOff=%.2fdeg meanYaw=%.2fdeg meanPitch=%.2fdeg steerSign=%s"
+            .. " flips=%d pitchSign=%s updateMs=%.3f modes=%s",
             s.updates > 0 and s.onTarget / s.updates or 0,
             offCount > 0 and math.deg(offSum / offCount) or -1,
-            tostring(gunner.controller.steerSign), tostring(gunner.controller.pitchSign),
+            offCount > 0 and math.deg(yawSum / offCount) or -1,
+            offCount > 0 and math.deg(pitchSum / offCount) or -1,
+            tostring(gunner.controller.steerSign), gunner.controller.flips or 0, tostring(gunner.controller.pitchSign),
             msCount > 0 and msSum / msCount or -1, table.concat(modes, ","))
         gunner:Stop()
         gunner = nil
@@ -91,6 +95,7 @@ local function StartPhase(index)
     SetVelocity(shooter, SetVector(0, 0, 0))
     SetVelocity(target, SetVector(0, 0, 0))
     shots, hits, offSum, offCount, msSum, msCount = 0, 0, 0, 0, 0, 0
+    yawSum, pitchSum = 0, 0
     phaseStart = elapsed
     legEnd, legDir = elapsed + NextLeg(), 1
     if name == "stock" then
@@ -137,8 +142,24 @@ function Update(dt)
         if elapsed < 3.0 then return end
         if not exu.HasVehicleControl() then Log("RESULT FIXTURE_FAIL vehicle control unavailable"); done = true; return end
         home = GetPosition(player)
-        shooterHome = Ground(home.x + 200, home.z + 200)
-        targetHome = Ground(home.x + 200, home.z + 200 + RANGE)
+        -- Level ground at both ends: a hover tank's nose reaches only ~15 degrees
+        -- up, and the first live run (target ~45 m higher at 150 m, and the
+        -- gunner sliding downhill) put the target out of the hull's reach.
+        local best
+        for _, o in ipairs({ { 200, 200 }, { -200, 200 }, { 200, -200 }, { -200, -200 }, { 0, 300 }, { 300, 0 } }) do
+            local sx, sz = home.x + o[1], home.z + o[2]
+            local sh, sn = GetTerrainHeightAndNormal(SetVector(sx, 0, sz))
+            for i = 0, 15 do
+                local a = i * math.pi / 8
+                local tx, tz = sx + RANGE * math.sin(a), sz + RANGE * math.cos(a)
+                local th, tn = GetTerrainHeightAndNormal(SetVector(tx, 0, tz))
+                local score = math.abs(th - sh) + 100 * ((1 - sn.y) + (1 - tn.y))
+                if not best or score < best.score then best = { score = score, s = { sx, sz }, t = { tx, tz } } end
+            end
+        end
+        shooterHome = Ground(best.s[1], best.s[2])
+        targetHome = Ground(best.t[1], best.t[2])
+        Log("geometry rise=%.1fm range=%d", targetHome.y - shooterHome.y, RANGE)
         shooter = BuildObject(rawget(_G, "AimShooter") or "svtank", 2, shooterHome)
         target = BuildObject(rawget(_G, "AimTarget") or "avtank", 3, targetHome)
         if not (IsValid(shooter) and IsValid(target)) then Log("RESULT FIXTURE_FAIL build"); done = true; return end
@@ -157,7 +178,10 @@ function Update(dt)
         local ok, reason = gunner:Update(dt)
         msSum, msCount = msSum + (GetTimeNow() - t0), msCount + 1
         if not ok then Log("gunner: %s", tostring(reason)) end
-        if gunner.lastOffAxis then offSum, offCount = offSum + gunner.lastOffAxis, offCount + 1 end
+        if gunner.lastOffAxis then
+            offSum, offCount = offSum + gunner.lastOffAxis, offCount + 1
+            yawSum, pitchSum = yawSum + math.abs(gunner.lastYawError), pitchSum + math.abs(gunner.lastPitchError)
+        end
     end
 
     local ammo, health = GetCurAmmo(shooter), GetCurHealth(target)

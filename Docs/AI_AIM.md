@@ -40,12 +40,20 @@ Each layer works on its own.
 
 **`Aim.NewController(opts)`** steers and pitches a craft onto a direction.
 `controller:Step(dt, frame, dir)` returns `steer, pitch, yawError, pitchError`.
-It is a PD loop on yaw and pitch error, plus a feed-forward of the aim point's
-own angular rate (so a moving aim point is tracked without lag) and a small
-integral that only runs within 0.1 rad of the aim point. Rates come from how far
-the nose moved since the last step, so no angular-velocity sign convention is
-assumed. When `steerSign` / `pitchSign` are not given, it learns them from the
-craft's first strong responses and flips a reversed axis for good.
+Yaw is a PD loop on the error, plus a feed-forward of the aim point's own
+angular rate (so a moving aim point is tracked without lag) and a small integral
+that only runs within 0.1 rad of the aim point. Pitch integrates its error into
+the command (`pitchHold`, default on): in the game the hover stabiliser holds the
+nose at an angle set by the pitch input, about 15� up at full input, so a PD loop
+leaves the nose short of a raised target. Rates come from how far the nose moved
+since the last step, so no angular-velocity sign convention is assumed.
+
+`pitchSign` defaults to `1` (live: positive pitch raises the nose). When
+`steerSign` is not given, it is learned from how the turn rate changes after a
+command has held its sign for 0.15 s, so a craft still turning when it is claimed
+does not teach it the wrong sign. A wrong steer sign holds the nose pointing away
+from the aim point; more than `trapAngle` (2.4 rad) of yaw error for `trapTime`
+(1.5 s) flips the sign (`controller.flips` counts it).
 
 **`Aim.NewBracket(opts)`** picks the lead multiplier `k` for each shot. `k` scales
 only the target's motion across the line of fire; motion toward or away from the
@@ -110,14 +118,17 @@ These numbers are starting points; they need tuning in the game.
 `tests/host/aim_test.lua` (run by `tests/linux/run.sh`; `EXU_AIM_VERBOSE=1` prints
 figures) checks the pieces and then drives the whole gunner against a fake `exu`
 and a hovercraft model: turn rate 1.6 rad/s at full steer (the live check's ~93째
-in one second), a 0.2 s response and one update of input lag, straight shots and
-a 2.5 m sphere target at 160 m.
+in one second), a 0.2 s response and one update of input lag, a nose angle that
+follows the pitch input (0.26 rad at full), straight shots and a 2.5 m sphere
+target at 160 m. It also replays the first live run's two failures: a gunner
+claimed while already turning (it used to learn the wrong steer sign and sit
+facing away), and a target 10� up (the nose stopped short and it never fired).
 
 In that model, at 30 updates a second:
 
 - a 60째 swing settles within 1째 in about 1.2 s with under 1째 overshoot; a 10째
   correction in about 0.8 s; with steering reversed, it learns the sign and settles
-  in about 1.6 s;
+  in about 1.9 s;
 - a steady strafer at 12 m/s, 100 m/s shots: 88% of shots hit with a true lead;
 - 1.3 s legs, 100 m/s shots (1.6 s flight): true lead 0%, bracketing 12%,
   bracketing with prediction 61%;
@@ -129,10 +140,13 @@ hover physics, turret-less aim cones, terrain and shot spread will all differ.
 
 ## What still needs the game
 
-- **Pitch.** Vehicle control's `pitch` input is not live-qualified, and
-  `pitchTurnRate` (1.0 rad/s) is a guess.
-- **Steering signs and turn rate.** Learned or assumed; the live fixture logs the
-  learned signs.
+- **Pitch.** The first live run showed positive pitch raises the nose and that
+  the input holds an angle (about 15� at full), not a rate; the hold gain (8) is
+  tuned in the model only. Targets higher than the nose reaches cannot be hit
+  along the hull.
+- **Steering signs and turn rate.** The first live run's `svtank` needed
+  `steerSign = -1` (positive steer turns left); with `+1` it sat facing away.
+  The fixture logs the learned sign and any flips.
 - **Settling from Lua.** Commands apply at the next native AI update. If the aim
   does not settle fast enough at the game's update rate, a native aim input (an
   aim point applied inside the vehicle control hook) is the next step.
@@ -152,14 +166,14 @@ with `ExuDllPath` and `ExuAimPath` prepended, following the live-test rules in
 OpenShim's `AGENTS.md` (take `bzr_livetest.lock`, use `BZRHarness.ps1`, back up and
 hash-restore replaced files). Single player.
 
-It builds an `svtank` gunner and an `avtank` strafer 150 m apart, 280 m from the
-player. The strafer is driven by vehicle control: it faces the gunner, holds range
+It builds an `svtank` gunner and an `avtank` strafer 150 m apart near the player,
+on the most level pair of spots it finds (logged as `geometry rise=`). The strafer is driven by vehicle control: it faces the gunner, holds range
 and strafes with 0.8 to 2.0 s legs (`AimLegs = 1.3` for a fixed rhythm), and never
 fires. Four 45 s phases: stock AI with an `Attack` order, then the gunner at
 `normal`, `hard` and `ace`. Each phase resets positions, refills ammo and keeps the
 strafer at full health. Each ends with a `[EXUAIM] RESULT` line in `BZLogger.txt`:
-shots, hits, rate, the share of updates on target, mean aim error, learned signs,
-Lua time per update and shots per mode.
+shots, hits, rate, the share of updates on target, mean aim error (total, yaw and
+pitch), signs and steer-sign flips, Lua time per update and shots per mode.
 
 Read it as:
 
@@ -168,8 +182,11 @@ Read it as:
    with `meanOff` above a few degrees), the aim is not settling from Lua. That is
    the case for a native aim input.
 3. `steerSign` / `pitchSign` of `-1`: those axes run opposite to the assumption.
-   Set them in `controller` options to skip learning.
-4. `shotSpeed` in the phase start line: it should match the weapon's ordnance.
+   Set them in `controller` options to skip learning. `flips` above 0 means the
+   learned steer sign was wrong and the trap check corrected it.
+4. `meanPitch` well above `meanYaw`: the target sits higher than the nose can
+   reach (check `geometry rise=`).
+5. `shotSpeed` in the phase start line: it should match the weapon's ordnance.
 
 The stock AI moves while it attacks and the gunner stands still, so stock gets a
 different firing position; also run it with `AimLegs = 1.3` and with a fast

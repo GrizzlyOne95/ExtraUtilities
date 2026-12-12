@@ -46,18 +46,24 @@ local function Solve(origin, targetPos, targetVel, speed, gravity, highArc)
 end
 
 -- Hovercraft model: yaw/pitch rate follows the command with a time constant
--- and one update of input lag (commands apply at the next native AI update).
--- `steerSign` is how the model maps a positive steer: -1 tests sign learning.
+-- one update of input lag (commands apply at the next native AI update), plus
+-- `lag` more. `steerSign` is how the model maps a positive steer: -1 tests sign
+-- learning. Pitch follows the game: the hover stabiliser holds the nose at
+-- about pitch * pitchAttitude radians, so the input sets an angle, not a rate
+-- (live: full input held ~0.26 rad). `pitchAttitude = false` makes pitch a
+-- rate like yaw. `yawRate` starts the craft already turning (left over from
+-- stock AI when the gunner claims it).
 local function Craft(opts)
     return {
         pos = opts.pos or V(0, 0, 0), vel = opts.vel or V(0, 0, 0),
         yaw = opts.yaw or 0, pitch = opts.pitch or 0,
-        yawRate = 0, pitchRate = 0,
+        yawRate = opts.yawRate or 0, pitchRate = 0,
         maxYawRate = opts.maxYawRate or 1.6,   -- live check: steer = 1 turned ~93 degrees in 1 s
         maxPitchRate = opts.maxPitchRate or 1.0,
         tau = opts.tau or 0.2,
         steerSign = opts.steerSign or 1, pitchSign = opts.pitchSign or 1,
-        pending = { steer = 0, pitch = 0 }, applied = { steer = 0, pitch = 0 },
+        lag = opts.lag or 0, pitchAttitude = (opts.pitchAttitude == nil) and 0.26 or opts.pitchAttitude,
+        pending = { steer = 0, pitch = 0 }, applied = { steer = 0, pitch = 0 }, queue = {},
     }
 end
 
@@ -72,10 +78,17 @@ local function CraftMatrix(c)
 end
 
 local function StepCraft(c, dt)
-    c.applied, c.pending = c.pending, c.applied
+    table.insert(c.queue, c.pending)
+    while #c.queue > c.lag do c.applied = table.remove(c.queue, 1) end
     local a = dt / (c.tau + dt)
     c.yawRate = c.yawRate + (c.applied.steer * c.steerSign * c.maxYawRate - c.yawRate) * a
-    c.pitchRate = c.pitchRate + (c.applied.pitch * c.pitchSign * c.maxPitchRate - c.pitchRate) * a
+    if c.pitchAttitude then
+        -- Nose eases toward the held angle; the rate is whatever that takes.
+        local want = c.applied.pitch * c.pitchSign * c.pitchAttitude
+        c.pitchRate = (want - c.pitch) * a / dt
+    else
+        c.pitchRate = c.pitchRate + (c.applied.pitch * c.pitchSign * c.maxPitchRate - c.pitchRate) * a
+    end
     c.yaw = c.yaw + c.yawRate * dt
     c.pitch = math.max(-0.6, math.min(0.6, c.pitch + c.pitchRate * dt))
     c.pos = V(c.pos.x + c.vel.x * dt, c.pos.y + c.vel.y * dt, c.pos.z + c.vel.z * dt)

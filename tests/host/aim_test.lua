@@ -221,6 +221,60 @@ do
         rLead, rBr, rPred, iLead, iBr)
 end
 
+-- Live failures (GOG, ai_aim_live.lua): a gunner claimed while still turning
+-- learned steerSign = +1 against a -1 craft and held its nose ~175 degrees
+-- off the target for whole phases; with the right sign, a target ~17 degrees
+-- up left the nose ~10 degrees low (pitch input sets an angle), so it never
+-- fired.
+local function Hunt(name, shooter, target, gunnerOpts, seconds)
+    local w = World({ shooter = shooter, target = target, seed = 5, shotSpeed = 150 })
+    gunnerOpts.env, gunnerOpts.shotSpeed = w.env, w.shotSpeed
+    local g = Aim.New(w.exu, "shooter", gunnerOpts)
+    g:SetTarget("target")
+    local dt, offSum, n, lateOff, lateN = 1 / 30, 0, 0, 0, 0
+    for i = 1, math.floor(seconds / dt) do
+        g:Update(dt)
+        w.Step(dt)
+        if g.lastOffAxis then
+            offSum, n = offSum + g.lastOffAxis, n + 1
+            if i * dt > seconds / 2 then lateOff, lateN = lateOff + g.lastOffAxis, lateN + 1 end
+        end
+    end
+    local mean, late = math.deg(offSum / math.max(n, 1)), math.deg(lateOff / math.max(lateN, 1))
+    say("%-34s fired %3d mean off %5.1f deg, late %4.1f, steerSign %s", name, w.fired, mean, late,
+        tostring(g.controller.steerSign))
+    return w, g, mean, late
+end
+
+do
+    -- Claimed while already swinging left at 2 rad/s toward a target 100
+    -- degrees left: the old rate-based learner read that swing as the answer
+    -- to its own first commands and settled on +1.
+    local a = math.rad(-100)
+    local w, g, mean = Hunt("claimed mid-turn, reversed steering",
+        { steerSign = -1, yawRate = -2 },
+        StaticTarget(V(150 * math.sin(a), 0, 150 * math.cos(a))), { difficulty = "normal" }, 20)
+    check(g.controller.steerSign == -1, "a craft still turning when claimed does not teach the wrong steer sign")
+    check(mean < 30 and w.fired > 0, "claimed mid-turn, it settles and fires")
+
+    -- A wrong sign is escaped even when it is given.
+    w, g = Hunt("given the wrong steer sign", { steerSign = -1 },
+        StaticTarget(V(0, 0, 150)), { difficulty = "normal", controller = { steerSign = 1 } }, 20)
+    check(g.controller.steerSign == -1 and (g.controller.flips or 0) >= 1, "a steer sign trapped facing away is flipped")
+    check(w.fired > 0, "after the flip it settles and fires")
+
+    -- Target 10 degrees up (inside the hull's ~15 degree reach), strafing.
+    local rng = Rng(31)
+    local up = Strafer(150, 12, function() return 0.8 + 1.2 * rng() end)
+    up.pos = V(0, 150 * math.tan(math.rad(10)), 150)
+    local wUp, _, _, late = Hunt("target 10 deg up, strafing", { steerSign = -1 }, up, { difficulty = "hard" }, 45)
+    check(wUp.fired > 0, "fires at a raised strafing target")
+    w = select(1, Hunt("target 10 deg up, static", { steerSign = -1 },
+        StaticTarget(V(0, 150 * math.tan(math.rad(10)), 150)), { difficulty = "hard" }, 10))
+    check(w.fired > 0, "pitch reaches a raised target and fires")
+    check(late < 4, "aim stays near a raised strafing target")
+end
+
 do -- gating and lifecycle
     local w = World({ target = StaticTarget(V(0, 0, 150)), los = false })
     local g = Aim.New(w.exu, "shooter", { env = w.env, shotSpeed = 100, difficulty = "ace" })
