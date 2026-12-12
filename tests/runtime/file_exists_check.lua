@@ -21,7 +21,7 @@ local function run(exu, stem, ext)
 
     assert(agrees(stem .. ext) == true)
     assert(agrees(stem .. ext) == true) -- again, now from the loaded-resource cache
-    assert(agrees("ivtank.odf") == true) -- stock archive asset
+    assert(agrees("avtank.odf") == true) -- stock archive asset
     assert(agrees(stem .. "_9" .. ext) == false)
     assert(agrees("exu_no_such_file.des") == false)
     assert(exu.FileExists("") == false and exu.FileExists("null.des") == false)
