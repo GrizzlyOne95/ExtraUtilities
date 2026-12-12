@@ -1,6 +1,6 @@
 -- Invoke from a live qualified mission with the newly built EXU module.
 -- No native hooks or object changes here: gameplay event validation is separate.
-return function(exu)
+local function run(exu)
     local function fails(fn) local ok = pcall(fn); assert(not ok, "expected Lua argument error") end
     local player = GetPlayerHandle()
     local pos = GetPosition(player)
@@ -20,3 +20,17 @@ return function(exu)
     fails(function() exu.GetPlayerSteam64(-1) end)
     print("[CAPABILITIES] absent Steam identity PASS;")
 end
+
+local check = { name = "capabilities_smoke", needs = { "player" } }
+
+-- Self-test contract (see exu_selftest.lua). An assert is a FAIL.
+function check.Run(exu)
+    run(exu)
+    return {
+        { "projection", "PASS", "WorldToScreen handle/vector/matrix agree; bad input is nil" },
+        { "steam_identity", "PASS", "absent player is nil; negative id raises" },
+    }
+end
+
+-- Old entry point: dofile(...)(exu) still runs the check directly.
+return setmetatable(check, { __call = function(_, ...) return run(...) end })

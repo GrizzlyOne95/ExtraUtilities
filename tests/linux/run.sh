@@ -87,6 +87,60 @@ test_weather_controller() {
     fail "no Lua interpreter found for tests/host/weather_controller_test.lua"
 }
 
+# The AI gunnery module reaches the game only through the exu table and stock
+# globals it is handed, so a fake of both plus a hovercraft model drives it.
+test_exu_aim() {
+    local lua
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            (cd "$ROOT" && "$lua" tests/host/aim_test.lua) \
+                || fail "exu_aim checks failed"
+            pass "AI gunnery module ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/aim_test.lua"
+}
+
+# The mocap recorder and the habit driver are checked the same way. The
+# recorder's log goes through tools/mocap_profile.py and the profile it makes
+# drives a tank again, so the three parts are checked end to end.
+test_exu_mocap() {
+    local lua tmp
+    python3 "$ROOT/tools/test_mocap_profile.py" >/dev/null 2>&1 \
+        || fail "tools/test_mocap_profile.py failed"
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            tmp="$(mktemp -d)"
+            (cd "$ROOT" && EXU_MOCAP_LOG="$tmp/BZLogger.txt" "$lua" tests/host/mocap_habit_test.lua) \
+                || fail "exu_mocap / exu_habit checks failed"
+            python3 "$ROOT/tools/mocap_profile.py" "$tmp/BZLogger.txt" -o "$tmp/profile.lua" \
+                || fail "mocap_profile.py could not read the recorder's log"
+            (cd "$ROOT" && EXU_HABIT_PROFILE="$tmp/profile.lua" "$lua" tests/host/mocap_habit_test.lua) \
+                || fail "a recorded profile did not drive the habit module"
+            rm -rf "$tmp"
+            pass "mocap recorder, profile tool and habit driver ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/mocap_habit_test.lua"
+}
+
+# exu_persist reaches the game only through the exu table and the stock
+# IsNetGame / IsValid globals, so fakes of those cover its replay rules.
+test_persist() {
+    local lua
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            (cd "$ROOT" && "$lua" tests/host/persist_test.lua) \
+                || fail "persist checks failed"
+            pass "persist module ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/persist_test.lua"
+}
+
 # The in-game pilot FSM capture script only reaches the game through the exu
 # table it is handed, so a fake one walks it through a whole session.
 test_pilot_fsm_capture() {
@@ -209,6 +263,26 @@ test_script_syntax() {
     pass "installer and host scripts parse"
 }
 
+# The tests/runtime/ fixtures only run inside the game, so without this a syntax
+# error in one would first show up during a live test. Lua 5.1 is what Redux runs.
+test_runtime_lua_syntax() {
+    command -v lua5.1 >/dev/null 2>&1 || fail "Lua 5.1 is required to syntax-check tests/runtime/*.lua"
+    local scripts=("$ROOT"/tests/runtime/*.lua)
+    [[ -e "${scripts[0]}" ]] || fail "no tests/runtime/*.lua scripts found"
+    lua5.1 - "${scripts[@]}" <<'LUA' || fail "a tests/runtime/*.lua script does not compile under Lua 5.1"
+local bad = 0
+for i = 1, #arg do
+    local chunk, err = loadfile(arg[i])
+    if not chunk then
+        io.stderr:write(err, "\n")
+        bad = bad + 1
+    end
+end
+os.exit(bad == 0 and 0 or 1)
+LUA
+    pass "runtime Lua fixtures compile (${#scripts[@]} scripts, Lua 5.1)"
+}
+
 test_steam_path_override() {
     # shellcheck source=scripts/steam_game_paths.sh
     source "$ROOT/scripts/steam_game_paths.sh"
@@ -262,6 +336,30 @@ test_bad_game_path_rejected() {
     pass "--game-path validation"
 }
 
+# The in-game self-test (tests/runtime/exu_selftest.lua) and the contract of
+# the runtime checks it runs, against a fake exu.
+test_exu_selftest() {
+    local lua
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            (cd "$ROOT" && "$lua" tests/host/exu_selftest_test.lua) \
+                || fail "exu self-test checks failed"
+            pass "exu self-test runner ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/exu_selftest_test.lua"
+}
+
+# The self-test must never ship: squish.py packages Workshop/, so nothing
+# there may name or load it.
+test_selftest_not_shipped() {
+    local hits
+    hits="$(grep -rIl 'exu_selftest' "$ROOT/Workshop" || true)"
+    [[ -z "$hits" ]] || fail "Workshop/ references exu_selftest: $hits"
+    pass "self-test stays out of Workshop/"
+}
+
 test_python_tools
 test_native_hud_trace
 test_weather_textures
@@ -271,9 +369,15 @@ test_console_registry
 test_native_hud_controller
 test_ring_gauge
 test_weather_controller
+test_exu_aim
+test_exu_mocap
+test_persist
 test_pilot_fsm_capture
+test_exu_selftest
+test_selftest_not_shipped
 test_weather_particle_color_contract
 test_script_syntax
+test_runtime_lua_syntax
 test_installer_marker
 test_backup_pruning
 test_steam_path_override

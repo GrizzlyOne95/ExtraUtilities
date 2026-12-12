@@ -247,6 +247,30 @@ Those are either transient, pointer-based, multiplayer-sensitive, or not yet bac
 
 A sequel mission can restore gameplay intent after reconstruction—for example, assign restored units to groups, issue Defend/Goto/Patrol commands, or relabel key structures.
 
+## Settings after a saved game loads
+
+Most EXU setters are not saved by the game: a load puts back the map's own fog, light and sky, and a mission has to set its EXU changes again from `Load()`. Two Workshop modules do that for you:
+
+- `exu_weather`: `Weather.Save()` returns the controller's state as plain values for the mission's `Save()`, and `Weather.Load(saved)` rebuilds the weather at the strength it was saved at, with no fade-in. It takes the loaded map's fog as its baseline.
+- `exu_persist`: `Persist.Record(setter, key, ...)` calls `exu.<setter>(...)` and remembers it; `Persist.Save()` and `Persist.Load(saved)` carry the calls through a save. It accepts only setters on its lists: local visuals (fog, ambient and sun light, sky) are replayed anywhere, and the few gameplay setters it knows (`SetPortable`, `SetMaxScrapHold`) are refused while `IsNetGame()` is true.
+
+```lua
+local Weather = require("exu_weather")
+local Persist = require("exu_persist")
+
+function Save()
+    M.persist = Persist.Save()
+    M.weather = Weather.Save()
+    return M
+end
+
+function Load(state)
+    M = state
+    Persist.Load(M.persist)   -- first, so the weather takes this fog as its baseline
+    Weather.Load(M.weather)
+end
+```
+
 ## Native `.sav` pipeline: future extension
 
 EXU already has a `SaveGame` bridge to Battlezone's native serializer. Native-save parsing is intentionally **not** part of continuity format 1.

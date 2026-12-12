@@ -288,6 +288,29 @@ error("This is a definition file, use require(\"exu\")")
 --- @field fps FpsAnimationApi
 local exu = {}
 
+--- Functions that have not been tested in game yet: they come from offline reverse
+--- engineering and host checks only. Keys are function names and every value is true.
+--- A name leaves this table once its live test passes. Each listed function's
+--- description starts with "Experimental:". tools/validate_hardening.py checks that this
+--- table, the tags and the runtime table in src/luaexport.cpp agree.
+--- ```lua
+--- if exu.EXPERIMENTAL.SetUnitTint then print("SetUnitTint has not been tested in game") end
+--- ```
+--- @type table<string, boolean>
+exu.EXPERIMENTAL = {
+    SetUnitTint = true,
+    ClearUnitTint = true,
+    SetTeamColor = true,
+    ClearTeamColor = true,
+    IsUnderConstruction = true,
+    GetActiveConstructions = true,
+    SetUnitAggression = true,
+    GetUnitAggression = true,
+    ClearUnitAggression = true,
+    GetSelectedBuildOption = true,
+    SetTechBuildingNetworkEnabled = true,
+}
+
 --- Enums
 --- DO NOT USE THE RAW VALUES YOUR CODE WILL BE UNREADABLE
 
@@ -5692,6 +5715,28 @@ function exu.GetAIMapBorder() end
 --- @return boolean ok false when unsupported
 function exu.SetAIMapBorder(enabled) end
 
+--- Writes text to one fixed file, `logs\exu_selftest.txt` in the game folder,
+--- which OpenShim's troubleshooting bundle collects with the other logs. The
+--- caller cannot choose a name or path. `newReport = true` starts a report:
+--- the file is emptied and a header of native facts is written first (EXU
+--- version, engine build and build profile, whether native patches are
+--- enabled, store, Wine version, Proton). Later calls append. Each call adds
+--- whole lines: carriage returns are dropped, other non-printable bytes
+--- become `?`, and a final newline is added. A call may write at most 16 KiB
+--- and a report at most 256 KiB; the write that would pass the cap writes one
+--- `TRUNCATED report size cap reached` line instead and later appends are
+--- refused until a new report starts. Local to this machine, any mission or
+--- network mode. Used by `tests/runtime/exu_selftest.lua`.
+--- ```lua
+--- exu.WriteDiagnosticReport("render " .. tostring(exu.GetEffectiveRenderProfile()), true)
+--- exu.WriteDiagnosticReport("SUMMARY fail=0")
+--- ```
+--- @param text string
+--- @param newReport boolean? true to empty the file and write the header first
+--- @return boolean ok
+--- @return string? error why nothing (or only the cap line) was written
+function exu.WriteDiagnosticReport(text, newReport) end
+
 --- Sets a craft's pilot eject ratio. Per object; in multiplayer the death roll
 --- runs on the owning machine, so set it there.
 --- Multiplayer: owner
@@ -6371,6 +6416,7 @@ function exu.AllowAiStrandedCredit(allowed) end
 --- @return boolean accepted false when OpenShim is missing or hooks did not install
 function exu.AllowDepotMultiUnitService(allowed) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Lets OpenShim's tech buildings (`classLabel = "techbuilding"`, `requireName`
 --- prerequisites) take effect in this network-game mission. Off by default in
 --- network games; every peer must opt in. Cleared on mission reset. Ignored in
@@ -6775,6 +6821,7 @@ function exu.SetSurfaceMaterial(target, index, name) end
 --- @return integer changedPasses
 function exu.SetMaterialShaderVector(material, parameter, x, y, z, w, technique, pass, group) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Tints one object's entity without touching shared materials. Each sub-entity gets its own
 --- owned clone (one per sub-entity; shares the 1024 surface-material cap with CloneSurfaceMaterial,
 --- so a tint fails once the pool is full). Tints of destroyed objects are pruned on the next Set call. Where `<material>_tm` (a masked
@@ -6796,12 +6843,14 @@ function exu.SetMaterialShaderVector(material, parameter, x, y, z, w, technique,
 --- @return boolean
 function exu.SetUnitTint(h, r, g, b, strength) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Restores the object's original sub-entity materials and releases the tint clones.
 --- Multiplayer: local
 --- @param h Handle
 --- @return boolean true when a tint was removed
 function exu.ClearUnitTint(h) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Applies SetUnitTint to every current object of `team` (via AllObjects/GetTeamNum). Objects
 --- created later are not tinted automatically: call again, or call SetUnitTint from AddObject.
 --- Multiplayer: local
@@ -6813,6 +6862,7 @@ function exu.ClearUnitTint(h) end
 --- @return integer tinted number of objects tinted
 function exu.SetTeamColor(team, r, g, b, strength) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Applies ClearUnitTint to every current object of `team`.
 --- Multiplayer: local
 --- @param team integer
@@ -7013,6 +7063,7 @@ function exu.TogglePower(handle, powered) end
 --- (more at lower values); target lead scales by d*.5 - .5 (none at 1, full at 3); 2+ jinks after being hit,
 --- 3+ dodges the target's line of fire and uses special defensive weapons, 4 dodges incoming ordnance.
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Pins one unit's AI difficulty instead of the stock choice (global difficulty for enemy AI, 4 for the
 --- player's team and in multiplayer). Applies on the unit's next AI tick. Ranges and retarget period are
 --- exu.SetAiUnitTuning. Local only: in multiplayer every peer's script must set the same value.
@@ -7027,6 +7078,7 @@ function exu.TogglePower(handle, powered) end
 --- true for any live object, but only AI-tasked craft read it (buildings and pilots without a UnitTask ignore it)
 function exu.SetUnitAggression(handle, params) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- The unit's aggression override, or nil when it runs on the stock difficulty.
 --- ```lua
 --- local a = exu.GetUnitAggression(GetHandle("ace"))
@@ -7036,6 +7088,7 @@ function exu.SetUnitAggression(handle, params) end
 --- @return UnitAggression|nil
 function exu.GetUnitAggression(handle) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Releases a unit's aggression override; its next AI tick uses the stock difficulty again.
 --- Multiplayer: every-machine
 --- ```lua
@@ -7165,6 +7218,7 @@ function exu.SetBuildTimeLeft(h, seconds) end
 --- @return string? odf
 function exu.GetBuildingOdf(h) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- The build item the local player has highlighted in a producer's build menu
 --- but not yet confirmed, or nil. The engine keeps this per producer in its
 --- mode list. Only a ConstructionRig (item chosen, placement pending) or an
@@ -7193,6 +7247,7 @@ function exu.GetSelectedBuildOption(producer) end
 --- @field timeLeft number? Seconds left, 0 once due.
 --- @field progress number? 0..1 from timeLeft and the ODF build time; nil when that time is not positive.
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- True when h is a Producer whose build the engine is advancing this frame (deployed, busy, buildClass set).
 --- The engine has no GameObject for the thing being built until it finishes: Producer::UpdateBuild
 --- (2.2.301 0x5AEE30) only draws a ConstructionBlob, and FinishBuild (0x5AF160) creates the object.
@@ -7206,6 +7261,7 @@ function exu.GetSelectedBuildOption(producer) end
 --- @return boolean building
 function exu.IsUnderConstruction(h) end
 
+--- Experimental: not yet tested in game. Listed in exu.EXPERIMENTAL until a live test passes.
 --- Every build the engine is advancing this frame, one entry per producer (see exu.IsUnderConstruction).
 --- Scans the object table, so call it on demand or a few times a second, not every frame for many scripts.
 --- Empty table when nothing is building or on an unsupported executable.

@@ -52,6 +52,7 @@
 #include "Game/ExplosionEvents.h"
 #include "Exports.h"
 #include "Util/BuildValidation.h"
+#include "Util/DiagnosticReportApi.h"
 #include "Util/Logging.h"
 #include "Util/RuntimeGate.h"
 #include "Util/Soundtrack.h"
@@ -614,6 +615,33 @@ namespace ExtraUtilities::Lua
 		// Announce that version to other players through OpenShim's version
 		// handshake (exu.AllPeersMatchExu). A no-op on an older OpenShim.
 		Patches::AnnounceExuVersionToOpenShim();
+
+		// exu.EXPERIMENTAL: functions that shipped without an in-game test
+		// (offline RE and host checks only), as a set of names. Each one's entry
+		// in Definitions/ExtraUtils.lua starts with "--- Experimental:", and
+		// tools/validate_hardening.py checks that the lists agree. Remove a name
+		// once its live test passes.
+		static const char* const experimentalApis[] = {
+			"SetUnitTint",
+			"ClearUnitTint",
+			"SetTeamColor",
+			"ClearTeamColor",
+			"IsUnderConstruction",
+			"GetActiveConstructions",
+			"SetUnitAggression",
+			"GetUnitAggression",
+			"ClearUnitAggression",
+			"GetSelectedBuildOption",
+			"SetTechBuildingNetworkEnabled",
+		};
+		constexpr int experimentalCount = static_cast<int>(sizeof(experimentalApis) / sizeof(experimentalApis[0]));
+		lua_createtable(L, 0, experimentalCount);
+		for (const char* name : experimentalApis)
+		{
+			lua_pushboolean(L, 1);
+			lua_setfield(L, -2, name);
+		}
+		lua_setfield(L, exuIdx, "EXPERIMENTAL");
 
 		MakeEnums(L, exuIdx);
 		PlayerControls::RegisterConstants(L, exuIdx);
@@ -1232,6 +1260,9 @@ namespace ExtraUtilities::Lua
 			{ "GetTimeDiff", &SmallCalls::GetTimeDiff },
 			{ "GetAIMapBorder", &SmallCalls::GetAIMapBorder },
 			{ "SetAIMapBorder", &SmallCalls::SetAIMapBorder },
+
+			// Diagnostics: logs\exu_selftest.txt only (Util/DiagnosticReport.h)
+			{ "WriteDiagnosticReport", &DiagnosticReportApi::WriteDiagnosticReport },
 
 			// Play Options
 			{ "GetAutoLevel",	 &PlayOption::GetAutoLevel },

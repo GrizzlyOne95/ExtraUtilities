@@ -1,4 +1,4 @@
-return function(exu)
+local function run(exu)
     local function fails(fn) local ok = pcall(fn); assert(not ok, "expected Lua argument error") end
     local hits, changed = {}, 0
     assert(exu.RegisterConsoleCommand("test.echo", function(args) hits[#hits+1] = args end))
@@ -36,3 +36,14 @@ return function(exu)
     fails(function() exu.RegisterConsoleVariable("bad", 0, {min=2,max=1}) end)
     print("[CAPABILITIES] console PASS;")
 end
+
+local check = { name = "console_registry_smoke" }
+
+-- Self-test contract (see exu_selftest.lua). An assert is a FAIL.
+function check.Run(exu)
+    run(exu)
+    return { { "commands_and_variables", "PASS", "register, execute, typed variables, errors, unregister" } }
+end
+
+-- Old entry point: dofile(...)(exu) still runs the check directly.
+return setmetatable(check, { __call = function(_, ...) return run(...) end })
