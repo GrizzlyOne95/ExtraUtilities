@@ -378,7 +378,7 @@ end
 
 -- file_exists_check through its contract, on lcbench's own TRN by default.
 do
-    local present = { ["lcbench.trn"] = true, ["ivtank.odf"] = true }
+    local present = { ["lcbench.trn"] = true, ["avtank.odf"] = true }
     local exu = {
         FileExists = function(name)
             assert(type(name) == "string", "name")
