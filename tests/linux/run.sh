@@ -336,6 +336,30 @@ test_bad_game_path_rejected() {
     pass "--game-path validation"
 }
 
+# The in-game self-test (tests/runtime/exu_selftest.lua) and the contract of
+# the runtime checks it runs, against a fake exu.
+test_exu_selftest() {
+    local lua
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            (cd "$ROOT" && "$lua" tests/host/exu_selftest_test.lua) \
+                || fail "exu self-test checks failed"
+            pass "exu self-test runner ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/exu_selftest_test.lua"
+}
+
+# The self-test must never ship: squish.py packages Workshop/, so nothing
+# there may name or load it.
+test_selftest_not_shipped() {
+    local hits
+    hits="$(grep -rIl 'exu_selftest' "$ROOT/Workshop" || true)"
+    [[ -z "$hits" ]] || fail "Workshop/ references exu_selftest: $hits"
+    pass "self-test stays out of Workshop/"
+}
+
 test_python_tools
 test_native_hud_trace
 test_weather_textures
@@ -349,6 +373,8 @@ test_exu_aim
 test_exu_mocap
 test_persist
 test_pilot_fsm_capture
+test_exu_selftest
+test_selftest_not_shipped
 test_weather_particle_color_contract
 test_script_syntax
 test_runtime_lua_syntax

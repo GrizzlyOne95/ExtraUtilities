@@ -1,7 +1,7 @@
 -- Invoke from a live mission with the newly built EXU module, the player in a
 -- craft and at least one friendly craft nearby: dofile(...)(exu, friendlyHandle).
 -- Prints one [SMALLCALLS] line per call; items marked LOOK need a human eye or ear.
-return function(exu, friendly)
+local function run(exu, friendly)
     local function fails(fn) local ok = pcall(fn); assert(not ok, "expected Lua argument error") end
     local function say(fmt, ...) print(string.format("[SMALLCALLS] " .. fmt, ...)) end
     local player = GetPlayerHandle()
@@ -152,3 +152,21 @@ return function(exu, friendly)
     say("AI map border PASS")
 
 end
+
+local check = { name = "bzx_smallcalls_check", needs = { "player" } }
+
+-- Self-test contract (see exu_selftest.lua). An assert is a FAIL. Without
+-- ctx.args.friendly the player's own craft stands in for the friendly unit.
+function check.Run(exu, ctx)
+    run(exu, ctx.args.friendly)
+    return {
+        { "calls", "PASS", "messages, sounds, eject ratio, scrap field, satellite, unit voice, settings, clock, portable, AI map border" },
+        { "messages", "LOOK", "message list emptied, then eight [colour] lines in their colours" },
+        { "scrap_field", "LOOK", "scrap 30 m east of the player" },
+        { "unit_voice", "LOOK", "the friendly unit's attack voice played (only if it is on your team)" },
+        { "clock", "LOOK", "GetCurDate in BZLogger.txt matches the system clock" },
+    }
+end
+
+-- Old entry point: dofile(...)(exu, friendlyHandle) still runs the check directly.
+return setmetatable(check, { __call = function(_, ...) return run(...) end })
