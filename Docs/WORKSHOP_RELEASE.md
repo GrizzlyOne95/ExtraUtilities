@@ -8,7 +8,7 @@ The Workshop uploader consumes:
 
 - everything under `Workshop/` - `squish.py` walks that folder recursively, so a file
   added there ships without any change here. It currently holds `ExtraUtilities.ini`,
-  `RequireFix.lua`, `monkey.jpg`, and the weather set (`exu_weather.lua`,
+  `RequireFix.lua`, `monkey.jpg`, `exu_persist.lua`, and the weather set (`exu_weather.lua`,
   `exu_weather.particle`, `exu_weather.material`, the Ogre-particle shaders/program,
   and the four `exu_*.png` textures).
 - everything under `Definitions/` and `Release/`
@@ -23,8 +23,8 @@ The Workshop uploader consumes:
 - `Release/exu.dll` and `Release/exu.pdb` go to `Bin/` (the build fails if either is missing);
 - `Workshop/` is copied to the `Build/` root, keeping any subfolders;
 - `Definitions/` is copied to `Build/Definitions/`;
-- `RequireFix.lua`, `exu_weather.lua` and `ExtraUtils.lua` are moved to `Scripts/`, and
-  `monkey.jpg` to `Assets/`.
+- `RequireFix.lua`, `exu_weather.lua`, `exu_persist.lua`, `exu_ring_gauge.lua` and
+  `ExtraUtils.lua` are moved to `Scripts/`, and `monkey.jpg` to `Assets/`.
 
 Two sources that would land on the same path (compared case-insensitively) fail the build
 instead of silently overwriting each other. The script resolves paths from its own location,

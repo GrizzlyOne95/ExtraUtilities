@@ -87,6 +87,21 @@ test_weather_controller() {
     fail "no Lua interpreter found for tests/host/weather_controller_test.lua"
 }
 
+# exu_persist reaches the game only through the exu table and the stock
+# IsNetGame / IsValid globals, so fakes of those cover its replay rules.
+test_persist() {
+    local lua
+    for lua in lua5.1 lua5.4 lua luajit; do
+        if command -v "$lua" >/dev/null 2>&1; then
+            (cd "$ROOT" && "$lua" tests/host/persist_test.lua) \
+                || fail "persist checks failed"
+            pass "persist module ($lua)"
+            return
+        fi
+    done
+    fail "no Lua interpreter found for tests/host/persist_test.lua"
+}
+
 # The in-game pilot FSM capture script only reaches the game through the exu
 # table it is handed, so a fake one walks it through a whole session.
 test_pilot_fsm_capture() {
@@ -271,6 +286,7 @@ test_console_registry
 test_native_hud_controller
 test_ring_gauge
 test_weather_controller
+test_persist
 test_pilot_fsm_capture
 test_weather_particle_color_contract
 test_script_syntax
