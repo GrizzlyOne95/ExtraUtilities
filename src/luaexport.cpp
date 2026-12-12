@@ -612,6 +612,33 @@ namespace ExtraUtilities::Lua
 		lua_pushstring(L, version.c_str());
 		lua_setfield(L, exuIdx, "VERSION");
 
+		// exu.EXPERIMENTAL: functions that shipped without an in-game test
+		// (offline RE and host checks only), as a set of names. Each one's entry
+		// in Definitions/ExtraUtils.lua starts with "--- Experimental:", and
+		// tools/validate_hardening.py checks that the lists agree. Remove a name
+		// once its live test passes.
+		static const char* const experimentalApis[] = {
+			"SetUnitTint",
+			"ClearUnitTint",
+			"SetTeamColor",
+			"ClearTeamColor",
+			"IsUnderConstruction",
+			"GetActiveConstructions",
+			"SetUnitAggression",
+			"GetUnitAggression",
+			"ClearUnitAggression",
+			"GetSelectedBuildOption",
+			"SetTechBuildingNetworkEnabled",
+		};
+		constexpr int experimentalCount = static_cast<int>(sizeof(experimentalApis) / sizeof(experimentalApis[0]));
+		lua_createtable(L, 0, experimentalCount);
+		for (const char* name : experimentalApis)
+		{
+			lua_pushboolean(L, 1);
+			lua_setfield(L, -2, name);
+		}
+		lua_setfield(L, exuIdx, "EXPERIMENTAL");
+
 		MakeEnums(L, exuIdx);
 		PlayerControls::RegisterConstants(L, exuIdx);
 		ForgetForeignStockBindings(L);

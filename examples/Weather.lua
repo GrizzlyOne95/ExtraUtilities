@@ -26,6 +26,10 @@ local exu = require("exu")
 local Weather = require("exu_weather")
 
 function Start()
+    -- On a map with no atmosphere, pass { airless = true } and rain and mist
+    -- are refused; { allowedProfiles = { "dust" } } limits a map to a list.
+    -- Density (0.25-1) comes from the player's exu_weather/Density setting,
+    -- which a mission can replace with { density = 0.5 }.
     Weather.Init()
 
     -- Profiles: "clear", "rain_light", "rain_heavy", "dust", "mist".
@@ -43,6 +47,21 @@ function Update(dt)
     -- Intensity scales the current profile without changing which one it is,
     -- so this thins the same storm out rather than swapping to a lighter one.
     -- Weather.SetIntensity(0.4)
+end
+
+-- Particle systems do not survive a saved game, and a load puts the map's own
+-- fog back. Save the controller's state and hand it back on load: the weather
+-- comes back at the strength it was saved at, with no fade-in.
+local M = {}
+
+function Save()
+    M.weather = Weather.Save()
+    return M
+end
+
+function Load(state)
+    M = state or {}
+    Weather.Load(M.weather)
 end
 
 -- Call this from a mission-owned teardown/reload path if that mission has one.
