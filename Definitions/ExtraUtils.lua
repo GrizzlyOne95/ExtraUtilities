@@ -6441,6 +6441,8 @@ function exu.OpenShimAllPeersMatch() end
 --- unknown rather than false. Independent of `exu.OpenShimAllPeersMatch`: check
 --- both when a feature needs the same OpenShim build and the same EXU. Late
 --- joiners take a moment to announce.
+--- With the handshake switched off (kill switch, or it failed to install) it
+--- returns false, not nil.
 --- ```lua
 --- if exu.AllPeersMatchExu() == false then print("players run different EXU versions") end
 --- ```
