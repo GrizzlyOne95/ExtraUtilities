@@ -2,6 +2,10 @@
 
 Extra Utilities (EXU) is a native Lua extension for Battlezone 98 Redux. It adds engine, renderer, UI, object, multiplayer, and gameplay controls that are not exposed by the stock mission API.
 
+<p align="center">
+  <img src="Open_Community_Patch_rel.svg" alt="Open Community Patch" width="500">
+</p>
+
 EXU targets the 32-bit Windows build of Battlezone 98 Redux 2.2.301, including that same Win32 `exu.dll` under Proton/Wine. It does not support a native Linux or macOS game binary, or Battlezone 1.5. Native addresses and hooks are build-specific and must be revalidated when the game updates.
 
 The compatibility policy covers Windows/GOG, Windows/Steam, Linux/Steam via Proton, and Linux/GOG through a compatible Wine/Proton prefix. Each affected runtime needs its own validation; see the shared [platform compatibility policy](Docs/BZR_PLATFORM_COMPATIBILITY.md).
