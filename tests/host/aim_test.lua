@@ -314,6 +314,14 @@ do -- gating and lifecycle
         GetODFFloat = function(_, s, k) if s == "OrdnanceClass" and k == "shotSpeed" then return 200, true end return 0, false end }
     check(Aim.ShotSpeedFromOdf(env, "h", 0) == 200, "shot speed from the weapon and ordnance ODFs")
     check(Aim.ShotSpeedFromOdf({}, "h", 0) == nil, "no ODF access gives nil")
+
+    -- Weapon-pitch elevation (HoverCraft::Simulate sets weaponPitch = inputs.pitch * 0.5 rad).
+    local level = { right = V(1, 0, 0), up = V(0, 1, 0), front = V(0, 0, 1) }
+    local cWp = Aim.NewController({ weaponPitchScale = 0.5, pitchSign = 1 })
+    local _, pCmd, _, bErr = cWp:Step(1 / 30, level, Aim.Vec.Unit(V(0, math.sin(0.1), math.cos(0.1))))
+    check(near(pCmd, 0.2, 1e-6) and near(bErr, 0, 1e-6), "weaponPitchScale aims the barrel directly on frame 1")
+    local _, pClamp, _, bErrClamp = cWp:Step(1 / 30, level, Aim.Vec.Unit(V(0, math.sin(0.7), math.cos(0.7))))
+    check(near(pClamp, 1.0, 1e-6) and near(bErrClamp, 0.2, 1e-6), "weaponPitchScale clamps pitch input and reports residual barrel error")
 end
 
 if failures > 0 then

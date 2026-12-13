@@ -165,7 +165,7 @@ function Update(dt)
         if not (IsValid(shooter) and IsValid(target)) then Log("RESULT FIXTURE_FAIL build"); done = true; return end
         local ok, reason = exu.ClaimVehicleControl(target)
         if not ok then Log("RESULT FIXTURE_FAIL claim strafer: %s", tostring(reason)); done = true; return end
-        strafer = Aim.NewController({ usePitch = false })
+        strafer = Aim.NewController({ usePitch = false, steerSign = -1 })
         started = true
         StartPhase(1)
         return

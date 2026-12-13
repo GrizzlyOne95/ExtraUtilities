@@ -121,11 +121,14 @@ local CONTROLLER_DEFAULTS = {
     trapAngle = 2.4,      -- radians of yaw error that, held for trapTime, mean the steer sign is wrong
     trapTime = 1.5,
     usePitch = true,
-    -- Live: hover pitch input sets a nose angle, not a rate (the stabiliser
-    -- held the nose ~7 deg up against a 10 deg error under a PD loop; full
-    -- input held ~15 deg). The command integrates the pitch error instead.
+    -- Live: HoverCraft::Simulate sets craft->weaponPitch (+0x280) =
+    -- inputs.pitch * 0.5 rad every frame, and Wingman::UpdateWeaponAim tilts
+    -- the barrels by that angle relative to the hull. Setting pitch directly
+    -- from pitchErr / weaponPitchScale aims the barrel immediately while the
+    -- hull follows; set weaponPitchScale = 0 for a hull-fixed weapon.
+    weaponPitchScale = 0.5,
     pitchHold = true,
-    pitchHoldGain = 8.0,  -- command per radian-second of pitch error
+    pitchHoldGain = 8.0,  -- command per radian-second of pitch error (when weaponPitchScale == 0)
 }
 
 local Controller = {}
@@ -222,7 +225,11 @@ function Controller:Step(dt, frame, dir)
     local steer = Clamp(ffYaw + self.yawGain * yawErr + self.yawDamping * (wantYaw - self.yawSpeed)
         + self.integral * (self.yawSum or 0), -self.maxSteer, self.maxSteer)
     local pitch = 0
-    if self.usePitch and self.pitchHold then
+    local barrelPitchErr = pitchErr
+    if self.usePitch and (self.weaponPitchScale or 0) > 0 then
+        pitch = Clamp(pitchErr / self.weaponPitchScale, -self.maxPitch, self.maxPitch)
+        barrelPitchErr = pitchErr - pitch * self.weaponPitchScale
+    elseif self.usePitch and self.pitchHold then
         if live then
             self.pitchCommand = Clamp((self.pitchCommand or 0) + self.pitchHoldGain * pitchErr * dt,
                 -self.maxPitch, self.maxPitch)
@@ -240,7 +247,7 @@ function Controller:Step(dt, frame, dir)
     self.steerHeld = Held(self.lastSteer, self.steerHeld, steer)
     self.pitchHeld = Held(self.lastPitch, self.pitchHeld, pitch)
     self.lastSteer, self.lastPitch = steer, pitch
-    return steer * ss, pitch * ps, yawErr, pitchErr
+    return steer * ss, pitch * ps, yawErr, barrelPitchErr
 end
 
 function Controller:Reset()
@@ -518,6 +525,7 @@ function Aim.New(exu, h, opts)
     g.env = opts.env or DefaultEnv()
     local cOpts = { maxSteer = g.difficulty.maxSteer }
     for k, v in pairs(opts.controller or {}) do cOpts[k] = v end
+    if opts.env == nil and cOpts.steerSign == nil then cOpts.steerSign = -1 end
     g.controller = Aim.NewController(cOpts)
     g.useBracket = g.difficulty.bracket
     if opts.bracket == false then g.useBracket = false end
@@ -653,7 +661,18 @@ function Gunner:Update(dt, move)
     if sol then
         local yawErr, pitchErr
         steer, pitch, yawErr, pitchErr = self.controller:Step(dt, frame, sol.dir)
-        local off = Aim.OffAxis(frame, sol.dir)
+        local aimFrame = frame
+        local wpScale = self.controller.usePitch and (self.controller.weaponPitchScale or 0) or 0
+        if wpScale > 0 then
+            local wp = pitch * (self.controller.pitchSign or 1) * wpScale
+            local cw, sw = math.cos(wp), math.sin(wp)
+            aimFrame = {
+                right = frame.right,
+                front = Add(Scale(frame.front, cw), Scale(frame.up, sw)),
+                up = Sub(Scale(frame.up, cw), Scale(frame.front, sw)),
+            }
+        end
+        local off = Aim.OffAxis(aimFrame, sol.dir)
         local tolerance = self.fireAngle
             or math.atan(self.targetRadius * (self.difficulty.fireSlack or 1.5) / max(sol.distance, 1))
         local onTarget = off <= tolerance
