@@ -458,9 +458,10 @@ local function DefaultEnv()
     }
 end
 
--- Best-effort shot speed and gravity from a slot's weapon and ordnance ODFs
--- ([WeaponClass] ordName, then [OrdnanceClass] shotSpeed). Returns nil when
--- the ODF chain cannot be read; pass shotSpeed explicitly then.
+-- Best-effort shot speed and ordnance lifeSpan from a slot's weapon and
+-- ordnance ODFs ([WeaponClass] ordName, then [OrdnanceClass] shotSpeed and
+-- lifeSpan). Returns nil when the ODF chain cannot be read; pass shotSpeed
+-- explicitly then.
 function Aim.ShotSpeedFromOdf(env, h, slot)
     env = env or DefaultEnv()
     if not (env.GetWeaponClass and env.OpenODF and env.GetODFString and env.GetODFFloat) then return nil end
@@ -474,7 +475,9 @@ function Aim.ShotSpeedFromOdf(env, h, slot)
     if not oodf then return nil end
     local speed, ok = env.GetODFFloat(oodf, "OrdnanceClass", "shotSpeed")
     if not ok or not speed or speed <= 0 then return nil end
-    return speed
+    local lifeSpan, hasLife = env.GetODFFloat(oodf, "OrdnanceClass", "lifeSpan")
+    if not hasLife or not lifeSpan or lifeSpan <= 0 then lifeSpan = nil end
+    return speed, lifeSpan
 end
 
 local GUNNER_DEFAULTS = {
@@ -484,6 +487,7 @@ local GUNNER_DEFAULTS = {
     gravity = 0,             -- m/s^2 for lobbed ordnance
     highArc = false,
     inheritVelocity = 0,     -- fraction of the shooter's velocity a shot keeps
+    leadVertical = false,    -- hovercraft bob over terrain; extrapolating vel.y misses high/low
     targetRadius = 3.0,      -- metres, for the "inside the target" fire test
     maxRange = 400,          -- no fire beyond this
     checkLineOfSight = true,
@@ -522,7 +526,12 @@ function Aim.New(exu, h, opts)
     g.tracker = Aim.NewTracker(g.difficulty.reactionDelay)
     g.errYaw, g.errPitch, g.errFromYaw, g.errFromPitch, g.errStart = 0, 0, 0, 0, nil
     g.stats = { shots = 0, updates = 0, firing = 0, onTarget = 0, modes = {} }
-    g.shotSpeed = g.shotSpeed or Aim.ShotSpeedFromOdf(g.env, h, g.slot)
+    local odfSpeed, odfLife = Aim.ShotSpeedFromOdf(g.env, h, g.slot)
+    g.shotSpeed = g.shotSpeed or odfSpeed
+    g.lifeSpan = g.lifeSpan or odfLife
+    if g.shotSpeed and g.lifeSpan and opts.maxRange == nil then
+        g.maxRange = min(g.maxRange, g.shotSpeed * g.lifeSpan)
+    end
     return g
 end
 
@@ -585,6 +594,7 @@ function Gunner:Solve(t, muzzle, ownVel, frame)
     local pos, vel = self.tracker:Perceive(t)
     if not pos then return nil end
     local relVel = Sub(vel, Scale(ownVel, self.inheritVelocity))
+    if not self.leadVertical then relVel = V(relVel.x, 0, relVel.z) end
     local los = Sub(pos, muzzle)
     local lateral, across = Aim.SplitLateral(los, relVel)
     self.bracket:Observe(t, lateral)
@@ -595,8 +605,11 @@ function Gunner:Solve(t, muzzle, ownVel, frame)
     local k, mode = 1, "lead"
     if self.useBracket then k, mode = self.bracket:Choose(t, lateral, flight) end
     if (self.difficulty.leadNoise or 0) > 0 then
-        local r = env.random or math.random
-        k = k + (r() * 2 - 1) * self.difficulty.leadNoise
+        if self.shotLeadNoise == nil then
+            local r = env.random or math.random
+            self.shotLeadNoise = (r() * 2 - 1) * self.difficulty.leadNoise
+        end
+        k = k + self.shotLeadNoise
     end
     local leadVel = Aim.LeadVelocity(relVel, across, lateral, k)
     local dir, intercept, flightTime = exu.ComputeFiringSolution(muzzle, pos, leadVel, self.shotSpeed, self.gravity, self.highArc)
@@ -645,7 +658,8 @@ function Gunner:Update(dt, move)
             or math.atan(self.targetRadius * (self.difficulty.fireSlack or 1.5) / max(sol.distance, 1))
         local onTarget = off <= tolerance
         if onTarget then self.stats.onTarget = self.stats.onTarget + 1 end
-        fire = onTarget and not self.hold and sol.distance <= self.maxRange and self:LineOfSight(t, muzzle)
+        local inReach = sol.distance <= self.maxRange and (not self.lifeSpan or sol.flightTime <= self.lifeSpan)
+        fire = onTarget and not self.hold and inReach and self:LineOfSight(t, muzzle)
         self.lastSolution, self.lastOffAxis, self.lastYawError, self.lastPitchError = sol, off, yawErr, pitchErr
     else
         self.controller:Reset()
@@ -689,6 +703,7 @@ function Gunner:CountShots(t, fire, sol)
         local mode = self.lastShotMode or (sol and sol.mode) or "lead"
         self.stats.modes[mode] = (self.stats.modes[mode] or 0) + 1
         self.bracket:OnShot()
+        self.shotLeadNoise = nil
     end
     -- The shot just counted left with the previous update's aim.
     self.lastShotMode = sol and sol.mode or nil
