@@ -44,7 +44,7 @@ Yaw is a PD loop on the error, plus a feed-forward of the aim point's own
 angular rate (so a moving aim point is tracked without lag) and a small integral
 that only runs within 0.1 rad of the aim point. Pitch integrates its error into
 the command (`pitchHold`, default on): in the game the hover stabiliser holds the
-nose at an angle set by the pitch input, about 15� up at full input, so a PD loop
+nose at an angle set by the pitch input, about 15° up at full input, so a PD loop
 leaves the nose short of a raised target. Rates come from how far the nose moved
 since the last step, so no angular-velocity sign convention is assumed.
 
@@ -64,9 +64,9 @@ direction changes; `bracket:Choose(t, lateralSpeed, flightTime)` returns `k, mod
 | Mode | When | k |
 |---|---|---|
 | `hesitate` | slower than `moveSpeed` (3 m/s) across the line | 1 |
-| `commit` | one direction longer than `commitTime` (2.5 s) or 1.6 × its usual leg | 1 |
+| `commit` | one direction longer than `commitTime` (2.5 s) or 1.6 Ã— its usual leg | 1 |
 | `lead` | its rhythm says it will not reverse before the shot lands, or (no rhythm yet) the shot is faster than `bracketMinFlight` (0.8 s) | 1 |
-| `predict` | a regular rhythm says it reverses mid-flight | `(2·untilReversal − flight) / flight`, clamped to ±1 |
+| `predict` | a regular rhythm says it reverses mid-flight | `(2Â·untilReversal âˆ’ flight) / flight`, clamped to Â±1 |
 | `bracket` | it may reverse mid-flight | `pattern`, default `1.5, 0.25` alternating |
 
 `predict` needs two observed intervals and a spread within half the mean leg.
@@ -105,9 +105,9 @@ It fires when the aim error is inside the target's angular size times
 
 | Preset | Reaction delay | Aim error | Lead noise | Max steer | Fire slack | Bracket |
 |---|---|---|---|---|---|---|
-| `easy` | 0.60 s | 0.050 rad | ±0.35 | 0.6 | 2.0 | off |
-| `normal` | 0.35 s | 0.025 rad | ±0.20 | 0.8 | 1.5 | on |
-| `hard` | 0.20 s | 0.012 rad | ±0.10 | 1.0 | 1.2 | on |
+| `easy` | 0.60 s | 0.050 rad | Â±0.35 | 0.6 | 2.0 | off |
+| `normal` | 0.35 s | 0.025 rad | Â±0.20 | 0.8 | 1.5 | on |
+| `hard` | 0.20 s | 0.012 rad | Â±0.10 | 1.0 | 1.2 | on |
 | `ace` | 0.10 s | 0.004 rad | 0 | 1.0 | 1.0 | on |
 
 Aim error wanders smoothly to a new random offset every `errorPeriod` seconds.
@@ -117,16 +117,16 @@ These numbers are starting points; they need tuning in the game.
 
 `tests/host/aim_test.lua` (run by `tests/linux/run.sh`; `EXU_AIM_VERBOSE=1` prints
 figures) checks the pieces and then drives the whole gunner against a fake `exu`
-and a hovercraft model: turn rate 1.6 rad/s at full steer (the live check's ~93°
+and a hovercraft model: turn rate 1.6 rad/s at full steer (the live check's ~93Â°
 in one second), a 0.2 s response and one update of input lag, a nose angle that
 follows the pitch input (0.26 rad at full), straight shots and a 2.5 m sphere
 target at 160 m. It also replays the first live run's two failures: a gunner
 claimed while already turning (it used to learn the wrong steer sign and sit
-facing away), and a target 10� up (the nose stopped short and it never fired).
+facing away), and a target 10° up (the nose stopped short and it never fired).
 
 In that model, at 30 updates a second:
 
-- a 60° swing settles within 1° in about 1.2 s with under 1° overshoot; a 10°
+- a 60Â° swing settles within 1Â° in about 1.2 s with under 1Â° overshoot; a 10Â°
   correction in about 0.8 s; with steering reversed, it learns the sign and settles
   in about 1.9 s;
 - a steady strafer at 12 m/s, 100 m/s shots: 88% of shots hit with a true lead;
@@ -140,13 +140,21 @@ hover physics, turret-less aim cones, terrain and shot spread will all differ.
 
 ## What still needs the game
 
-- **Pitch.** The first live run showed positive pitch raises the nose and that
-  the input holds an angle (about 15� at full), not a rate; the hold gain (8) is
-  tuned in the model only. Targets higher than the nose reaches cannot be hit
-  along the hull.
-- **Steering signs and turn rate.** The first live run's `svtank` needed
-  `steerSign = -1` (positive steer turns left); with `+1` it sat facing away.
-  The fixture logs the learned sign and any flips.
+- **Pitch.** `HoverCraft::Simulate` (`0x004EE6E0`) sets `craft->weaponPitch`
+  (`+0x280`) to `inputs.pitch * 0.5` rad every frame, and
+  `Wingman::UpdateWeaponAim` (`0x004EB590`) tilts every weapon barrel by that
+  angle relative to the hull. Driving `inputs.pitch` with a hull-pitch
+  integrator (`pitchHold`) tilted the barrels ~3× too high (`0/25` hits at
+  120 m on a stationary tank). Setting `inputs.pitch = pitchErr / 0.5` directly
+  (`weaponPitchScale = 0.5`, default) and measuring off-axis error against the
+  tilted barrel lifted the 120 m stationary hit rate to `21/25 (84%)`.
+- **Steering signs and turn rate.** Redux hovercraft always use `steerSign = -1`
+  (positive steer turns left); `Aim.New` now defaults to `-1` in live sessions
+  (`opts.env == nil`) while keeping sign learning when `steerSign` is unset on
+  standalone controllers or test mocks.
+- **Range in `ai_aim_live.lua`.** `svtank`'s `gatstab` (`rocket.odf`) has
+  `shotSpeed = 150`, `lifeSpan = 1.0` (`maxReach = 150 m`), and stock `Attack`
+  closes to ~72 m while the stationary `exu_aim` gunner stays at `AimRange`.
 - **Settling from Lua.** Commands apply at the next native AI update. If the aim
   does not settle fast enough at the game's update rate, a native aim input (an
   aim point applied inside the vehicle control hook) is the next step.
