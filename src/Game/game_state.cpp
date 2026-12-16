@@ -110,12 +110,25 @@ namespace ExtraUtilities
 				return anchorsMatched;
 			}
 
+			// The cursor state is system wide: with another window in front it
+			// says nothing about our menu, so only the foreground game counts.
 			bool IsCursorVisible() noexcept
 			{
+				if (!IsGameWindowForeground())
+					return false;
 				CURSORINFO info{};
 				info.cbSize = sizeof(info);
 				return GetCursorInfo(&info) && (info.flags & CURSOR_SHOWING) != 0;
 			}
+		}
+
+		bool IsGameWindowForeground() noexcept
+		{
+			DWORD processId = 0;
+			const HWND foreground = GetForegroundWindow();
+			return foreground != nullptr &&
+				GetWindowThreadProcessId(foreground, &processId) != 0 &&
+				processId == GetCurrentProcessId();
 		}
 
 		const char* DescribeScreenType(uint32_t screenType) noexcept

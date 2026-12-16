@@ -62,6 +62,8 @@ namespace ExtraUtilities
 		bool SetChatOnEnter(bool enabled) noexcept;
 		bool TryGetTextEntryDebugState(TextEntryDebugState& outState) noexcept;
 		bool IsPauseMenuOpen() noexcept;
+		// True while a window of this process is the foreground window.
+		bool IsGameWindowForeground() noexcept;
 		bool TryGetPauseMenuDebugState(PauseMenuDebugState& outState) noexcept;
 		const char* DescribeScreenType(uint32_t screenType) noexcept;
 	}
