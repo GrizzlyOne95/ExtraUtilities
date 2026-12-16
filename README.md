@@ -130,6 +130,8 @@ Workshop-source metadata is kept in `Workshop/`, `workshop_description.txt`, and
 
 ## Credits
 
+Everyone who helped with OpenShim, Extra Utilities, and Campaign Reimagined is listed in the [full community credits](https://github.com/GrizzlyOne95/Battlezone98Redux_Shim#credits). Credits specific to this repository:
+
 - **VTrider** — original EXU implementation and much of the native script-extender foundation.
 - **GrizzlyOne95** — ongoing maintenance, integrations, rendering features, and stability work.
 - **Janne** — original Lua DLL project that helped establish the approach.
