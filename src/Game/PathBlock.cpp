@@ -968,6 +968,38 @@ namespace ExtraUtilities::PathBlock
 			return false;
 		}
 
+		// True only when the quad map was read in full and does not hold the
+		// object. The stock add stores nothing for an object without a bounding
+		// box (a marker with no solid mesh), and the stock delete then clears the
+		// rectangle its uninitialized locals describe. Perimeter objects load
+		// their area before the lookup, so they are safe.
+		bool HasNoStoredArea(void* gameObject)
+		{
+			M::Grid grid;
+			std::uint8_t* cells = nullptr;
+			ObjectView view;
+			if (!ReadGrid(grid, cells) || !ReadObject(gameObject, view, false) || view.category == kPerimeterCategory)
+				return false;
+			std::vector<AreaEntry> entries(256);
+			for (int attempt = 0; attempt < 3; ++attempt)
+			{
+				const int count = ReadAreaMapSeh(Addr::BuildingAreaMap, entries.data(), static_cast<int>(entries.size()));
+				if (count < 0)
+					return false;
+				if (count <= static_cast<int>(entries.size()))
+				{
+					for (int i = 0; i < count; ++i)
+					{
+						if (entries[i].key == gameObject)
+							return false;
+					}
+					return true;
+				}
+				entries.resize(static_cast<std::size_t>(count) + 64);
+			}
+			return false;
+		}
+
 		void __cdecl BlockCellsStub(void* gameObject, bool block)
 		{
 			const auto original = reinterpret_cast<BlockCellsFn>(Addr::BlockCells);
@@ -979,14 +1011,23 @@ namespace ExtraUtilities::PathBlock
 			g_inStub = true;
 			M::CellRect removed;
 			bool haveRemoved = false;
+			bool skip = false;
 			try
 			{
 				if (!block)
+				{
 					haveRemoved = FindAreaRect(gameObject, removed);
+					skip = !haveRemoved && HasNoStoredArea(gameObject);
+				}
 			}
 			catch (...)
 			{
 				haveRemoved = false;
+			}
+			if (skip)
+			{
+				g_inStub = false;
+				return;
 			}
 
 			original(gameObject, block);

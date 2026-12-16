@@ -75,6 +75,7 @@ Both use vertex-order normals, never the stored GEO "plane" values (not normals)
 - **Stub:** calls the stock function first. If the object, or any flagged object overlapping its rectangle, is flagged, it then recomputes that rectangle.
   - On removal the rectangle comes from `buildingArea` before the stock call erases it.
   - Stock unblocking clears the whole rectangle, including other buildings' bits. The recompute restores them.
+  - An object without a bounding box (stock `obcmmi`, Campaign Reimagined's `crping`) is never stored in `buildingArea`. The stock removal then clears a rectangle read from uninitialized memory, so the stub skips it. OpenShim does the same when it owns the hook.
 - **Load order:** EXU is loaded by mission Lua, normally after `ProcessBuildings`. `luaopen_exu` therefore runs a refresh pass over every flagged object already in `buildingArea`. When EXU loads before the grid exists, the `ProcessBuildings` site goes through the stub instead.
 - **`exu.pathing.Refresh()`** repeats the pass at any time.
 - **Unload:** the patches are removed when the Lua state closes. The grid keeps its last state until the map unloads.
