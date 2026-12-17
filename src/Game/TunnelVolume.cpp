@@ -127,6 +127,30 @@ namespace ExtraUtilities::PathBlock
 			}
 		}
 
+		// The same inside the shell sweep 0x00480470: a shell in a bore is under
+		// the terrain, where the stock test ends every one that moves down.
+		void __declspec(naked) ShellHeightStub()
+		{
+			__asm
+			{
+				push dword ptr [esp + 0x18]   // normal
+				push dword ptr [esp + 0x18]   // height (esp moved by 4)
+				push dword ptr [ebp - 0x08]
+				push dword ptr [ebp - 0x0C]
+				push dword ptr [ebp - 0x10]
+				push dword ptr [ebp - 0x14]
+				push dword ptr [ebp - 0x18]
+				push dword ptr [ebp - 0x1C]
+				call TunnelFloor
+				add esp, 0x20
+				test al, al
+				jz stock
+				ret
+			stock:
+				jmp dword ptr [g_heightAndNormal]
+			}
+		}
+
 		int __cdecl CellHitStub(int cx, int cz, double x, double y, double z,
 			float dx, float dy, float dz, float* t, float* normal)
 		{
@@ -245,6 +269,7 @@ namespace ExtraUtilities::PathBlock
 
 		InlinePatch g_sites[] = {
 			InlinePatch(Addr::FloorHeightCall, CallTo(Addr::FloorHeightCall, &FloorHeightStub), BasicPatch::Status::INACTIVE, { 0xE8, 0x75, 0x07, 0x34, 0x00 }),
+			InlinePatch(Addr::ShellHeightCall, CallTo(Addr::ShellHeightCall, &ShellHeightStub), BasicPatch::Status::INACTIVE, { 0xE8, 0x26, 0x52, 0x30, 0x00 }),
 			InlinePatch(Addr::DrawHeightScaleA, ScaleCall(Addr::DrawHeightScaleA), BasicPatch::Status::INACTIVE, { 0xF3, 0x0F, 0x2A, 0xC0, 0xF3, 0x0F, 0x59, 0x05, 0x38, 0x25, 0x8A, 0x00 }),
 			InlinePatch(Addr::DrawHeightScaleB, ScaleCall(Addr::DrawHeightScaleB), BasicPatch::Status::INACTIVE, { 0xF3, 0x0F, 0x2A, 0xC0, 0xF3, 0x0F, 0x59, 0x05, 0x38, 0x25, 0x8A, 0x00 }),
 			InlinePatch(Addr::DrawHeightCallA, CallTo(Addr::DrawHeightCallA, &DrawHeightStub), BasicPatch::Status::INACTIVE, { 0xE8, 0xAF, 0x34, 0x00, 0x00 }),

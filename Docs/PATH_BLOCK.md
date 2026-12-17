@@ -77,6 +77,7 @@ EXU redirects the seven `call AddCliffForce` sites (`WallPushCall*` in `exu.json
 `tunnelTop` is the height, in metres from the object's origin, below which terrain inside the piece does not count. "Inside" follows the collision faces (1 m samples of the lowest and highest face), not the bounding box, so bent pieces work. For a piece whose origin is at ground level, use a value just under 0: the hover code looks ahead at the craft's current height, so a craft high on the ramp must already be inside. The map may then have a hill over the piece. Hooks are active only while the map has such an object (`TunnelVolume.cpp`):
 
 - **Floor query** (`FloorHeightCall`, in 0x00444F70, shared by hover craft, pilots and debris): inside, the terrain is skipped and the piece's own floor wins.
+- **Shells** (`ShellHeightCall`, in 0x00480470): the game ends a shell that is under the terrain and moving down. Inside a tunnel it flies on.
 - **Terrain rays** (`CellHitCall*`): hits inside are ignored. Terrain faces are one-sided, so only the step at the mouth matters.
 - **Drawing** (`DrawHeight*`): the first hill vertices above a mouth get no valid height, so the triangles across the opening are not drawn. The map must carve the ramp down to the floor right up to the mouth, and the model must cover the first 5 m behind it.
 - **Grid:** bore cells drop the hill's cliff and slope bits, also when OpenShim owns the footprints.

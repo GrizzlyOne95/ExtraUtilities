@@ -2730,6 +2730,14 @@
         "pattern": null,
         "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook sites."
       },
+      "ShellHeightCall": {
+        "address": "0x00480505",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call HeightAndNormal in the shell sweep 0x00480470: a shell under the terrain that moves down counts as a hit. Parent frame: x, y, z are doubles at [ebp-0x1C], [ebp-0x14], [ebp-0x0C].",
+        "pattern": "E8 26 52 30 00 83 C4 18 F3 0F 5A 45 B0",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
       "FloorHeightCall": {
         "address": "0x00444FB6",
         "type": "hook site (5 bytes: call rel32)",
