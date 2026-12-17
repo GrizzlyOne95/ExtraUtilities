@@ -68,6 +68,8 @@ namespace ExtraUtilities::MobileArtillery
 		constexpr int kStateWait = 3;
 		constexpr int kStateAttack = 7;
 		// Craft
+		constexpr std::size_t kCarrier = 0x1A0;
+		constexpr std::size_t kCarrierWeapons = 0x18; // five of them
 		constexpr std::size_t kHitOnMeTime = 0x1E8;
 		constexpr std::size_t kLastVictim = 0x1F8;
 		constexpr std::size_t kLastVictimTime = 0x1FC;
@@ -185,6 +187,18 @@ namespace ExtraUtilities::MobileArtillery
 				controls[i] = 0.0f;
 		}
 
+		// Stock DoAttack takes the first weapon without checking there is one.
+		bool HasWeapon(void* owner) noexcept
+		{
+			void* carrier = Field<void*>(owner, kCarrier);
+			if (carrier == nullptr)
+				return false;
+			for (std::size_t i = 0; i < 5; ++i)
+				if (Field<void*>(carrier, kCarrierWeapons + i * 4) != nullptr)
+					return true;
+			return false;
+		}
+
 		void Attack(void* process, const Config& config)
 		{
 			const auto stock = reinterpret_cast<ProcessFn>(Addr::DoAttack);
@@ -192,6 +206,13 @@ namespace ExtraUtilities::MobileArtillery
 			const std::uint32_t targetHandle = Field<std::uint32_t>(process, kTargetHandle);
 			void* target = BZR::GameObject::GetObj(targetHandle);
 			const auto isFriend = reinterpret_cast<FriendFn>(Addr::IsFriend);
+			if (!HasWeapon(owner))
+			{
+				DeleteTask(process);
+				ClearControls(owner);
+				Field<int>(process, kNextState) = kStateWait;
+				return;
+			}
 			if (target == nullptr || isFriend(owner, target))
 			{
 				DeleteTask(process);
@@ -246,7 +267,7 @@ namespace ExtraUtilities::MobileArtillery
 			const int before = Field<int>(process, kNextState);
 			stock(process);
 			Field<float>(Field<void*>(owner, kSim), kSteer + 8) = Core::Strafe(unit.state, now);
-			if (before == 0 && Field<int>(process, kNextState) == kStateWait && Field<void*>(owner, 0x1A0) != nullptr)
+			if (before == 0 && Field<int>(process, kNextState) == kStateWait)
 			{
 				// Too high or too far for this mortar: keep the order, move closer.
 				Field<int>(process, kNextState) = 0;
@@ -264,10 +285,12 @@ namespace ExtraUtilities::MobileArtillery
 				reinterpret_cast<ProcessFn>(Previous(process, 0x68))(process);
 		}
 
-		// Stock artillery has no task to free here; a mobile one may.
+		// Stock artillery has no task to free here; a mobile one may. An entry
+		// alone proves nothing: a dead unit leaves one and its address is reused.
 		void Clean(void* process, std::size_t offset)
 		{
-			if (g_units.erase(process) != 0)
+			g_units.erase(process);
+			if (Mobile(process) != nullptr)
 				DeleteTask(process);
 			else
 				reinterpret_cast<ProcessFn>(Previous(process, offset))(process);
@@ -335,6 +358,9 @@ namespace ExtraUtilities::MobileArtillery
 					return false;
 				const std::uintptr_t current = *reinterpret_cast<const std::uintptr_t*>(slot.vtable + slot.offset);
 				HMODULE owner = nullptr;
+				// Hooked again since: that hook may lead back to these stubs.
+				if (slot.previous != 0 && current != slot.previous)
+					return false;
 				if (current != slot.stock &&
 					(!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
 						 reinterpret_cast<const char*>(current), &owner) ||
