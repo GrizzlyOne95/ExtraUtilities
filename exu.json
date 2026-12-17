@@ -2769,6 +2769,67 @@
         "pattern": "E8 6B F5 FF FF 83 C4 34",
         "pattern_kind": "code",
         "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "BuildingRayHit": {
+        "address": "0x00445380",
+        "type": "function: int __cdecl(float x, float y, float z, float dx, float dy, float dz, void* node, float maxDistance, int* hitObject, float* distance, float* normal, int, int)",
+        "description": "Ray against one object's collision faces, both sides.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook site."
+      },
+      "FloorRayCall": {
+        "address": "0x0044511E",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call BuildingRayHit in the shared floor query 0x00444F70 (ray straight down from 1 m above the position).",
+        "pattern": "E8 5D 02 00 00 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "GridHeightRaw": {
+        "address": "0x0077D640",
+        "type": "function: int __cdecl(int gridX, int gridZ)",
+        "description": "Raw terrain height of a grid vertex, in 0.1 m.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17."
+      },
+      "TerrainChanged": {
+        "address": "0x00777730",
+        "type": "function: void __cdecl(int gridX0, int gridZ0, int gridX1, int gridZ1)",
+        "description": "Marks the drawn terrain in a grid rectangle for a height refresh (craters, building levelling).",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17."
+      },
+      "DrawHeightCallA": {
+        "address": "0x0077A18C",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call GridHeightRaw in the full terrain vertex fill.",
+        "pattern": "E8 AF 34 00 00 83 C4 08",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "DrawHeightCallB": {
+        "address": "0x0077A60D",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call GridHeightRaw in the terrain height refresh.",
+        "pattern": "E8 2E 30 00 00 83 C4 08",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "DrawHeightScaleA": {
+        "address": "0x0077A194",
+        "type": "patch site (12 bytes)",
+        "description": "cvtsi2ss xmm0, eax; mulss xmm0, [0.1f] after DrawHeightCallA.",
+        "pattern": "F3 0F 2A C0 F3 0F 59 05 38 25 8A 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "DrawHeightScaleB": {
+        "address": "0x0077A615",
+        "type": "patch site (12 bytes)",
+        "description": "cvtsi2ss xmm0, eax; mulss xmm0, [0.1f] after DrawHeightCallB.",
+        "pattern": "F3 0F 2A C0 F3 0F 59 05 38 25 8A 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       }
     },
     "Plant": {
