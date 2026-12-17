@@ -24,7 +24,7 @@
 namespace ExtraUtilities::EngineAddresses
 {
 	inline constexpr const char* kCatalogVersion = "2.2.301";
-	inline constexpr unsigned kEntryCount = 456u;
+	inline constexpr unsigned kEntryCount = 460u;
 
 	struct BuildAddresses
 	{
@@ -43,7 +43,7 @@ namespace ExtraUtilities::EngineAddresses
 
 	namespace Builds
 	{
-		// 2.2.301 (base build): 456 of 456 entries
+		// 2.2.301 (base build): 460 of 460 entries
 		inline constexpr uint32_t k0_2_2_301_Stamps[] = { 0x58D9D6CCu };
 		inline constexpr uintptr_t k0_2_2_301_Table[kEntryCount] =
 		{
@@ -423,6 +423,10 @@ namespace ExtraUtilities::EngineAddresses
 			0x005B690Bu, // PathBlock::PlanCallB
 			0x006010F5u, // PathBlock::PlanCallC
 			0x0045D398u, // PathBlock::AiStepCall
+			0x00480C5Au, // PathBlock::ModelHitCall
+			0x00445380u, // PathBlock::ModelHit
+			0x006040EBu, // PathBlock::SightCall
+			0x00784620u, // PathBlock::TerrainRay
 			0x005A43EEu, // PathBlock::ClearShotCall
 			0x00480A30u, // PathBlock::ShotBlocked
 			0x004436C0u, // Plant::ClsnSounds
@@ -509,7 +513,7 @@ namespace ExtraUtilities::EngineAddresses
 	// Base build first, then exu.json build_overlays in file order.
 	inline constexpr BuildAddresses kBuilds[] =
 	{
-		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 456u, true, nullptr, 0u }
+		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 460u, true, nullptr, 0u }
 	};
 	inline constexpr size_t kBuildCount = sizeof(kBuilds) / sizeof(kBuilds[0]);
 
@@ -1411,216 +1415,224 @@ namespace ExtraUtilities::EngineAddresses
 		// code: mov eax, [edx+1Ch]; call eax (5 bytes)
 		inline const uintptr_t& AiStepCall = g_activeTable[375];
 		// code: call rel32
-		inline const uintptr_t& ClearShotCall = g_activeTable[376];
+		inline const uintptr_t& ModelHitCall = g_activeTable[376];
+		// function: int __cdecl(float x, y, z, dx, dy, dz, const Collision*, float t, OBJ76** part, float* tOut, float* normal, float radius, int useMesh)
+		inline const uintptr_t& ModelHit = g_activeTable[377];
+		// code: call rel32
+		inline const uintptr_t& SightCall = g_activeTable[378];
+		// function: int __cdecl(double x, double y, double z, float dx, float dy, float dz, float* t, float* normal)
+		inline const uintptr_t& TerrainRay = g_activeTable[379];
+		// code: call rel32
+		inline const uintptr_t& ClearShotCall = g_activeTable[380];
 		// bool __cdecl(const float* from, const float* direction, float* t, float* out, GameObject* object, float radius)
-		inline const uintptr_t& ShotBlocked = g_activeTable[377];
+		inline const uintptr_t& ShotBlocked = g_activeTable[381];
 	}
 
 	namespace Plant
 	{
 		// hook site (6 bytes: push ebp; mov ebp,esp; sub esp,0x2C)
-		inline const uintptr_t& ClsnSounds = g_activeTable[378];
+		inline const uintptr_t& ClsnSounds = g_activeTable[382];
 		// hook site (9 bytes: push ebp; mov ebp,esp; sub esp,0xD0)
-		inline const uintptr_t& OrdnanceHit = g_activeTable[379];
+		inline const uintptr_t& OrdnanceHit = g_activeTable[383];
 		// hook site (10 bytes: cmp dword ptr [eax+0x8028], 0x400)
-		inline const uintptr_t& CreateChunkletPoolCheck = g_activeTable[380];
+		inline const uintptr_t& CreateChunkletPoolCheck = g_activeTable[384];
 		// hook site (9 bytes: push ebp; mov ebp,esp; sub esp,0x124)
-		inline const uintptr_t& BuildingExplode = g_activeTable[381];
+		inline const uintptr_t& BuildingExplode = g_activeTable[385];
 		// function: void __cdecl(OBJ76* obj, uint32 flags)
-		inline const uintptr_t& ObjSetFlag = g_activeTable[382];
+		inline const uintptr_t& ObjSetFlag = g_activeTable[386];
 		// function: void __cdecl(OBJ76* obj)
-		inline const uintptr_t& RemoveLightSource = g_activeTable[383];
+		inline const uintptr_t& RemoveLightSource = g_activeTable[387];
 		// function: ExplosionClass* __cdecl(uint32 nameLo, uint32 nameHi)
-		inline const uintptr_t& ExplosionFind = g_activeTable[384];
+		inline const uintptr_t& ExplosionFind = g_activeTable[388];
 		// function: void __thiscall(ExplosionClass* self, MAT_3D* transform, OBJ76* owner), ret 8
-		inline const uintptr_t& ExplosionBuild = g_activeTable[385];
+		inline const uintptr_t& ExplosionBuild = g_activeTable[389];
 		// function: void __cdecl(VECTOR_3D* position, int count)
-		inline const uintptr_t& MakeScrapField = g_activeTable[386];
+		inline const uintptr_t& MakeScrapField = g_activeTable[390];
 		// function: bool __thiscall(ParameterDB* self, uint32 sectionHash, uint32 keyHash, bool* out, bool defaultValue), ret 0x10
-		inline const uintptr_t& ParameterDbGetBool = g_activeTable[387];
+		inline const uintptr_t& ParameterDbGetBool = g_activeTable[391];
 		// hook site (6 bytes: push ebp; mov ebp,esp; sub esp,0x0C)
-		inline const uintptr_t& SetDamageFlags = g_activeTable[388];
+		inline const uintptr_t& SetDamageFlags = g_activeTable[392];
 		// hook site (6 bytes: mov [ebp-0x154], edx)
-		inline const uintptr_t& RadarGatherObject = g_activeTable[389];
+		inline const uintptr_t& RadarGatherObject = g_activeTable[393];
 		// code reference (loop continue: iterator ++)
-		inline const uintptr_t& RadarGatherNext = g_activeTable[390];
+		inline const uintptr_t& RadarGatherNext = g_activeTable[394];
 		// hook site (6 bytes: mov [ebp-0x150], edx)
-		inline const uintptr_t& MapRadarGatherObject = g_activeTable[391];
+		inline const uintptr_t& MapRadarGatherObject = g_activeTable[395];
 		// code reference (loop continue: iterator ++)
-		inline const uintptr_t& MapRadarGatherNext = g_activeTable[392];
+		inline const uintptr_t& MapRadarGatherNext = g_activeTable[396];
 		// hook site (6 bytes: mov [ebp-0x14], edx; mov ecx, [ebp-0x14])
-		inline const uintptr_t& ClickedOnObject = g_activeTable[393];
+		inline const uintptr_t& ClickedOnObject = g_activeTable[397];
 		// code reference (loop continue: iterator ++)
-		inline const uintptr_t& ClickedOnNext = g_activeTable[394];
+		inline const uintptr_t& ClickedOnNext = g_activeTable[398];
 		// function: uint32 __thiscall(GameObject* this)
-		inline const uintptr_t& GameObjectGetObjFlags = g_activeTable[395];
+		inline const uintptr_t& GameObjectGetObjFlags = g_activeTable[399];
 		// call site (5 bytes: call GameObjectGetObjFlags)
-		inline const uintptr_t& FindTargetFlagsCall = g_activeTable[396];
+		inline const uintptr_t& FindTargetFlagsCall = g_activeTable[400];
 		// call site (5 bytes: call GameObjectGetObjFlags)
-		inline const uintptr_t& ValidateTargetFlagsCall = g_activeTable[397];
+		inline const uintptr_t& ValidateTargetFlagsCall = g_activeTable[401];
 		// call site (5 bytes: call GameObjectGetObjFlags)
-		inline const uintptr_t& SightObjectFlagsCall = g_activeTable[398];
+		inline const uintptr_t& SightObjectFlagsCall = g_activeTable[402];
 		// function: void __thiscall(ControlPanel* this, AiCommand cmd, GameObject* obj), ret 8
-		inline const uintptr_t& ControlPanelSetCommandObject = g_activeTable[399];
+		inline const uintptr_t& ControlPanelSetCommandObject = g_activeTable[403];
 		// function: void __thiscall(ControlPanel* this, AiCommand cmd, VECTOR_3D* pos), ret 8
-		inline const uintptr_t& ControlPanelSetCommandPosition = g_activeTable[400];
+		inline const uintptr_t& ControlPanelSetCommandPosition = g_activeTable[404];
 		// call site (5 bytes: call ControlPanelSetCommandObject)
-		inline const uintptr_t& ReticleSetCommandCall = g_activeTable[401];
+		inline const uintptr_t& ReticleSetCommandCall = g_activeTable[405];
 	}
 
 	namespace BettyVoice
 	{
 		// function: void __thiscall(BettyVoice*, GameObject*)
-		inline const uintptr_t& AmmoWarning = g_activeTable[402];
+		inline const uintptr_t& AmmoWarning = g_activeTable[406];
 		// BettyVoice (global object)
-		inline const uintptr_t& bettyVoice = g_activeTable[403];
+		inline const uintptr_t& bettyVoice = g_activeTable[407];
 	}
 
 	namespace Craft
 	{
 		// hook site (8 bytes, mid-function)
-		inline const uintptr_t& EffectiveDamageResistanceSite = g_activeTable[404];
+		inline const uintptr_t& EffectiveDamageResistanceSite = g_activeTable[408];
 	}
 
 	namespace WeaponControl
 	{
 		// function: void __thiscall(Carrier*)
-		inline const uintptr_t& UnTriggerAll = g_activeTable[405];
+		inline const uintptr_t& UnTriggerAll = g_activeTable[409];
 	}
 
 	namespace VehicleControl
 	{
 		// function: void __thiscall(UnitProcess*)
-		inline const uintptr_t& UnitProcessExecute = g_activeTable[406];
+		inline const uintptr_t& UnitProcessExecute = g_activeTable[410];
 		// vftable*
-		inline const uintptr_t& HoverCraftVtable = g_activeTable[407];
+		inline const uintptr_t& HoverCraftVtable = g_activeTable[411];
 		// function: void __thiscall(Carrier*)
-		inline const uintptr_t& FireSelected = g_activeTable[408];
+		inline const uintptr_t& FireSelected = g_activeTable[412];
 		// function: void __thiscall(Carrier*, uint32_t)
-		inline const uintptr_t& SetSelected = g_activeTable[409];
+		inline const uintptr_t& SetSelected = g_activeTable[413];
 		// function: void __thiscall(Carrier*)
-		inline const uintptr_t& FireSpecial = g_activeTable[410];
+		inline const uintptr_t& FireSpecial = g_activeTable[414];
 	}
 
 	namespace SurfaceEffects
 	{
 		// function identity only: TurretCraft power-source refresh
-		inline const uintptr_t& TurretPowerProbe = g_activeTable[411];
+		inline const uintptr_t& TurretPowerProbe = g_activeTable[415];
 	}
 
 	namespace ProducerEvents
 	{
 		// bool __thiscall(void*, void*)
-		inline const uintptr_t& StartBuild = g_activeTable[412];
+		inline const uintptr_t& StartBuild = g_activeTable[416];
 		// bool __thiscall(void*)
-		inline const uintptr_t& CancelBuild = g_activeTable[413];
+		inline const uintptr_t& CancelBuild = g_activeTable[417];
 		// void* __thiscall(void*)
-		inline const uintptr_t& FinishBuild = g_activeTable[414];
+		inline const uintptr_t& FinishBuild = g_activeTable[418];
 		// void* __thiscall(void*)
-		inline const uintptr_t& ArmoryFinishBuild = g_activeTable[415];
+		inline const uintptr_t& ArmoryFinishBuild = g_activeTable[419];
 		// bool __thiscall(void*)
-		inline const uintptr_t& IsBusy = g_activeTable[416];
+		inline const uintptr_t& IsBusy = g_activeTable[420];
 	}
 
 	namespace PlayerIdentity
 	{
 		// void* __thiscall(void*, const void*, uint16, const char*, int)
-		inline const uintptr_t& NetPlayerCreate = g_activeTable[417];
+		inline const uintptr_t& NetPlayerCreate = g_activeTable[421];
 		// void* __thiscall(void*, const void*)
-		inline const uintptr_t& UserIdFromSteam = g_activeTable[418];
+		inline const uintptr_t& UserIdFromSteam = g_activeTable[422];
 		// void* __thiscall(void*, void*)
-		inline const uintptr_t& UserIdToSteam = g_activeTable[419];
+		inline const uintptr_t& UserIdToSteam = g_activeTable[423];
 	}
 
 	namespace Placement
 	{
 		// void* __cdecl(const char*)
-		inline const uintptr_t& FindClass = g_activeTable[420];
+		inline const uintptr_t& FindClass = g_activeTable[424];
 		// const float* __thiscall(void*)
-		inline const uintptr_t& ClassBounds = g_activeTable[421];
+		inline const uintptr_t& ClassBounds = g_activeTable[425];
 		// bool __cdecl(const float*, const MAT_3D*)
-		inline const uintptr_t& CanBuildHere = g_activeTable[422];
+		inline const uintptr_t& CanBuildHere = g_activeTable[426];
 		// double __cdecl(VECTOR_3D_LONG)
-		inline const uintptr_t& FindFloor = g_activeTable[423];
+		inline const uintptr_t& FindFloor = g_activeTable[427];
 		// void* __cdecl(int)
-		inline const uintptr_t& TeamGet = g_activeTable[424];
+		inline const uintptr_t& TeamGet = g_activeTable[428];
 		// bool __thiscall(void*, int)
-		inline const uintptr_t& TeamIsAllied = g_activeTable[425];
+		inline const uintptr_t& TeamIsAllied = g_activeTable[429];
 		// code reference
-		inline const uintptr_t& PowerPlantListReference = g_activeTable[426];
+		inline const uintptr_t& PowerPlantListReference = g_activeTable[430];
 		// vector<void*> (begin,end,capacity)
-		inline const uintptr_t& PowerPlantList = g_activeTable[427];
+		inline const uintptr_t& PowerPlantList = g_activeTable[431];
 	}
 
 	namespace ConstructionPreview
 	{
 		// int __thiscall(void*, const Vector*)
-		inline const uintptr_t& GetCommand = g_activeTable[428];
+		inline const uintptr_t& GetCommand = g_activeTable[432];
 		// code reference
-		inline const uintptr_t& DisplayReference = g_activeTable[429];
+		inline const uintptr_t& DisplayReference = g_activeTable[433];
 		// code reference
-		inline const uintptr_t& MatrixReference = g_activeTable[430];
+		inline const uintptr_t& MatrixReference = g_activeTable[434];
 		// void*
-		inline const uintptr_t& Display = g_activeTable[431];
+		inline const uintptr_t& Display = g_activeTable[435];
 	}
 
 	namespace TowerPower
 	{
 		// function: uint32 __cdecl(const float* pos, int team, uint32 prevPowerHandle)
-		inline const uintptr_t& FindPowerSource = g_activeTable[432];
+		inline const uintptr_t& FindPowerSource = g_activeTable[436];
 		// hook site (5 bytes: call rel32; cdecl, caller pops)
-		inline const uintptr_t& CommTowerFindPowerCall = g_activeTable[433];
+		inline const uintptr_t& CommTowerFindPowerCall = g_activeTable[437];
 		// hook site (5 bytes: call rel32; cdecl, caller pops)
-		inline const uintptr_t& ShieldTowerFindPowerCall = g_activeTable[434];
+		inline const uintptr_t& ShieldTowerFindPowerCall = g_activeTable[438];
 		// hook site (5 bytes: call rel32; cdecl, caller pops)
-		inline const uintptr_t& GunTowerFindPowerCall = g_activeTable[435];
+		inline const uintptr_t& GunTowerFindPowerCall = g_activeTable[439];
 	}
 
 	namespace UnitAggression
 	{
 		// hook site (8 bytes: movss [ecx+0x98], xmm0; ECX = UnitTask, XMM0 = effective difficulty)
-		inline const uintptr_t& SkillStore = g_activeTable[436];
+		inline const uintptr_t& SkillStore = g_activeTable[440];
 	}
 
 	namespace InterfacePresentation
 	{
 		// function
-		inline const uintptr_t& Sprite = g_activeTable[437];
+		inline const uintptr_t& Sprite = g_activeTable[441];
 		// function
-		inline const uintptr_t& Font = g_activeTable[438];
+		inline const uintptr_t& Font = g_activeTable[442];
 		// function
-		inline const uintptr_t& Fill = g_activeTable[439];
+		inline const uintptr_t& Fill = g_activeTable[443];
 		// function
-		inline const uintptr_t& Time = g_activeTable[440];
+		inline const uintptr_t& Time = g_activeTable[444];
 		// data
-		inline const uintptr_t& Names = g_activeTable[441];
+		inline const uintptr_t& Names = g_activeTable[445];
 		// data
-		inline const uintptr_t& Count = g_activeTable[442];
+		inline const uintptr_t& Count = g_activeTable[446];
 		// data
-		inline const uintptr_t& Rows = g_activeTable[443];
+		inline const uintptr_t& Rows = g_activeTable[447];
 		// data
-		inline const uintptr_t& Mouse = g_activeTable[444];
+		inline const uintptr_t& Mouse = g_activeTable[448];
 		// data
-		inline const uintptr_t& LabelPoints = g_activeTable[445];
+		inline const uintptr_t& LabelPoints = g_activeTable[449];
 		// data
-		inline const uintptr_t& KeyWidth = g_activeTable[446];
+		inline const uintptr_t& KeyWidth = g_activeTable[450];
 		// data
-		inline const uintptr_t& RowSideWidth = g_activeTable[447];
+		inline const uintptr_t& RowSideWidth = g_activeTable[451];
 		// data
-		inline const uintptr_t& Current = g_activeTable[448];
+		inline const uintptr_t& Current = g_activeTable[452];
 		// data
-		inline const uintptr_t& Disabled = g_activeTable[449];
+		inline const uintptr_t& Disabled = g_activeTable[453];
 		// data
-		inline const uintptr_t& Depth = g_activeTable[450];
+		inline const uintptr_t& Depth = g_activeTable[454];
 		// call site
-		inline const uintptr_t& SelectionFillCall = g_activeTable[451];
+		inline const uintptr_t& SelectionFillCall = g_activeTable[455];
 		// function
-		inline const uintptr_t& Command = g_activeTable[452];
+		inline const uintptr_t& Command = g_activeTable[456];
 		// function
-		inline const uintptr_t& Small = g_activeTable[453];
+		inline const uintptr_t& Small = g_activeTable[457];
 		// function
-		inline const uintptr_t& Scale = g_activeTable[454];
+		inline const uintptr_t& Scale = g_activeTable[458];
 		// data
-		inline const uintptr_t& Rects = g_activeTable[455];
+		inline const uintptr_t& Rects = g_activeTable[459];
 	}
 }

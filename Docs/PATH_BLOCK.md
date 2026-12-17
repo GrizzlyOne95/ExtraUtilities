@@ -78,6 +78,8 @@ EXU redirects the seven `call AddCliffForce` sites (`WallPushCall*` in `exu.json
 
 - **Floor query** (`FloorHeightCall`, in 0x00444F70, shared by hover craft, pilots and debris): inside, the terrain is skipped and the piece's own floor wins.
 - **Shells** (`ShellHeightCall`, in 0x00480470): the game ends a shell that is under the terrain and moving down. Inside a tunnel it flies on.
+- **Shells and walls** (`ModelHitCall`, in 0x00480A30): the game tests shells against a box around each model part, so a tunnel stopped them at its outline. For tunnels EXU asks for the mesh.
+- **AI sight** (`SightCall`, in 0x00603AD0): a tunnel's floor, roof and walls block the AI's aim, so a tank on the ramp drives in instead of firing at the roof.
 - **Terrain rays** (`CellHitCall*`): hits inside are ignored. Terrain faces are one-sided, so only the step at the mouth matters.
 - **Drawing** (`DrawHeight*`): the first hill vertices above a mouth get no valid height, so the triangles across the opening are not drawn. The map must carve the ramp down to the floor right up to the mouth, and the model must cover the first 5 m behind it.
 - **Grid:** bore cells drop the hill's cliff and slope bits, also when OpenShim owns the footprints.

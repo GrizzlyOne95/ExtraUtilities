@@ -89,6 +89,10 @@ namespace ExtraUtilities::PathBlock
 		void __fastcall AiStepStub(void* process);
 		bool __cdecl ShotBlockedStub(const float* from, const float* direction, float* t, void* out, void* object, float radius);
 
+		int __cdecl ModelHitStub(float x, float y, float z, float dx, float dy, float dz, void* const* model,
+			float t, void** part, float* tOut, float* normal, float radius, int useMesh);
+		int __cdecl SightStub(double x, double y, double z, float dx, float dy, float dz, float* t, float* normal);
+
 		std::vector<std::uint8_t> CallTo(std::uintptr_t site, std::uintptr_t stub = reinterpret_cast<std::uintptr_t>(&PlanStub))
 		{
 			const std::int32_t rel = static_cast<std::int32_t>(stub - (site + 5u));
@@ -104,6 +108,8 @@ namespace ExtraUtilities::PathBlock
 			InlinePatch(Addr::PlanCallC, CallTo(Addr::PlanCallC), BasicPatch::Status::INACTIVE, { 0xE8, 0xC6, 0x55, 0xE6, 0xFF }),
 			InlinePatch(Addr::AiStepCall, CallTo(Addr::AiStepCall, reinterpret_cast<std::uintptr_t>(&AiStepStub)), BasicPatch::Status::INACTIVE, { 0x8B, 0x42, 0x1C, 0xFF, 0xD0 }),
 			InlinePatch(Addr::ClearShotCall, CallTo(Addr::ClearShotCall, reinterpret_cast<std::uintptr_t>(&ShotBlockedStub)), BasicPatch::Status::INACTIVE, { 0xE8, 0x3D, 0xC6, 0xED, 0xFF }),
+			InlinePatch(Addr::ModelHitCall, CallTo(Addr::ModelHitCall, reinterpret_cast<std::uintptr_t>(&ModelHitStub)), BasicPatch::Status::INACTIVE, { 0xE8, 0x21, 0x47, 0xFC, 0xFF }),
+			InlinePatch(Addr::SightCall, CallTo(Addr::SightCall, reinterpret_cast<std::uintptr_t>(&SightStub)), BasicPatch::Status::INACTIVE, { 0xE8, 0x30, 0x05, 0x18, 0x00 }),
 		};
 
 		bool ReadPositionSeh(void* unit, double& x, double& y, double& z) noexcept
@@ -362,6 +368,44 @@ namespace ExtraUtilities::PathBlock
 			}
 			using BlockedFn = bool(__cdecl*)(const float*, const float*, float*, void*, void*, float);
 			return reinterpret_cast<BlockedFn>(static_cast<std::uintptr_t>(Addr::ShotBlocked))(from, direction, t, out, object, radius);
+		}
+
+		// A shell meets the box around each part of a model, even when the part has
+		// a mesh: a tunnel stopped every shell at its outline.
+		int __cdecl ModelHitStub(float x, float y, float z, float dx, float dy, float dz, void* const* model,
+			float t, void** part, float* tOut, float* normal, float radius, int useMesh)
+		{
+			if (model != nullptr && *model != nullptr)
+			{
+				const double* at = reinterpret_cast<const double*>(static_cast<const std::uint8_t*>(*model) + 0x48);
+				for (const Upper& u : g_upper)
+				{
+					const TunnelVolume& v = u.volume;
+					if (std::fabs(v.positX - at[0]) < 0.05 && std::fabs(v.positY - at[1]) < 0.05 && std::fabs(v.positZ - at[2]) < 0.05)
+					{
+						useMesh = 1;
+						break;
+					}
+				}
+			}
+			using HitFn = int(__cdecl*)(float, float, float, float, float, float, void* const*, float, void**, float*, float*, float, int);
+			return reinterpret_cast<HitFn>(static_cast<std::uintptr_t>(Addr::ModelHit))(x, y, z, dx, dy, dz, model, t, part, tOut, normal, radius, useMesh);
+		}
+
+		// The AI's aim only looks for terrain in the way. With a tunnel's roof
+		// between, it has no shot and moves closer, as it does behind a hill.
+		int __cdecl SightStub(double x, double y, double z, float dx, float dy, float dz, float* t, float* normal)
+		{
+			using RayFn = int(__cdecl*)(double, double, double, float, float, float, float*, float*);
+			const int hit = reinterpret_cast<RayFn>(static_cast<std::uintptr_t>(Addr::TerrainRay))(x, y, z, dx, dy, dz, t, normal);
+			if (hit != 0)
+				return hit;
+			const float from[3] = { static_cast<float>(x), static_cast<float>(y), static_cast<float>(z) };
+			const float direction[3] = { dx, dy, dz };
+			for (const Upper& u : g_upper)
+				if (TunnelInTheWay(u.volume, from, direction))
+					return 1;
+			return 0;
 		}
 
 		void __fastcall AiStepStub(void* process)

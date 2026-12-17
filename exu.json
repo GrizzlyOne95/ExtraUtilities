@@ -2863,6 +2863,38 @@
         "pattern_kind": "code",
         "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       },
+      "ModelHitCall": {
+        "address": "0x00480C5A",
+        "type": "code: call rel32",
+        "description": "call 0x00445380 (line against a model) in the shell and object test 0x00480A30. Its last argument, always 0 here, picks the mesh over each part's box.",
+        "pattern": "E8 21 47 FC FF 83 C4 34 85 C0 74 07 B0",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ModelHit": {
+        "address": "0x00445380",
+        "type": "function: int __cdecl(float x, y, z, dx, dy, dz, const Collision*, float t, OBJ76** part, float* tOut, float* normal, float radius, int useMesh)",
+        "description": "Line against a model: sphere, box, or part by part. Parts with a mesh count as boxes unless useMesh is set.",
+        "pattern": "55 8B EC 83 EC 08 C7 45 FC 00 00 00 00 8B 45 20 8B",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "SightCall": {
+        "address": "0x006040EB",
+        "type": "code: call rel32",
+        "description": "call the terrain ray 0x00784620 in the AI's aiming code 0x00603AD0. Clear means it has a shot; blocked makes it move closer.",
+        "pattern": "E8 30 05 18 00 83 C4 2C 85 C0 75 0C C7 85",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "TerrainRay": {
+        "address": "0x00784620",
+        "type": "function: int __cdecl(double x, double y, double z, float dx, float dy, float dz, float* t, float* normal)",
+        "description": "Line against the terrain; returns nonzero on a hit before *t.",
+        "pattern": "55 8B EC 83 EC 4C F3 0F 5A 05 E4 50 CC 02 F2 0F 59 45 08 F2 0F 11 45 08 F3 0F 5A 05 E4 50 CC 02 F2 0F 59 45 10 F2 0F 11 45 10 F3 0F 5A 05 E4 50 CC 02 F2 0F 59 45 18 F2 0F 11 45 18 F3 0F 10 45 20 F3 0F 59 05 E4 50 CC 02 F3 0F 11 45 20 F3 0F 10 45 24 F3 0F 59 05 E4 50 CC 02 F3 0F 11 45 24 F3 0F 10 45 28 F3 0F 59 05 E4 50 CC 02 F3 0F 11 45 28 83 EC 08 F2 0F 10 45 08 F2 0F 11 04 24 E8 4C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
       "ClearShotCall": {
         "address": "0x005A43EE",
         "type": "code: call rel32",
