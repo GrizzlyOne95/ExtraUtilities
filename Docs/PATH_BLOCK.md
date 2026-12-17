@@ -88,6 +88,8 @@ The path grid has one level and rests on the tunnel's own cells. `TunnelRoute.cp
 - **Upper cells:** for each piece, the cells that differ at ground level (hill, deck or the lip over a mouth), rebuilt at most every 2 s.
 - **Planning:** a ground path that passes within 60 m of a tunnel is planned twice, on the grid as it is and with the upper cells swapped in. A unit under the roof goes through, a unit on top goes over, any other takes the shorter way; a tie goes through. EXU redirects the three calls of 0x004666C0 (`PlanCall*`).
 - **Following:** the path code also checks the unit's own cell, the next point and the line to it, and pushes it off walls. A unit that is above a tunnel, or on a path over one, therefore runs its whole AI step (`AiStepCall`) on the upper cells. A unit going through gets no wall push within 22 m of the bore.
+- **Clearance:** a deep floor cell whose centre is within 3 m of the bore wall is blocked, so routes keep off the walls. A bore narrower than about 12 m needs a straight run along the grid to stay open.
+- **Changes during a mission:** EXU looks twice a second for tunnels that were destroyed, replaced or added.
 - **`exu.PathOverObject(h, over)`** forces a level: `true` over, `false` through, nil automatic. It is not saved.
 
 `exu.log` lists the first 40 choices: `pathing: route (x,z) to (x,z): through 152, over 194 -> through`.
