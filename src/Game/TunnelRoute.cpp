@@ -200,6 +200,11 @@ namespace ExtraUtilities::PathBlock
 			return u.built && !u.cells.cells.empty();
 		}
 
+		// The engine rebuilds its strips at the next plan. Two of its planner calls do
+		// not come through PlanStub; one of them in the middle of a step on the upper
+		// cells would build strips from those, so they are marked again afterwards.
+		bool g_stripsDirty = false;
+
 		void SwapSteering(bool in) noexcept
 		{
 			if (in)
@@ -209,10 +214,28 @@ namespace ExtraUtilities::PathBlock
 				return;
 			}
 			for (auto it = g_steering.rbegin(); it != g_steering.rend(); ++it)
-				g_rewritten = !SwapUpperCells((*it)->cells, false, false) || g_rewritten;
+				g_rewritten = !SwapUpperCells((*it)->cells, false, g_stripsDirty) || g_rewritten;
 		}
 
 		void* PlanOnBase(void* unit, float x, float z, bool& wentOver);
+
+		// The base grid comes back even when the planner faults.
+		void* PlanOnUpper(PlanUnitPathFn plan, void* unit, float x, float z, Upper** upper, int count)
+		{
+			void* path = nullptr;
+			__try
+			{
+				for (int i = 0; i < count; ++i)
+					SwapUpperCells(upper[i]->cells, true, true);
+				path = plan(unit, x, z);
+			}
+			__finally
+			{
+				for (int i = count - 1; i >= 0; --i)
+					SwapUpperCells(upper[i]->cells, false, true);
+			}
+			return path;
+		}
 
 		// The planner's strips belong to the base grid: a plan made in the middle
 		// of a step on the upper cells puts the base back first.
@@ -228,6 +251,7 @@ namespace ExtraUtilities::PathBlock
 		{
 			const auto original = reinterpret_cast<PlanUnitPathFn>(static_cast<std::uintptr_t>(Addr::PlanUnitPath));
 			void* through = original(unit, x, z);
+			g_stripsDirty = false;
 			double ux = 0.0, uy = 0.0, uz = 0.0;
 			if (g_upper.empty() || !ReadPositionSeh(unit, ux, uy, uz))
 				return through;
@@ -259,11 +283,8 @@ namespace ExtraUtilities::PathBlock
 			}
 			if (swapped.empty())
 				return through;
-			for (Upper* u : swapped)
-				SwapUpperCells(u->cells, true, true);
-			void* over = original(unit, x, z);
-			for (auto it = swapped.rbegin(); it != swapped.rend(); ++it)
-				SwapUpperCells((*it)->cells, false, true);
+			void* over = PlanOnUpper(original, unit, x, z, swapped.data(), static_cast<int>(swapped.size()));
+			g_stripsDirty = true;
 
 			const double throughCost = CostSeh(through, x, z);
 			const double overCost = CostSeh(over, x, z);
@@ -497,6 +518,7 @@ namespace ExtraUtilities::PathBlock
 	{
 		SwapSteering(false);
 		g_rewritten = false;
+		g_stripsDirty = false;
 		g_routes.clear();
 		g_over.clear();
 		g_steering.clear();
@@ -530,7 +552,13 @@ namespace ExtraUtilities::PathBlock
 				all = all && site.IsActive() == wanted;
 			}
 			if (!all)
-				Logging::LogMessage("exu: pathing: tunnel route hooks incomplete; units cannot plan over tunnels");
+			{
+				// Planning over a tunnel without the steering that follows it is worse than one level.
+				for (InlinePatch& site : g_sites)
+					site.SetStatus(BasicPatch::Status::INACTIVE);
+				g_upper.clear();
+				Logging::LogMessage("exu: pathing: tunnel route hooks incomplete and taken out; units cannot plan over tunnels");
+			}
 			return all;
 		}
 		catch (...)

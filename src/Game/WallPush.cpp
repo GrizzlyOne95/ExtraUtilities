@@ -137,8 +137,14 @@ namespace ExtraUtilities::PathBlock
 				// Inside, the push pins a unit in the narrow bore; there is none.
 				if (SwapSteeringLevel(unit, x, y, z, true))
 				{
-					original(unit, goal, range, force);
-					SwapSteeringLevel(unit, x, y, z, false);
+					__try
+					{
+						original(unit, goal, range, force);
+					}
+					__finally
+					{
+						SwapSteeringLevel(unit, x, y, z, false);
+					}
 				}
 				return;
 			}

@@ -604,7 +604,8 @@ namespace ExtraUtilities::PathBlock
 				info.height1 = M::ParseHeight(values.height1[0] ? values.height1 : nullptr, M::kDefaultHeight1);
 				info.height2 = M::ParseHeight(values.height2[0] ? values.height2 : nullptr, M::kDefaultHeight2);
 				const float top = M::ParseHeight(values.tunnelTop[0] ? values.tunnelTop : nullptr, kNoTunnel);
-				info.tunnel = info.configured == M::Mode::Faces && top != kNoTunnel;
+				// Single player only: peers must agree on floors, shells and AI.
+				info.tunnel = info.configured == M::Mode::Faces && top != kNoTunnel && !*BZR::Multiplayer::isNetGame;
 				info.tunnelTop = info.tunnel ? top : 0.0f;
 			}
 			if (info.configured != M::Mode::Box)
@@ -1266,6 +1267,7 @@ namespace ExtraUtilities::PathBlock
 		if (rect.Empty() || !BuildSnapshot(snap, &rect))
 			return false;
 		const double ground = v.positY - 1.5;
+		constexpr float kDeckMetres = 1.5f; // over the piece's origin, which is at ground level
 		const float half = g.size * 0.5f;
 		for (int z = rect.z0; z <= rect.z1; ++z)
 		{
@@ -1275,30 +1277,36 @@ namespace ExtraUtilities::PathBlock
 				const float cz = M::CellCentre(z, g.minZ, g.size);
 				// Drivable at ground level: terrain or the piece's deck, at the
 				// centre and near all four corners.
-				int touched = 0, carried = 0, terrainHigh = 0, pit = 0;
+				int touched = 0, carried = 0, terrainHigh = 0, shut = 0;
 				for (int i = 0; i < 5; ++i)
 				{
 					const float px = cx + (i == 0 ? 0.0f : (i & 1) ? half * 0.9f : half * -0.9f);
 					const float pz = cz + (i == 0 ? 0.0f : (i & 2) ? half * 0.9f : half * -0.9f);
 					// Any piece: a cell on a seam lies on two of them.
-					bool face = false, deck = false, deep = false;
+					bool face = false, deck = false, deep = false, wall = false;
 					for (const TunnelVolume& w : all)
 					{
 						const int sample = w.SampleAt(px, pz);
 						const float high = sample < 0 ? TunnelShape::kNone : w.shape->high[static_cast<std::size_t>(sample)];
 						face = face || high != TunnelShape::kNone;
 						deep = deep || (sample >= 0 && w.shape->low[static_cast<std::size_t>(sample)] < -3.0f);
-						deck = deck || (high != TunnelShape::kNone && w.positY + high >= ground);
+						if (high != TunnelShape::kNone && w.positY + high >= ground)
+						{
+							// A side wall of the mouth stands up here; only its lip can be driven on.
+							const bool stands = high > kDeckMetres;
+							wall = wall || stands;
+							deck = deck || !stands;
+						}
 					}
 					float height = -1.0e9f;
 					reinterpret_cast<void(__cdecl*)(double, double, float*, float*)>(static_cast<std::uintptr_t>(Addr::HeightAndNormal))(px, pz, &height, nullptr);
 					touched += face ? 1 : 0;
 					const bool high = height >= ground;
 					terrainHigh += high ? 1 : 0;
-					pit += deep && !high && !deck ? 1 : 0;
-					carried += high || deck ? 1 : 0;
+					shut += wall || (deep && !high && !deck) ? 1 : 0;
+					carried += !wall && (high || deck) ? 1 : 0;
 				}
-				if (touched == 0 || (carried == 0 && pit == 0))
+				if (touched == 0 || (carried == 0 && shut == 0))
 					continue; // not this piece, or its shallow ramp: same on both levels
 				const std::size_t index = static_cast<std::size_t>(z) * static_cast<std::size_t>(g.Width()) + static_cast<std::size_t>(x);
 				std::uint8_t value = static_cast<std::uint8_t>(snap.cells[index] & ~M::kBuildingBits);
@@ -1323,6 +1331,7 @@ namespace ExtraUtilities::PathBlock
 					out.cells.emplace_back(index, value);
 			}
 		}
+		out.base.reserve(out.cells.size()); // SwapUpperCells is noexcept
 		return true;
 	}
 

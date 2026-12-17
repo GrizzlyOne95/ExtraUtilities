@@ -235,6 +235,18 @@ namespace ExtraUtilities::PathBlock
 			}
 		}
 
+		// Also runs while a mission closes, when the terrain may be gone already.
+		void TerrainChangedSeh(int x0, int z0, int x1, int z1) noexcept
+		{
+			__try
+			{
+				reinterpret_cast<TerrainChangedFn>(static_cast<std::uintptr_t>(Addr::TerrainChanged))(x0, z0, x1, z1);
+			}
+			__except (EXCEPTION_EXECUTE_HANDLER)
+			{
+			}
+		}
+
 		void RedrawTerrain(const std::vector<TunnelVolume>& volumes) noexcept
 		{
 			const double size = *reinterpret_cast<const float*>(Addr::GridSize);
@@ -245,7 +257,7 @@ namespace ExtraUtilities::PathBlock
 				const double rx = std::fmax(std::fabs(v.minX), std::fabs(v.maxX));
 				const double rz = std::fmax(std::fabs(v.minZ), std::fabs(v.maxZ));
 				const double r = std::sqrt(rx * rx + rz * rz) + size;
-				reinterpret_cast<TerrainChangedFn>(static_cast<std::uintptr_t>(Addr::TerrainChanged))(
+				TerrainChangedSeh(
 					static_cast<int>(std::floor((v.positX - r) / size)), static_cast<int>(std::floor((v.positZ - r) / size)),
 					static_cast<int>(std::ceil((v.positX + r) / size)), static_cast<int>(std::ceil((v.positZ + r) / size)));
 			}
@@ -309,7 +321,8 @@ namespace ExtraUtilities::PathBlock
 	bool SameTunnels(const std::vector<TunnelVolume>& volumes) noexcept
 	{
 		return volumes.size() == g_volumes.size() &&
-			std::equal(volumes.begin(), volumes.end(), g_volumes.begin(), [](const TunnelVolume& a, const TunnelVolume& b)
+			// The engine's building list changes its order when others come and go.
+			std::is_permutation(volumes.begin(), volumes.end(), g_volumes.begin(), [](const TunnelVolume& a, const TunnelVolume& b)
 			{
 				return a.shape == b.shape && a.positX == b.positX && a.positY == b.positY && a.positZ == b.positZ &&
 					a.frontX == b.frontX && a.frontZ == b.frontZ && a.top == b.top;
@@ -333,7 +346,10 @@ namespace ExtraUtilities::PathBlock
 	{
 		try
 		{
-			const bool wanted = !volumes.empty() && RuntimeGate::IsSupported();
+			// Single player only: floor, shells and AI would differ between peers.
+			if (RuntimeGate::IsSupported() && *BZR::Multiplayer::isNetGame)
+				volumes.clear();
+			bool wanted = !volumes.empty() && RuntimeGate::IsSupported();
 			g_heightAndNormal = static_cast<std::uintptr_t>(Addr::HeightAndNormal);
 			const std::vector<TunnelVolume> old = std::move(g_volumes);
 			g_volumes = std::move(volumes);
@@ -344,6 +360,16 @@ namespace ExtraUtilities::PathBlock
 					site.SetStatus(wanted ? BasicPatch::Status::ACTIVE : BasicPatch::Status::INACTIVE);
 				if (site.IsActive())
 					++active;
+			}
+			constexpr int kSites = static_cast<int>(sizeof(g_sites) / sizeof(g_sites[0]));
+			if (wanted && active != kSites)
+			{
+				// Half the hooks are worse than none: without the last one a hidden height is drawn as a spike.
+				Logging::LogMessage("exu: pathing: only %d/%d terrain query sites hooked; tunnels are off", active, kSites);
+				for (InlinePatch& site : g_sites)
+					site.SetStatus(BasicPatch::Status::INACTIVE);
+				g_volumes.clear();
+				wanted = false;
 			}
 			InstallTunnelRoutes(wanted ? g_volumes : std::vector<TunnelVolume>{});
 			RefreshWallPush();
