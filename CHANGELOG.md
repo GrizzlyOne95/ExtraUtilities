@@ -12,6 +12,8 @@ arguments and an example call are in `Definitions/ExtraUtils.lua`.
 New for mission scripts:
 
 - Lua callback `PreSnipe`: return false to stop a sniper round killing a pilot outright.
+- Co-op: `GetLocalCraftPaint` and `SetCraftPaint` let a mission share the ship paint each
+  player chose in OpenShim.
 
 ## 1.3.7 - 2026-12-12
 

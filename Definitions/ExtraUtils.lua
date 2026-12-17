@@ -6537,6 +6537,28 @@ function exu.GetMruDeployStates() end
 --- @return boolean held false outside a network game, for a local, dead or deleted object, a non-orthonormal rotation, or when OpenShim is missing or older
 function exu.HoldRemotePose(h, matrix) end
 
+--- Co-op map: the craft the local player is in and the paint they chose for it
+--- in OpenShim's Customize Ship screen. Send it to the other players and show
+--- it there with SetCraftPaint (OpenShim Docs/SP_PLAYER_PAINT.md).
+--- ```lua
+--- local h, paint = exu.GetLocalCraftPaint()
+--- if h and paint ~= "stock" then exu.SetCraftPaint(h, paint) end
+--- ```
+--- @return userdata|nil h the local player's craft; nil outside a co-op map, between crafts, or when OpenShim is missing or older
+--- @return string|nil paint paint name, "stock" when none was chosen
+function exu.GetLocalCraftPaint() end
+
+--- Co-op map: shows a paint on a craft, on this machine only (display only).
+--- The paint stays until it is changed, cleared, or the mission ends.
+--- ```lua
+--- exu.SetCraftPaint(h, "tiger_urban")  -- paint it
+--- exu.SetCraftPaint(h, nil)            -- give it its own material back
+--- ```
+--- @param h userdata craft handle
+--- @param paint string|nil a paint name from GetLocalCraftPaint; nil or "stock" clears it
+--- @return boolean accepted false outside a co-op map, for an unknown paint, without DX11 Enhanced, or when OpenShim is missing or older
+function exu.SetCraftPaint(h, paint) end
+
 --- Multiplayer: local
 --- ```lua
 --- local accepted = exu.SetUnderAttackAlertMode(2)

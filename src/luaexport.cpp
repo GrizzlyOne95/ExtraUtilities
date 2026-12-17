@@ -1213,6 +1213,8 @@ namespace ExtraUtilities::Lua
 			{ "SetMruDeployed", &Patches::SetMruDeployed },
 			{ "GetMruDeployStates", &Patches::GetMruDeployStates },
 			{ "HoldRemotePose", &Patches::HoldRemotePose },
+			{ "SetCraftPaint", &Patches::SetCraftPaint },
+			{ "GetLocalCraftPaint", &Patches::GetLocalCraftPaint },
 			{ "SetAttackRevealEnabled", &Patches::SetAttackRevealEnabled },
 			{ "SetJumpSnipeCrouch", &Patches::SetJumpSnipeCrouch },
 			{ "SetPlant", &Plant::SetPlant },

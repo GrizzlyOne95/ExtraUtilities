@@ -62,6 +62,8 @@ namespace ExtraUtilities::Lua::Patches
         using OpenShimSetMruRemoteDeployedFn = int(WINAPI*)(DWORD, BOOL);
         using OpenShimGetLocalMruDeployStatesFn = int(WINAPI*)(DWORD*, int*, int);
         using OpenShimHoldRemotePoseFn = BOOL(WINAPI*)(DWORD, const double*, const float*);
+        using OpenShimSetCraftPaintFn = BOOL(WINAPI*)(DWORD, const char*);
+        using OpenShimGetLocalCraftPaintFn = BOOL(WINAPI*)(DWORD*, char*, DWORD);
         using OpenShimSetAttackRevealEnabledFn = BOOL(WINAPI*)(BOOL);
         using OpenShimSetJumpSnipeCrouchEnabledFn = BOOL(WINAPI*)(BOOL);
 		using OpenShimResetMissionHookOverridesFn = BOOL(WINAPI*)();
@@ -314,6 +316,22 @@ namespace ExtraUtilities::Lua::Patches
             static constinit OpenShimBridge::CachedExport<OpenShimHoldRemotePoseFn> bridge{
                 "OpenShimHoldRemotePose",
                 "[EXU::UnitVo] OpenShim remote pose hold bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimSetCraftPaintFn ResolveSetCraftPaintBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimSetCraftPaintFn> bridge{
+                "OpenShimSetCraftPaint",
+                "[EXU::UnitVo] OpenShim craft paint bridge unavailable" };
+            return bridge.Get();
+        }
+
+        OpenShimGetLocalCraftPaintFn ResolveLocalCraftPaintBridge()
+        {
+            static constinit OpenShimBridge::CachedExport<OpenShimGetLocalCraftPaintFn> bridge{
+                "OpenShimGetLocalCraftPaint",
+                "[EXU::UnitVo] OpenShim local craft paint bridge unavailable" };
             return bridge.Get();
         }
 
@@ -991,6 +1009,36 @@ namespace ExtraUtilities::Lua::Patches
                                m.front_x, m.front_y, m.front_z };
         lua_pushboolean(L, fn(static_cast<DWORD>(h), pos, rot) ? 1 : 0);
         return 1;
+    }
+
+    // Co-op map: shows a paint (an OpenShim paint name) on a craft on this
+    // machine only; nil or "stock" gives the craft its own material back.
+    // OpenShim re-resolves the handle every frame. False outside a co-op map,
+    // for a paint it does not know, or when OpenShim lacks the export.
+    int SetCraftPaint(lua_State* L)
+    {
+        const BZR::handle h = CheckHandle(L, 1);
+        const char* const paint = luaL_optstring(L, 2, nullptr);
+        OpenShimSetCraftPaintFn fn = ResolveSetCraftPaintBridge();
+        lua_pushboolean(L, fn && fn(static_cast<DWORD>(h), paint) ? 1 : 0);
+        return 1;
+    }
+
+    // Co-op map: the craft the local player is in and the paint they chose for
+    // it ("stock" when none); nil while there is no answer.
+    int GetLocalCraftPaint(lua_State* L)
+    {
+        DWORD handle = 0;
+        char paint[64] = {};
+        OpenShimGetLocalCraftPaintFn fn = ResolveLocalCraftPaintBridge();
+        if (!fn || !fn(&handle, paint, sizeof(paint)))
+        {
+            lua_pushnil(L);
+            return 1;
+        }
+        PushMruHandle(L, handle);
+        lua_pushstring(L, paint);
+        return 2;
     }
 
     int SetAttackRevealEnabled(lua_State* L)
