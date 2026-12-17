@@ -932,11 +932,11 @@ namespace ExtraUtilities::PathBlock
 						for (int i = 0; i < 9 && !floor && !wall; ++i)
 							wall = TunnelFloorAt(*b, cx + static_cast<float>(i % 3 - 1) * g.size, cz + static_cast<float>(i / 3 - 1) * g.size) < -3.0f;
 					}
-					// Beside the wall: ten times the route cost, but not blocked. A unit
+					// Beside the wall: twice the route cost, but not blocked. A unit
 					// that stood in a blocked cell would count as stuck.
 					if (floor)
 						value = static_cast<std::uint8_t>((value & ~M::kBuildingBits) |
-							(deep && RubsTunnelWall(local, cx, cz) ? M::kPerimeterBit : 0));
+							(deep && RubsTunnelWall(local, cx, cz) ? M::kSlopeBit : 0));
 					else if (wall)
 						value |= M::kBuildingBits;
 					for (const Blocker* b : local)
