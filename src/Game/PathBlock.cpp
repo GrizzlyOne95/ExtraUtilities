@@ -1036,8 +1036,30 @@ namespace ExtraUtilities::PathBlock
 		}
 	}
 
+	std::vector<WorldRect> FacesRects()
+	{
+		std::vector<WorldRect> out;
+		M::Grid g;
+		std::vector<CheapEntry> entries;
+		if (!ReadCheapEntries(g, entries))
+			return out;
+		for (const CheapEntry& c : entries)
+		{
+			if (c.configured != M::Mode::Faces)
+				continue;
+			WorldRect r;
+			r.x0 = static_cast<float>(c.rect.x0 + g.minX) * g.size;
+			r.z0 = static_cast<float>(c.rect.z0 + g.minZ) * g.size;
+			r.x1 = static_cast<float>(c.rect.x1 + 1 + g.minX) * g.size;
+			r.z1 = static_cast<float>(c.rect.z1 + 1 + g.minZ) * g.size;
+			out.push_back(r);
+		}
+		return out;
+	}
+
 	void ResetMissionState() noexcept
 	{
+		SetWallPush(1.0f, 1.0f);
 		g_enabled = true;
 		g_standDown = false;
 		std::snprintf(g_owner, sizeof(g_owner), "none");

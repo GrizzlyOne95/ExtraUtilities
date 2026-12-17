@@ -144,6 +144,30 @@ namespace ExtraUtilities::PathBlock
 			return 1;
 		}
 
+		// exu.pathing.SetWallPush(everywhere, nearFaces) -> true when in force.
+		int SetWallPush(lua_State* L)
+		{
+			const float everywhere = static_cast<float>(luaL_checknumber(L, 1));
+			const float nearFaces = static_cast<float>(luaL_optnumber(L, 2, everywhere));
+			luaL_argcheck(L, everywhere >= 0.0f && everywhere <= 1.0f, 1, "0 to 1 expected");
+			luaL_argcheck(L, nearFaces >= 0.0f && nearFaces <= 1.0f, 2, "0 to 1 expected");
+			if (!RuntimeGate::IsSupported())
+				return Lua::PushUnsupportedBuild(L);
+			lua_pushboolean(L, PathBlock::SetWallPush(everywhere, nearFaces) ? 1 : 0);
+			return 1;
+		}
+
+		// exu.pathing.GetWallPush() -> everywhere, nearFaces
+		int GetWallPush(lua_State* L)
+		{
+			float everywhere = 1.0f;
+			float nearFaces = 1.0f;
+			PathBlock::GetWallPush(everywhere, nearFaces);
+			lua_pushnumber(L, everywhere);
+			lua_pushnumber(L, nearFaces);
+			return 2;
+		}
+
 		// exu.pathing.GetCapabilities() -> { pathBlock = true, ... }
 		int GetCapabilities(lua_State* L)
 		{
@@ -191,6 +215,8 @@ namespace ExtraUtilities::PathBlock
 			{ "SetEnabled", &SetEnabled },
 			{ "IsEnabled", &IsEnabled },
 			{ "GetMode", &GetMode },
+			{ "SetWallPush", &SetWallPush },
+			{ "GetWallPush", &GetWallPush },
 			{ "DumpGrid", &DumpGrid },
 			{ "GetCapabilities", &GetCapabilities },
 			{ nullptr, nullptr },

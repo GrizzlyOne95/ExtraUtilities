@@ -28,6 +28,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 struct lua_State;
 
@@ -63,8 +64,24 @@ namespace ExtraUtilities::PathBlock
 		char owner[64] = {};
 	};
 
+	// World-space rectangle of a flagged object's footprint.
+	struct WorldRect
+	{
+		float x0 = 0.0f, z0 = 0.0f, x1 = 0.0f, z1 = 0.0f;
+	};
+
 	// Game thread only.
 	void ResetMissionState() noexcept;
+	// Every object with pathBlock = "faces" in the grid, whoever applies the
+	// footprints (EXU or OpenShim). Empty without a grid.
+	std::vector<WorldRect> FacesRects();
+
+	// exu.pathing.SetWallPush (WallPush.cpp): scales the steering push away
+	// from blocked and cliff cells. 1 is stock, 0 is no push. `nearFaces` applies
+	// within 15 m of a "faces" object, `everywhere` to all other places.
+	// False when the build is unsupported or a call site is not stock.
+	bool SetWallPush(float everywhere, float nearFaces) noexcept;
+	void GetWallPush(float& everywhere, float& nearFaces) noexcept;
 	// After the deferred patches are activated: logs the hook state and
 	// re-applies flagged objects already in the grid (EXU usually loads after
 	// the map PostLoad pass).

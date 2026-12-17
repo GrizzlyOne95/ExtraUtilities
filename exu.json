@@ -2651,6 +2651,70 @@
         "type": "std::map<GameObject*, Area>",
         "description": "perimeterArea: the same for class-5 objects (PerimeterBlock, bit 3).",
         "pattern": null
+      },
+      "AddCliffForce": {
+        "address": "0x004675F0",
+        "type": "function: void __cdecl(GameObject*, const Vector* goal, float range, Vector* force)",
+        "description": "Local steering: adds the push away from every nearby blocked or cliff path-grid cell to *force, or replaces *force in its corner-escape cases.",
+        "pattern": "55 8B EC 81 EC 74 01 00 00",
+        "pattern_kind": "code",
+        "note": "Code bytes at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallA": {
+        "address": "0x004B1606",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x004B1606. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 E5 5F FB FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallB": {
+        "address": "0x005FD2F5",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x005FD2F5. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 F6 A2 E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallGoto": {
+        "address": "0x00602334",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in UnitTask::GotoForce 0x00601CF0. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 B7 52 E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallC": {
+        "address": "0x00605B3B",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x00605B3B. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 B0 1A E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallD": {
+        "address": "0x0060678B",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x0060678B. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 60 0E E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallE": {
+        "address": "0x00606C0B",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x00606C0B. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 E0 09 E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallF": {
+        "address": "0x00607BFA",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x00607BFA. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 F1 F9 E5 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       }
     },
     "Plant": {

@@ -65,6 +65,12 @@ Remaining differences between the two implementations, which matter only when co
 
 Both use vertex-order normals, never the stored GEO "plane" values (not normals), and the same sign. Inside an outward part the count is -1. Points away from triangle edges get the same answer from both.
 
+## Wall push
+
+The planner is not the only thing that sees the grid. Steering pushes a unit away from every nearby blocked or cliff cell (`AddCliffForce` 0x004675F0). `exu.pathing.SetWallPush(everywhere, nearFaces)` scales that push from 1 (stock) to 0 (none); `nearFaces` applies within 15 m of the stored rectangle of a `"faces"` object. It is off until a script calls it and resets with each mission.
+
+EXU redirects the seven `call AddCliffForce` sites (`WallPushCall*` in `exu.json`) and never touches the function's entry, so it also works on top of a module that detours the entry, such as OpenShim's `LegacyCliffAvoidance`. It does not depend on who owns the footprints.
+
 ## Timing and removal
 
 - **Hooks:** EXU redirects all eight `call BlockCells` sites to a stub (addresses in `exu.json` group `PathBlock`):

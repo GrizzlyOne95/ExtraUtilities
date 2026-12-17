@@ -12,6 +12,8 @@ arguments and an example call are in `Definitions/ExtraUtils.lua`.
 New for mission scripts:
 
 - Lua callback `PreSnipe`: return false to stop a sniper round killing a pilot outright.
+- `exu.pathing.SetWallPush` and `GetWallPush`: weaken the AI steering push away from walls
+  and cliffs, everywhere or only near tunnels.
 
 ## 1.3.7 - 2026-12-12
 

@@ -6783,6 +6783,26 @@ function exu.pathing.IsEnabled() end
 --- @return table|nil details { odf, configured, effective, cellsInBox, cellsBlocked, triangles, inGrid }
 function exu.pathing.GetMode(h) end
 
+--- Scales how hard AI steering pushes units away from blocked and cliff cells.
+--- 1 is stock, 0 is no push. Stock pushes hard enough to stop larger craft at
+--- tunnel mouths and narrow gaps. Back to stock with each mission; call it on
+--- load too. In multiplayer, call it with the same values on every machine.
+--- ```lua
+--- exu.pathing.SetWallPush(1, 0) -- stock, but no push within 15 m of a tunnel
+--- ```
+--- @param everywhere number 0 to 1
+--- @param nearFaces number? 0 to 1, within 15 m of a pathBlock = "faces" object; default everywhere
+--- @return boolean|nil active false when another patch holds the hook sites
+function exu.pathing.SetWallPush(everywhere, nearFaces) end
+
+--- ```lua
+--- local everywhere, nearFaces = exu.pathing.GetWallPush()
+--- ```
+--- @nodiscard
+--- @return number everywhere
+--- @return number nearFaces
+function exu.pathing.GetWallPush() end
+
 --- ASCII picture of the path grid around a point or object.
 --- ```lua
 --- local picture = exu.pathing.DumpGrid(GetPosition(GetPlayerHandle()), 40)
