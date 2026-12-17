@@ -39,3 +39,7 @@ ShouldAttack needs the deployed state, which a wingman never has. Stock DoAttack
 back to waiting when the mortar has no firing solution. While driving, the unit runs a
 stock RocketTankAttack task in the process's ordinary task pointer, so saves hold it as
 usual; after a load the phase is decided again.
+
+OpenShim hooks two of the ArtilleryFriend slots for its howitzer approach. EXU keeps what it
+finds in each slot and passes every unit that did not opt in on to it. An opted-in unit does
+not go through OpenShim's howitzer code.

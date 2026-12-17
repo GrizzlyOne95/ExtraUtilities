@@ -254,29 +254,45 @@ namespace ExtraUtilities::MobileArtillery
 			}
 		}
 
+		std::uintptr_t Previous(void* process, std::size_t offset) noexcept;
+
 		void __fastcall DoAttackStub(void* process, void*)
 		{
 			if (const Config* config = Mobile(process))
 				Attack(process, *config);
 			else
-				reinterpret_cast<ProcessFn>(Addr::DoAttack)(process);
+				reinterpret_cast<ProcessFn>(Previous(process, 0x68))(process);
 		}
 
 		// Stock artillery has no task to free here; a mobile one may.
-		void __fastcall CleanAttackStub(void* process, void*)
+		void Clean(void* process, std::size_t offset)
 		{
 			if (g_units.erase(process) != 0)
 				DeleteTask(process);
+			else
+				reinterpret_cast<ProcessFn>(Previous(process, offset))(process);
+		}
+
+		void __fastcall CleanAttackStub(void* process, void*)
+		{
+			Clean(process, 0x64);
+		}
+
+		void __fastcall CleanSubAttackStub(void* process, void*)
+		{
+			Clean(process, 0xC4);
 		}
 
 		bool __fastcall ShouldAttackStub(void* process, void*, int state)
 		{
 			if (Mobile(process) == nullptr)
-				return reinterpret_cast<ShouldAttackFn>(Addr::ShouldAttack)(process, state);
+				return reinterpret_cast<ShouldAttackFn>(Previous(process, 0xE8))(process, state);
 			// The rule of every wingman, but an ordered attack is not interrupted.
 			return state != kStateAttack && reinterpret_cast<ShouldAttackFn>(Addr::OffensiveShouldAttack)(process, state);
 		}
 
+		// Any unit that did not opt in goes on to what the slot held before:
+		// stock, or OpenShim's howitzer approach.
 		struct Slot
 		{
 			const char* rtti;
@@ -284,28 +300,48 @@ namespace ExtraUtilities::MobileArtillery
 			std::size_t offset;
 			std::uintptr_t stock;
 			void* stub;
+			std::uintptr_t previous = 0;
 			std::unique_ptr<InlinePatch> patch;
 		};
 
 		Slot g_slots[] = {
 			{ "ArtilleryFriend", Addr::ArtilleryFriendVtable, 0x64, Addr::CleanAttack, &CleanAttackStub },
 			{ "ArtilleryFriend", Addr::ArtilleryFriendVtable, 0x68, Addr::DoAttack, &DoAttackStub },
-			{ "ArtilleryFriend", Addr::ArtilleryFriendVtable, 0xC4, Addr::CleanAttack, &CleanAttackStub },
+			{ "ArtilleryFriend", Addr::ArtilleryFriendVtable, 0xC4, Addr::CleanAttack, &CleanSubAttackStub },
 			{ "ArtilleryFriend", Addr::ArtilleryFriendVtable, 0xE8, Addr::ShouldAttack, &ShouldAttackStub },
 			{ "ArtilleryEnemy", Addr::ArtilleryEnemyVtable, 0x64, Addr::CleanAttack, &CleanAttackStub },
 			{ "ArtilleryEnemy", Addr::ArtilleryEnemyVtable, 0x68, Addr::DoAttack, &DoAttackStub },
-			{ "ArtilleryEnemy", Addr::ArtilleryEnemyVtable, 0xC4, Addr::CleanAttack, &CleanAttackStub },
+			{ "ArtilleryEnemy", Addr::ArtilleryEnemyVtable, 0xC4, Addr::CleanAttack, &CleanSubAttackStub },
 			{ "ArtilleryEnemy", Addr::ArtilleryEnemyVtable, 0xE8, Addr::ShouldAttack, &ShouldAttackStub },
 		};
 
-		bool SlotIsStockSeh(const Slot& slot) noexcept
+		std::uintptr_t Previous(void* process, std::size_t offset) noexcept
+		{
+			const std::uintptr_t vtable = Field<std::uintptr_t>(process, 0);
+			for (const Slot& slot : g_slots)
+				if (slot.vtable == vtable && slot.offset == offset)
+					return slot.previous;
+			return 0; // not reached: only these two vtables hold the stubs
+		}
+
+		// Stock, or a hook in another loaded module.
+		bool ReadSlotSeh(Slot& slot) noexcept
 		{
 			__try
 			{
 				char name[80] = {};
 				MsvcRtti::ClassNameUnsafe(reinterpret_cast<void*>(const_cast<std::uintptr_t*>(&slot.vtable)), name);
-				return std::strcmp(name, slot.rtti) == 0 &&
-					*reinterpret_cast<const std::uintptr_t*>(slot.vtable + slot.offset) == slot.stock;
+				if (std::strcmp(name, slot.rtti) != 0)
+					return false;
+				const std::uintptr_t current = *reinterpret_cast<const std::uintptr_t*>(slot.vtable + slot.offset);
+				HMODULE owner = nullptr;
+				if (current != slot.stock &&
+					(!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+						 reinterpret_cast<const char*>(current), &owner) ||
+						owner == GetModuleHandleA(nullptr)))
+					return false;
+				slot.previous = current;
+				return true;
 			}
 			__except (Seh::Filter(GetExceptionCode()))
 			{
@@ -330,15 +366,16 @@ namespace ExtraUtilities::MobileArtillery
 				return;
 			for (Slot& slot : g_slots)
 			{
-				if (slot.patch != nullptr)
+				if (slot.patch != nullptr && slot.patch->IsActive())
 					continue;
-				if (!SlotIsStockSeh(slot))
+				slot.patch.reset();
+				if (!ReadSlotSeh(slot))
 				{
-					Logging::LogMessage("exu: mobile artillery: %s+0x%X is not stock; off", slot.rtti, static_cast<unsigned>(slot.offset));
+					Logging::LogMessage("exu: mobile artillery: %s+0x%X holds an unknown function; off", slot.rtti, static_cast<unsigned>(slot.offset));
 					return;
 				}
-				std::vector<std::uint8_t> expected(sizeof(slot.stock));
-				std::memcpy(expected.data(), &slot.stock, sizeof(slot.stock));
+				std::vector<std::uint8_t> expected(sizeof(slot.previous));
+				std::memcpy(expected.data(), &slot.previous, sizeof(slot.previous));
 				slot.patch = std::make_unique<InlinePatch>(slot.vtable + slot.offset, reinterpret_cast<std::uintptr_t>(slot.stub),
 					BasicPatch::Status::INACTIVE, expected);
 			}
@@ -353,7 +390,10 @@ namespace ExtraUtilities::MobileArtillery
 				for (Slot& slot : g_slots)
 					slot.patch->SetStatus(false);
 				Logging::LogMessage("exu: mobile artillery: not every slot could be patched; off");
+				return;
 			}
+			Logging::LogMessage("exu: mobile artillery: ready%s",
+				g_slots[1].previous != g_slots[1].stock ? ", in front of another module's artillery hook" : "");
 		}
 		catch (...)
 		{
