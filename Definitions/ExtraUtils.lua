@@ -4657,6 +4657,33 @@ exu.PreGetIn = nil
 --- @type (fun(vehicleHandle: Handle, powerupHandle: Handle): boolean?)?
 exu.PrePickupPowerup = nil
 
+--- Veto callback. Define it in your mission script; EXU calls it when a round
+--- from a sniper weapon (ordnance classLabel "snipershell") has struck a pilot,
+--- in a craft or on foot, and the engine is about to kill that pilot whatever
+--- their health. The Redux counterpart of BZCC's SetPreSnipeCallback, without
+--- BZCC's world and ordnance arguments.
+---
+--- Return false to prevent the snipe: the round then counts as an ordinary hit
+--- and does only its ODF damage. Only an explicit boolean false blocks; nil,
+--- any other value, no handler, or a Lua error lets the engine continue natively.
+---
+--- It is not called for a sniper round that misses the pilot, or for any other
+--- weapon. It runs synchronously inside the engine's hit code: keep it short,
+--- and do not remove or destroy the objects passed in (RemoveObject, Damage to
+--- death) from inside the handler. Defer that work to Update.
+---
+--- Multiplayer remarks: runs only on the machine whose round it is (the engine
+--- skips other machines' rounds before this point), so every player's script
+--- must define the same rule.
+---
+--- shooterHandle: who fired, nil when they no longer exist.
+--- victimHandle: the craft or person that was hit.
+---
+--- Declared as a field because EXU does not export it; the mission assigns it:
+---     exu.PreSnipe = function(shooterHandle, victimHandle) return victimHandle ~= M.vip end
+--- @type (fun(shooterHandle: Handle?, victimHandle: Handle): boolean?)?
+exu.PreSnipe = nil
+
 --- Ordnance
 ---
 --- These functions modify the behavior of ordnance.

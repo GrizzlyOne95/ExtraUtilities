@@ -1886,6 +1886,22 @@
         "pattern_kind": "code",
         "note": "Code pattern at the address, unique in GOG 2.2.301 executable sections. Verified 2026-11-13."
       },
+      "PreSnipeHook": {
+        "address": "0x005D6F90",
+        "type": "hook site (8 bytes: mov ecx,[ebp+8]; mov edx,[ecx]; mov ecx,[ebp+8])",
+        "description": "SniperShell::Hit (0x005D6E00) after every native check has passed (victim can be sniped, the round belongs to this machine, and it struck inside the killRadius/killLength ellipsoid around the pilot) and before the pilot kill; victim GameObject* = [ebp+8], SniperShell this = [ebp-0xA0]. Drives exu.PreSnipe. Allow replays the three stolen instructions and resumes at +8; veto jumps to PreSnipeVeto.",
+        "pattern": "8B 4D 08 8B 11 8B 4D 08 8B 42 78 FF D0 8B 4D 08 83 C1 18 E8 88 28 EE FF 0F B6",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address, unique in GOG 2.2.301 executable sections. No branch in 0x005D6E00-0x005D70AD lands inside the stolen bytes. Verified 2026-12-17."
+      },
+      "PreSnipeVeto": {
+        "address": "0x005D708B",
+        "type": "code label (same stack depth as PreSnipeHook)",
+        "description": "SniperShell::Hit's tail call to Ordnance::Hit, also reached by every failed native check (for example the jbe at 0x005D6F8A just before the hook): the round does its ordinary damage only.",
+        "pattern": "8B 45 0C 50 8B 4D 08 51 8B 8D 60 FF FF FF E8 B2 96 EA FF 5F",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address, unique in GOG 2.2.301 executable sections. Verified 2026-12-17."
+      },
       "KillMessageHook": {
         "address": "0x0062627F",
         "type": "hook site (8 bytes)",

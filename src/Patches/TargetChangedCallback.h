@@ -29,6 +29,6 @@ namespace ExtraUtilities::Patch::TargetChanged
 
 namespace ExtraUtilities::Patch::PreAction
 {
-	// Resets the PreGetIn/PrePickupPowerup nesting counters for a new state.
+	// Resets the PreGetIn/PrePickupPowerup/PreSnipe nesting counters for a new state.
 	void HandleLuaStateAttached() noexcept;
 }

@@ -7,6 +7,12 @@ tagged. Numbers in brackets are pull requests in this repository.
 Function names are `exu.` functions unless another table is named. Each function's
 arguments and an example call are in `Definitions/ExtraUtils.lua`.
 
+## Unreleased
+
+New for mission scripts:
+
+- Lua callback `PreSnipe`: return false to stop a sniper round killing a pilot outright.
+
 ## 1.3.7 - 2026-12-12
 
 New for mission scripts:

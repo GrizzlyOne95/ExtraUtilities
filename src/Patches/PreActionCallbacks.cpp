@@ -21,14 +21,16 @@
 //
 //   exu.PreGetIn(pilot, vehicle)          -> false blocks the pilot entering
 //   exu.PrePickupPowerup(vehicle, powerup) -> false blocks the pickup
+//   exu.PreSnipe(shooter, victim)         -> false makes a pilot hit by a
+//                                            sniper round an ordinary hit
 //
 // Only an explicit boolean false blocks. No handler, any other result, a Lua
 // error, no Lua state, a nested event, another thread, or a zero handle all
 // take the engine's native path unchanged.
 //
-// Both hooks sit in a RegCollision after every native check has passed and
-// before anything is applied (see Callbacks.PreGetInHook and
-// Callbacks.PrePickupPowerupHook in exu.json). Each veto jumps to the label the
+// Each hook sits after every native check has passed and before anything is
+// applied (see Callbacks.PreGetInHook, Callbacks.PrePickupPowerupHook and
+// Callbacks.PreSnipeHook in exu.json). Each veto jumps to the label the
 // native failed checks already use, at the same stack depth.
 
 #include "bzr.h"
@@ -55,14 +57,18 @@ namespace ExtraUtilities::Patch::PreAction
 		uintptr_t g_pickupResume = EngineAddresses::Callbacks::PrePickupPowerupHook + 7;
 		uintptr_t g_pickupVeto = EngineAddresses::Callbacks::PrePickupPowerupVeto;
 
+		uintptr_t g_snipeResume = EngineAddresses::Callbacks::PreSnipeHook + 8;
+		uintptr_t g_snipeVeto = EngineAddresses::Callbacks::PreSnipeVeto;
+
 		// Per-callback nesting on the Lua thread; a nested event allows natively.
 		int g_getInDepth = 0;
 		int g_pickupDepth = 0;
+		int g_snipeDepth = 0;
 
 		struct VetoArgs
 		{
 			const char* field;
-			BZR::handle first;
+			BZR::handle first; // 0 reaches Lua as nil
 			BZR::handle second;
 			int allow;
 		};
@@ -85,7 +91,14 @@ namespace ExtraUtilities::Patch::PreAction
 				return 0;
 			}
 
-			lua_pushlightuserdata(L, reinterpret_cast<void*>(args->first));
+			if (args->first != 0)
+			{
+				lua_pushlightuserdata(L, reinterpret_cast<void*>(args->first));
+			}
+			else
+			{
+				lua_pushnil(L);
+			}
 			lua_pushlightuserdata(L, reinterpret_cast<void*>(args->second));
 			lua_call(L, 2, 1);
 			if (lua_isboolean(L, -1) && !lua_toboolean(L, -1))
@@ -95,20 +108,12 @@ namespace ExtraUtilities::Patch::PreAction
 			return 0;
 		}
 
-		// Returns 1 to allow (native path), 0 to veto.
-		int Decide(const char* field, const char* errorFormat, int& depth,
-		           BZR::GameObject* first, BZR::GameObject* second) noexcept
+		// Returns 1 to allow (native path), 0 to veto. The caller checks handles.
+		int DecideHandles(const char* field, const char* errorFormat, int& depth,
+		                  BZR::handle firstHandle, BZR::handle secondHandle) noexcept
 		{
 			lua_State* L = Lua::state;
-			if (L == nullptr || depth > 0 || first == nullptr || second == nullptr ||
-				!TargetChanged::IsLuaThread())
-			{
-				return 1;
-			}
-
-			const BZR::handle firstHandle = BZR::GameObject::GetHandle(first);
-			const BZR::handle secondHandle = BZR::GameObject::GetHandle(second);
-			if (firstHandle == 0 || secondHandle == 0)
+			if (L == nullptr || depth > 0)
 			{
 				return 1;
 			}
@@ -138,6 +143,23 @@ namespace ExtraUtilities::Patch::PreAction
 			return args.allow;
 		}
 
+		int Decide(const char* field, const char* errorFormat, int& depth,
+		           BZR::GameObject* first, BZR::GameObject* second) noexcept
+		{
+			if (first == nullptr || second == nullptr || !TargetChanged::IsLuaThread())
+			{
+				return 1;
+			}
+
+			const BZR::handle firstHandle = BZR::GameObject::GetHandle(first);
+			const BZR::handle secondHandle = BZR::GameObject::GetHandle(second);
+			if (firstHandle == 0 || secondHandle == 0)
+			{
+				return 1;
+			}
+			return DecideHandles(field, errorFormat, depth, firstHandle, secondHandle);
+		}
+
 		int __cdecl DecideGetIn(BZR::GameObject* pilot, BZR::GameObject* vehicle) noexcept
 		{
 			return Decide("PreGetIn", "Extra Utilities PreGetIn error:\n%s", g_getInDepth, pilot, vehicle);
@@ -146,6 +168,30 @@ namespace ExtraUtilities::Patch::PreAction
 		int __cdecl DecidePickup(BZR::GameObject* vehicle, BZR::GameObject* powerup) noexcept
 		{
 			return Decide("PrePickupPowerup", "Extra Utilities PrePickupPowerup error:\n%s", g_pickupDepth, vehicle, powerup);
+		}
+
+		// The shooter may have died while the round was in flight, so it comes from
+		// the round's stored handle, checked against the live object table, never
+		// from its raw owner pointer. A shooter that is gone is passed as nil.
+		int __cdecl DecideSnipe(BZR::Ordnance* round, BZR::GameObject* victim) noexcept
+		{
+			if (round == nullptr || victim == nullptr || !TargetChanged::IsLuaThread())
+			{
+				return 1;
+			}
+
+			const BZR::handle victimHandle = BZR::GameObject::GetHandle(victim);
+			if (victimHandle == 0)
+			{
+				return 1;
+			}
+
+			BZR::handle shooterHandle = static_cast<BZR::handle>(round->ownerHandle);
+			if (shooterHandle != 0 && BZR::GameObject::GetObj(shooterHandle) == nullptr)
+			{
+				shooterHandle = 0;
+			}
+			return DecideHandles("PreSnipe", "Extra Utilities PreSnipe error:\n%s", g_snipeDepth, shooterHandle, victimHandle);
 		}
 
 		// Entered by the hook's FF 15 call, so [esp] is the return address
@@ -237,12 +283,56 @@ namespace ExtraUtilities::Patch::PreAction
 				jmp dword ptr [g_pickupVeto]
 			}
 		}
+
+		// Same frame discipline. Allow: drop the return address, replay
+		// mov ecx,[ebp+8]; mov edx,[ecx]; mov ecx,[ebp+8] and resume at site + 8.
+		// Veto: drop it and jump to PreSnipeVeto, the label every failed native
+		// check uses; Ordnance::Hit then applies the round's ordinary damage.
+		void __declspec(naked) PreSnipeStub()
+		{
+			__asm
+			{
+				pushfd
+				pushad
+				mov eax, esp
+				sub esp, 528
+				and esp, -16
+				mov [esp + 512], eax
+				fxsave [esp]
+
+				push dword ptr [ebp + 0x08] // victim GameObject*
+				push dword ptr [ebp - 0xA0] // SniperShell*
+				call DecideSnipe
+				add esp, 8
+				mov ecx, eax
+
+				fxrstor [esp]
+				mov esp, [esp + 512]
+				mov [esp + 28], ecx // pushad saved-eax slot
+				popad
+				popfd
+
+				test eax, eax
+				jz veto
+
+				add esp, 4
+				mov ecx, [ebp + 0x08]
+				mov edx, [ecx]
+				mov ecx, [ebp + 0x08]
+				jmp dword ptr [g_snipeResume]
+
+			veto:
+				add esp, 4
+				jmp dword ptr [g_snipeVeto]
+			}
+		}
 	}
 
 	void HandleLuaStateAttached() noexcept
 	{
 		g_getInDepth = 0;
 		g_pickupDepth = 0;
+		g_snipeDepth = 0;
 	}
 
 	// call IsNetGame (E8 rel32) + test eax,eax. The rel32 is part of the
@@ -251,4 +341,7 @@ namespace ExtraUtilities::Patch::PreAction
 
 	// mov ecx,[ebp-0x60]; push ecx; mov edx,[ebp-0x5C]
 	Hook prePickupPowerupHook(EngineAddresses::Callbacks::PrePickupPowerupHook, &PrePickupPowerupStub, 7, Hook::Status::ACTIVE, { 0x8B, 0x4D, 0xA0, 0x51, 0x8B, 0x55, 0xA4 });
+
+	// mov ecx,[ebp+8]; mov edx,[ecx]; mov ecx,[ebp+8]
+	Hook preSnipeHook(EngineAddresses::Callbacks::PreSnipeHook, &PreSnipeStub, 8, Hook::Status::ACTIVE, { 0x8B, 0x4D, 0x08, 0x8B, 0x11, 0x8B, 0x4D, 0x08 });
 }
