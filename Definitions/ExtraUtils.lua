@@ -6795,6 +6795,20 @@ function exu.pathing.GetMode(h) end
 --- @return boolean|nil active false when another patch holds the hook sites
 function exu.pathing.SetWallPush(everywhere, nearFaces) end
 
+--- Chooses the level a unit's paths take at tunnels that have the ODF key
+--- `tunnelTop`. Without this call a unit inside stays inside, a unit on top
+--- stays on top, and any other takes the shorter way. Applies from the unit's
+--- next path; not saved, so call it again after a load.
+--- ```lua
+--- exu.PathOverObject(scout, true)  -- over the hill
+--- exu.PathOverObject(scout, false) -- through the tunnel
+--- exu.PathOverObject(scout)        -- automatic again
+--- ```
+--- @param h Handle
+--- @param over boolean? nil for automatic
+--- @return boolean|nil set false when the handle has no object
+function exu.PathOverObject(h, over) end
+
 --- ```lua
 --- local everywhere, nearFaces = exu.pathing.GetWallPush()
 --- ```

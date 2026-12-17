@@ -225,4 +225,19 @@ namespace ExtraUtilities::PathBlock
 		lua_setfield(L, -2, "pathing");
 		lua_settop(L, top);
 	}
+
+	// exu.PathOverObject(h [, over]): true over tunnels, false through them,
+	// nil or none automatic.
+	int PathOverObject(lua_State* L)
+	{
+		const BZR::handle h = Lua::CheckHandle(L, 1);
+		const int route = lua_isnoneornil(L, 2) ? -1 : lua_toboolean(L, 2);
+		if (!RuntimeGate::IsSupported())
+			return Lua::PushUnsupportedBuild(L);
+		void* object = BZR::GameObject::GetObj(h);
+		if (object != nullptr)
+			PathBlock::SetTunnelRoute(object, route);
+		lua_pushboolean(L, object != nullptr ? 1 : 0);
+		return 1;
+	}
 }

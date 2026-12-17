@@ -91,12 +91,13 @@ namespace ExtraUtilities::PathBlock
 			}
 		}
 
-		bool ReadPositionSeh(void* unit, float& x, float& z) noexcept
+		bool ReadPositionSeh(void* unit, float& x, float& y, float& z) noexcept
 		{
 			__try
 			{
 				const BZR::GameObject* object = static_cast<const BZR::GameObject*>(unit);
 				x = static_cast<float>(object->pos.x);
+				y = static_cast<float>(object->pos.y);
 				z = static_cast<float>(object->pos.z);
 				return true;
 			}
@@ -111,8 +112,9 @@ namespace ExtraUtilities::PathBlock
 			if (g_everywhere == g_nearFaces)
 				return g_everywhere;
 			float x = 0.0f;
+			float y = 0.0f;
 			float z = 0.0f;
-			if (!ReadPositionSeh(unit, x, z))
+			if (!ReadPositionSeh(unit, x, y, z))
 				return g_everywhere;
 			RefreshZones();
 			for (const WorldRect& r : g_zones)
@@ -127,6 +129,19 @@ namespace ExtraUtilities::PathBlock
 		void __cdecl WallPushStub(void* unit, const float* goal, float range, float* force)
 		{
 			const auto original = reinterpret_cast<AddCliffForceFn>(static_cast<std::uintptr_t>(Addr::AddCliffForce));
+			float x = 0.0f;
+			float y = 0.0f;
+			float z = 0.0f;
+			if (HasTunnels() && ReadPositionSeh(unit, x, y, z) && NearTunnel(x, z))
+			{
+				// Inside, the push pins a unit in the narrow bore; there is none.
+				if (SwapSteeringLevel(unit, x, y, z, true))
+				{
+					original(unit, goal, range, force);
+					SwapSteeringLevel(unit, x, y, z, false);
+				}
+				return;
+			}
 			const float scale = ScaleFor(unit);
 			if (scale <= 0.0f)
 				return;
@@ -140,6 +155,8 @@ namespace ExtraUtilities::PathBlock
 		}
 	}
 
+	void RefreshWallPush() noexcept { SetWallPush(g_everywhere, g_nearFaces); }
+
 	bool SetWallPush(float everywhere, float nearFaces) noexcept
 	{
 		try
@@ -148,7 +165,7 @@ namespace ExtraUtilities::PathBlock
 			g_nearFaces = nearFaces;
 			g_zones.clear();
 			g_zonesRead = false;
-			const bool stock = everywhere == 1.0f && nearFaces == 1.0f;
+			const bool stock = everywhere == 1.0f && nearFaces == 1.0f && !HasTunnels();
 			if (!RuntimeGate::IsSupported())
 				return stock;
 			int active = 0;

@@ -150,6 +150,7 @@
     <ClCompile Include="src\Game\MissionPaths.cpp" />
     <ClCompile Include="src\Game\PathBlock.cpp" />
     <ClCompile Include="src\Game\PathBlockApi.cpp" />
+    <ClCompile Include="src\Game\TunnelRoute.cpp" />
     <ClCompile Include="src\Game\TunnelVolume.cpp" />
     <ClCompile Include="src\Game\WallPush.cpp" />
     <ClCompile Include="src\Game\BettyVoice.cpp" />

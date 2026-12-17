@@ -37,6 +37,7 @@
 
 #include <Windows.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <utility>
@@ -54,6 +55,8 @@ namespace ExtraUtilities::PathBlock
 		// Units reach a little below the modelled floor when they bounce.
 		constexpr double kBelowFloor = 4.0;
 
+		constexpr int kStepRaw = 60; // 6 m in one 5 m cell
+
 		std::vector<TunnelVolume> g_volumes;
 		std::uintptr_t g_heightAndNormal = 0;
 
@@ -63,18 +66,14 @@ namespace ExtraUtilities::PathBlock
 			{
 				if (y > v.top || y < v.bottom - kBelowFloor)
 					continue;
-				const double det = static_cast<double>(v.rightX) * v.frontZ - static_cast<double>(v.frontX) * v.rightZ;
-				if (!(std::fabs(det) > 1.0e-9))
-					continue;
-				const double dx = x - v.positX;
-				const double dz = z - v.positZ;
-				const double lx = (v.frontZ * dx - v.frontX * dz) / det;
-				const double lz = (v.rightX * dz - v.rightZ * dx) / det;
-				if (lx >= v.minX && lx <= v.maxX && lz >= v.minZ && lz <= v.maxZ)
+				const int i = v.SampleAt(x, z);
+				if (i >= 0 && (v.shape->reach[static_cast<std::size_t>(i)] & 1) != 0)
 					return &v;
 			}
 			return nullptr;
 		}
+
+		using HeightFn = void(__cdecl*)(double x, double z, float* height, float* normal);
 
 		// The floor query keeps the highest building floor above this height, so
 		// the tunnel's lowest point lets its own floor win.
@@ -82,6 +81,12 @@ namespace ExtraUtilities::PathBlock
 		{
 			const TunnelVolume* v = VolumeAt(x, y, z);
 			if (v == nullptr)
+				return false;
+			// Where the terrain is below the unit it is the ground as usual: the
+			// carved ramp, or a dip over a buried piece.
+			float terrain = 0.0f;
+			reinterpret_cast<HeightFn>(g_heightAndNormal)(x, z, &terrain, nullptr);
+			if (terrain < y + 0.5)
 				return false;
 			if (height != nullptr)
 				*height = static_cast<float>(v->bottom);
@@ -130,6 +135,14 @@ namespace ExtraUtilities::PathBlock
 			if (hit == 0 || t == nullptr)
 				return hit;
 			const double size = *reinterpret_cast<const float*>(Addr::GridSize);
+			// Only the step down to a mouth: level ground over a piece is solid.
+			const auto corner = [&](int i, int k)
+			{
+				return reinterpret_cast<int(__cdecl*)(int, int)>(static_cast<std::uintptr_t>(Addr::GridHeightRaw))(cx + i, cz + k);
+			};
+			const int h[4] = { corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1) };
+			if (*std::max_element(h, h + 4) - *std::min_element(h, h + 4) < kStepRaw)
+				return hit;
 			if (VolumeAt((x + static_cast<double>(dx) * *t) * size,
 					(y + static_cast<double>(dy) * *t) * size,
 					(z + static_cast<double>(dz) * *t) * size) == nullptr)
@@ -148,34 +161,27 @@ namespace ExtraUtilities::PathBlock
 		const std::uint32_t g_notANumber = 0x7FC00000u;
 
 		// The first terrain vertex on the hill side of a step down to a tunnel's
-		// floor: drawn, its triangles would close the mouth. The outer 5 m of
-		// the footprint is wall and stays.
+		// floor: drawn, its triangles would close the mouth. Only over the floor;
+		// beside it the walls need their ground.
 		bool IsMouthVertex(int gridX, int gridZ, int raw) noexcept
 		{
 			const double size = *reinterpret_cast<const float*>(Addr::GridSize);
 			const double height = raw * 0.1;
-			const TunnelVolume* hit = nullptr;
+			const auto heightAt = reinterpret_cast<GridHeightFn>(static_cast<std::uintptr_t>(Addr::GridHeightRaw));
 			for (const TunnelVolume& v : g_volumes)
 			{
-				const double det = static_cast<double>(v.rightX) * v.frontZ - static_cast<double>(v.frontX) * v.rightZ;
-				if (height < v.top || !(std::fabs(det) > 1.0e-9))
+				const int i = height < v.top ? -1 : v.SampleAt(gridX * size, gridZ * size);
+				if (i < 0)
 					continue;
-				const double dx = gridX * size - v.positX;
-				const double dz = gridZ * size - v.positZ;
-				const double lx = (v.frontZ * dx - v.frontX * dz) / det;
-				const double lz = (v.rightX * dz - v.rightZ * dx) / det;
-				if (lx >= v.minX + size && lx <= v.maxX - size && lz >= v.minZ + size && lz <= v.maxZ - size)
-				{
-					hit = &v;
-					break;
-				}
+				const float floor = v.shape->low[static_cast<std::size_t>(i)];
+				if (floor > -8.0f)
+					continue; // none (kNone) or a shallow ramp
+				const double deep = v.positY + floor + 3.0;
+				if (heightAt(gridX - 1, gridZ) * 0.1 < deep || heightAt(gridX + 1, gridZ) * 0.1 < deep ||
+					heightAt(gridX, gridZ - 1) * 0.1 < deep || heightAt(gridX, gridZ + 1) * 0.1 < deep)
+					return true;
 			}
-			if (hit == nullptr)
-				return false;
-			const auto heightAt = reinterpret_cast<GridHeightFn>(static_cast<std::uintptr_t>(Addr::GridHeightRaw));
-			const double deep = (hit->top + hit->bottom) * 0.5;
-			return heightAt(gridX - 1, gridZ) * 0.1 < deep || heightAt(gridX + 1, gridZ) * 0.1 < deep ||
-				heightAt(gridX, gridZ - 1) * 0.1 < deep || heightAt(gridX, gridZ + 1) * 0.1 < deep;
+			return false;
 		}
 
 		int __cdecl DrawHeightStub(int gridX, int gridZ)
@@ -246,6 +252,44 @@ namespace ExtraUtilities::PathBlock
 		};
 	}
 
+	bool TunnelVolume::ToLocal(double x, double z, double& lx, double& lz) const noexcept
+	{
+		const double det = static_cast<double>(rightX) * frontZ - static_cast<double>(frontX) * rightZ;
+		if (!(std::fabs(det) > 1.0e-9))
+			return false;
+		const double dx = x - positX;
+		const double dz = z - positZ;
+		lx = (frontZ * dx - frontX * dz) / det;
+		lz = (rightX * dz - rightZ * dx) / det;
+		return true;
+	}
+
+	int TunnelVolume::SampleAt(double x, double z) const noexcept
+	{
+		constexpr double kMargin = TunnelShape::kSteerReach + 10.0; // the piece may be turned
+		double lx = 0.0, lz = 0.0;
+		if (!shape || x < rect.x0 - kMargin || x > rect.x1 + kMargin || z < rect.z0 - kMargin || z > rect.z1 + kMargin || !ToLocal(x, z, lx, lz))
+			return -1;
+		const int ix = static_cast<int>(std::floor(lx - shape->minX));
+		const int iz = static_cast<int>(std::floor(lz - shape->minZ));
+		if (ix < 0 || iz < 0 || ix >= shape->width || iz >= shape->depth)
+			return -1;
+		return iz * shape->width + ix;
+	}
+
+	bool HasTunnels() noexcept { return !g_volumes.empty(); }
+
+	bool NearTunnel(double x, double z) noexcept
+	{
+		for (const TunnelVolume& v : g_volumes)
+		{
+			const int i = v.SampleAt(x, z);
+			if (i >= 0 && v.shape->reach[static_cast<std::size_t>(i)] != 0)
+				return true;
+		}
+		return false;
+	}
+
 	void SetTunnelVolumes(std::vector<TunnelVolume> volumes) noexcept
 	{
 		try
@@ -261,6 +305,8 @@ namespace ExtraUtilities::PathBlock
 				if (site.IsActive())
 					++active;
 			}
+			InstallTunnelRoutes(wanted ? g_volumes : std::vector<TunnelVolume>{});
+			RefreshWallPush();
 			if (!wanted)
 				return;
 			RedrawTerrain(g_volumes);

@@ -2815,6 +2815,45 @@
         "pattern": "F3 0F 2A C0 F3 0F 59 05 38 25 8A 00",
         "pattern_kind": "code",
         "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "PlanUnitPath": {
+        "address": "0x004666C0",
+        "type": "function: void* __cdecl(void* unit, float x, float z)",
+        "description": "Plans a ground path from a unit to x,z (wrapper of the pathfinder). Returns an AiPath the caller frees with PlanDtor.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook sites."
+      },
+      "PlanCallA": {
+        "address": "0x00466777",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call PlanUnitPath in 0x00466740 (path to an object).",
+        "pattern": "E8 44 FF FF FF 83 C4 0C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "PlanCallB": {
+        "address": "0x005B690B",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call PlanUnitPath in 0x005B6580 (reachability check).",
+        "pattern": "E8 B0 FD EA FF 83 C4 0C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "PlanCallC": {
+        "address": "0x006010F5",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call PlanUnitPath in UnitTask path setup 0x00601070.",
+        "pattern": "E8 C6 55 E6 FF 83 C4 0C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "AiStepCall": {
+        "address": "0x0045D398",
+        "type": "code: mov eax, [edx+1Ch]; call eax (5 bytes)",
+        "description": "AiMission::Update 0x0045D240 runs one AI process (ecx = process, edx = its vtable). EXU redirects it while the map has tunnels, so a unit above a tunnel sees the path grid of the upper level.",
+        "pattern": "8B 42 1C FF D0 8B 4D EC 83 79 14 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       }
     },
     "Plant": {

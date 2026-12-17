@@ -26,6 +26,9 @@
 // touches. Refresh() does the same for objects blocked before EXU loaded.
 // Contract (shared with OpenShim): Docs/PATH_BLOCK.md.
 
+#include <memory>
+#include <utility>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -65,6 +68,7 @@ namespace ExtraUtilities::PathBlock
 	};
 
 	// World-space rectangle of a flagged object's footprint.
+
 	struct WorldRect
 	{
 		float x0 = 0.0f, z0 = 0.0f, x1 = 0.0f, z1 = 0.0f;
@@ -76,18 +80,67 @@ namespace ExtraUtilities::PathBlock
 	// footprints (EXU or OpenShim). Empty without a grid.
 	std::vector<WorldRect> FacesRects();
 
+	// Plan view of a tunnel piece, 1 m samples over its bounding box: the lowest
+	// and the highest collision face, in metres from the object's origin. Padded
+	// by kSteerReach on every side.
+	struct TunnelShape
+	{
+		static constexpr float kNone = 1.0e9f;
+		static constexpr int kFloorReach = 8;  // metres: the bore takes terrain queries
+		static constexpr int kSteerReach = 22; // metres: the wall push reaches a unit
+		float minX = 0.0f, minZ = 0.0f;
+		int width = 0, depth = 0;
+		std::vector<float> low, high; // kNone: no face here
+		std::vector<std::uint8_t> reach; // of the bore or ramp floor: bit 0 kFloorReach, bit 1 kSteerReach
+	};
+
 	// Space inside a "faces" object with ODF `tunnelTop` (metres above the
 	// object's origin, usually negative). Terrain inside it does not count.
 	struct TunnelVolume
 	{
 		float rightX = 1.0f, rightZ = 0.0f, frontX = 0.0f, frontZ = 1.0f;
-		double positX = 0.0, positZ = 0.0;
+		double positX = 0.0, positY = 0.0, positZ = 0.0;
 		float minX = 0.0f, maxX = 0.0f, minZ = 0.0f, maxZ = 0.0f; // object-local
 		double bottom = 0.0, top = 0.0;                           // world height
+		WorldRect rect;
+		std::shared_ptr<const TunnelShape> shape;
+
+		bool ToLocal(double x, double z, double& lx, double& lz) const noexcept;
+		// Sample index at a world position, -1 outside the bounding box.
+		int SampleAt(double x, double z) const noexcept;
 	};
 	std::vector<TunnelVolume> ReadTunnelVolumes();
 	// TunnelVolume.cpp: hooks the terrain queries while the map has a volume.
 	void SetTunnelVolumes(std::vector<TunnelVolume> volumes) noexcept;
+	// Within kSteerReach of a bore or ramp, at any height.
+	bool NearTunnel(double x, double z) noexcept;
+	bool HasTunnels() noexcept;
+
+	// The path grid has one level and rests on the tunnels' own cells. These are
+	// the cells of the level above one tunnel (hill or deck), swapped in while a
+	// second route is planned.
+	struct UpperCells
+	{
+		WorldRect rect;
+		std::vector<std::pair<std::size_t, std::uint8_t>> cells;
+	};
+	bool BuildUpperCells(const TunnelVolume& volume, const std::vector<TunnelVolume>& all, UpperCells& out);
+	// Exchanges the stored values with the grid's; call again to restore. replan:
+	// also drop the planner's strips there.
+	void SwapUpperCells(UpperCells& upper, bool replan) noexcept;
+
+	// exu.PathOverObject (TunnelRoute.cpp): -1 automatic, 0 through, 1 over.
+	void SetTunnelRoute(void* gameObject, int route);
+	void ResetTunnelRoutes() noexcept;
+	bool InstallTunnelRoutes(const std::vector<TunnelVolume>& volumes) noexcept;
+	// The cell at x,z is blocked in the grid and open on the upper level.
+	bool OpensAbove(const UpperCells& upper, double x, double z) noexcept;
+	// Steering near a tunnel: false when the unit's route goes through (or it has
+	// none), so no wall push. True when it is over or plans to go over: the push
+	// then needs the cells of the upper level, swapped in by the first call and
+	// out by the second. Calls nest.
+	bool SwapSteeringLevel(void* unit, double x, double y, double z, bool enter) noexcept;
+	void RefreshWallPush() noexcept;
 
 	// exu.pathing.SetWallPush (WallPush.cpp): scales the steering push away
 	// from blocked and cliff cells. 1 is stock, 0 is no push. `nearFaces` applies
@@ -111,5 +164,6 @@ namespace ExtraUtilities::PathBlock
 	void GetCapabilities(Capabilities& out) noexcept;
 
 	// exu.pathing (PathBlockApi.cpp).
+	int PathOverObject(lua_State* L);
 	void Install(lua_State* L);
 }
