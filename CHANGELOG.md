@@ -11,6 +11,9 @@ arguments and an example call are in `Definitions/ExtraUtils.lua`.
 
 New for mission scripts:
 
+- ODF key `mobileArtillery`: a unit with artillery AI drives to within range, stops and
+  shells its target, and picks targets by itself, like the Battlezone II mortar bike.
+  Single-player (see `Docs/MOBILE_ARTILLERY.md`).
 - Lua callback `PreSnipe`: return false to stop a sniper round killing a pilot outright.
 - `exu.pathing.SetWallPush` and `GetWallPush`: weaken the AI steering push away from walls
   and cliffs, everywhere or only near tunnels.
@@ -18,6 +21,8 @@ New for mission scripts:
   terrain. AI units plan and drive on both levels, through it and over the hill above.
 - `exu.PathOverObject(h, over)`: send a unit over such a tunnel (true), through it (false),
   or let it choose (nil).
+- Co-op: `GetLocalCraftPaint` and `SetCraftPaint` let a mission share the ship paint each
+  player chose in OpenShim.
 
 ## 1.3.7 - 2026-12-12
 

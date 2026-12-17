@@ -40,6 +40,7 @@
 #include "Game/Environment.h"
 #include "Game/FirstPersonLayers.h"
 #include "Game/DeathCamera.h"
+#include "Game/MobileArtillery.h"
 #include "Game/PathBlock.h"
 #include "Game/Multiplayer.h"
 #include "Game/BettyVoice.h"
@@ -205,6 +206,7 @@ namespace ExtraUtilities::Lua
 		FirstPersonLayers::ResetMissionState();
 		PersonAnimBlend::ResetMissionState();
 		DeathCamera::ResetMissionState();
+		MobileArtillery::ResetMissionState();
 		PathBlock::ResetMissionState();
 		Multiplayer::ResetMissionState();
 		Plant::ResetMissionState();

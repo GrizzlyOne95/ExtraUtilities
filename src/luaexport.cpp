@@ -36,6 +36,7 @@
 #include "Game/DeathCamera.h"
 #include "Game/PersonLongClips.h"
 #include "Game/MissionPaths.h"
+#include "Game/MobileArtillery.h"
 #include "Game/PathBlock.h"
 #include "Game/LaserSight.h"
 #include "Game/BettyVoice.h"
@@ -589,6 +590,7 @@ namespace ExtraUtilities::Lua
 			// Re-applies ODF-flagged buildings the map load already blocked
 			// (EXU usually loads after AiUtilFeature::PostLoad).
 			PathBlock::OnInit();
+			MobileArtillery::OnInit();
 		}
 		else
 		{
@@ -1214,6 +1216,8 @@ namespace ExtraUtilities::Lua
 			{ "SetMruDeployed", &Patches::SetMruDeployed },
 			{ "GetMruDeployStates", &Patches::GetMruDeployStates },
 			{ "HoldRemotePose", &Patches::HoldRemotePose },
+			{ "SetCraftPaint", &Patches::SetCraftPaint },
+			{ "GetLocalCraftPaint", &Patches::GetLocalCraftPaint },
 			{ "SetAttackRevealEnabled", &Patches::SetAttackRevealEnabled },
 			{ "SetJumpSnipeCrouch", &Patches::SetJumpSnipeCrouch },
 			{ "SetPlant", &Plant::SetPlant },
