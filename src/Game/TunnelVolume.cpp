@@ -82,12 +82,16 @@ namespace ExtraUtilities::PathBlock
 			const TunnelVolume* v = VolumeAt(x, y, z);
 			if (v == nullptr)
 				return false;
-			// Where the terrain is below the unit it is the ground as usual: the
-			// carved ramp, or a dip over a buried piece.
-			float terrain = 0.0f;
-			reinterpret_cast<HeightFn>(g_heightAndNormal)(x, z, &terrain, nullptr);
-			if (terrain < y + 0.5)
-				return false;
+			// Beside the bore, terrain below the unit is ground as usual. Over the
+			// floor it never is: the step down at a mouth would lift a soldier.
+			const int sample = v->SampleAt(x, z);
+			if (sample < 0 || v->shape->low[static_cast<std::size_t>(sample)] > -0.5f)
+			{
+				float terrain = 0.0f;
+				reinterpret_cast<HeightFn>(g_heightAndNormal)(x, z, &terrain, nullptr);
+				if (terrain < y + 0.5)
+					return false;
+			}
 			if (height != nullptr)
 				*height = static_cast<float>(v->bottom);
 			if (normal != nullptr)
@@ -277,6 +281,16 @@ namespace ExtraUtilities::PathBlock
 		return iz * shape->width + ix;
 	}
 
+	bool SameTunnels(const std::vector<TunnelVolume>& volumes) noexcept
+	{
+		return volumes.size() == g_volumes.size() &&
+			std::equal(volumes.begin(), volumes.end(), g_volumes.begin(), [](const TunnelVolume& a, const TunnelVolume& b)
+			{
+				return a.shape == b.shape && a.positX == b.positX && a.positY == b.positY && a.positZ == b.positZ &&
+					a.frontX == b.frontX && a.frontZ == b.frontZ && a.top == b.top;
+			});
+	}
+
 	bool HasTunnels() noexcept { return !g_volumes.empty(); }
 
 	bool NearTunnel(double x, double z) noexcept
@@ -296,6 +310,7 @@ namespace ExtraUtilities::PathBlock
 		{
 			const bool wanted = !volumes.empty() && RuntimeGate::IsSupported();
 			g_heightAndNormal = static_cast<std::uintptr_t>(Addr::HeightAndNormal);
+			const std::vector<TunnelVolume> old = std::move(g_volumes);
 			g_volumes = std::move(volumes);
 			int active = 0;
 			for (InlinePatch& site : g_sites)
@@ -307,6 +322,8 @@ namespace ExtraUtilities::PathBlock
 			}
 			InstallTunnelRoutes(wanted ? g_volumes : std::vector<TunnelVolume>{});
 			RefreshWallPush();
+			if (!old.empty())
+				RedrawTerrain(old); // the hill closes over a removed mouth
 			if (!wanted)
 				return;
 			RedrawTerrain(g_volumes);

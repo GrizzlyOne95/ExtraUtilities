@@ -75,10 +75,12 @@ namespace ExtraUtilities::PathBlock
 
 		std::vector<Upper> g_upper;
 		std::vector<TunnelVolume> g_all;
-		std::unordered_map<void*, int> g_routes;
-		std::unordered_set<void*> g_over; // the unit's last path goes over
+		// By handle: a slot is reused after a death, its handle is not.
+		std::unordered_map<BZR::handle, int> g_routes;
+		std::unordered_set<BZR::handle> g_over; // the unit's last path goes over
 		std::vector<Upper*> g_steering; // swapped in for one AI step
 		int g_steeringDepth = 0;
+		bool g_rewritten = false; // someone wrote to swapped cells
 		int g_logged = 0;
 
 		void* __cdecl PlanStub(void* unit, float x, float z);
@@ -115,6 +117,18 @@ namespace ExtraUtilities::PathBlock
 			__except (Seh::Filter(GetExceptionCode()))
 			{
 				return false;
+			}
+		}
+
+		BZR::handle HandleSeh(void* unit) noexcept
+		{
+			__try
+			{
+				return BZR::GameObject::GetHandle(static_cast<BZR::GameObject*>(unit));
+			}
+			__except (Seh::Filter(GetExceptionCode()))
+			{
+				return 0;
 			}
 		}
 
@@ -178,10 +192,16 @@ namespace ExtraUtilities::PathBlock
 			return u.built && !u.cells.cells.empty();
 		}
 
-		void SwapSteering() noexcept
+		void SwapSteering(bool in) noexcept
 		{
-			for (Upper* u : g_steering)
-				SwapUpperCells(u->cells, false);
+			if (in)
+			{
+				for (Upper* u : g_steering)
+					SwapUpperCells(u->cells, true, false);
+				return;
+			}
+			for (auto it = g_steering.rbegin(); it != g_steering.rend(); ++it)
+				g_rewritten = !SwapUpperCells((*it)->cells, false, false) || g_rewritten;
 		}
 
 		void* PlanOnBase(void* unit, float x, float z, bool& wentOver);
@@ -190,9 +210,9 @@ namespace ExtraUtilities::PathBlock
 		// of a step on the upper cells puts the base back first.
 		void* PlanBoth(void* unit, float x, float z, bool& wentOver)
 		{
-			SwapSteering();
+			SwapSteering(false);
 			void* plan = PlanOnBase(unit, x, z, wentOver);
-			SwapSteering();
+			SwapSteering(true);
 			return plan;
 		}
 
@@ -204,7 +224,7 @@ namespace ExtraUtilities::PathBlock
 			if (g_upper.empty() || !ReadPositionSeh(unit, ux, uy, uz))
 				return through;
 			const Level level = LevelOf(ux, uy, uz);
-			const auto wish = g_routes.find(unit);
+			const auto wish = g_routes.find(HandleSeh(unit));
 			const int route = wish == g_routes.end() ? -1 : wish->second;
 			if (level == Level::Below || route == 0)
 				return through;
@@ -232,10 +252,10 @@ namespace ExtraUtilities::PathBlock
 			if (swapped.empty())
 				return through;
 			for (Upper* u : swapped)
-				SwapUpperCells(u->cells, true);
+				SwapUpperCells(u->cells, true, true);
 			void* over = original(unit, x, z);
 			for (auto it = swapped.rbegin(); it != swapped.rend(); ++it)
-				SwapUpperCells((*it)->cells, true);
+				SwapUpperCells((*it)->cells, false, true);
 
 			const double throughCost = CostSeh(through, x, z);
 			const double overCost = CostSeh(over, x, z);
@@ -259,9 +279,9 @@ namespace ExtraUtilities::PathBlock
 			try
 			{
 				if (over)
-					g_over.insert(unit);
+					g_over.insert(HandleSeh(unit));
 				else
-					g_over.erase(unit);
+					g_over.erase(HandleSeh(unit));
 			}
 			catch (...)
 			{
@@ -306,12 +326,24 @@ namespace ExtraUtilities::PathBlock
 		{
 			using StepFn = void(__fastcall*)(void*);
 			const StepFn step = (*static_cast<StepFn**>(process))[7];
+			if (g_steeringDepth == 0)
+			{
+				const bool rewritten = g_rewritten;
+				g_rewritten = false;
+				PollTunnels(rewritten);
+			}
 			void* unit = OwnerSeh(process);
 			double x = 0.0, y = 0.0, z = 0.0;
 			if (unit != nullptr && ReadPositionSeh(unit, x, y, z) && NearTunnel(x, z) && SwapSteeringLevel(unit, x, y, z, true))
 			{
-				step(process);
-				SwapSteeringLevel(unit, x, y, z, false);
+				__try
+				{
+					step(process);
+				}
+				__finally
+				{
+					SwapSteeringLevel(unit, x, y, z, false);
+				}
 				return;
 			}
 			step(process);
@@ -324,7 +356,7 @@ namespace ExtraUtilities::PathBlock
 		{
 			if (--g_steeringDepth == 0)
 			{
-				SwapSteering();
+				SwapSteering(false);
 				g_steering.clear();
 			}
 			return true;
@@ -338,7 +370,7 @@ namespace ExtraUtilities::PathBlock
 		const Level level = LevelOf(x, y, z);
 		if (level == Level::Below)
 			return false;
-		const bool over = level == Level::Above || g_over.count(unit) != 0;
+		const bool over = level == Level::Above || g_over.count(HandleSeh(unit)) != 0;
 		bool onRoof = false; // its cell is a wall below and open above
 		try
 		{
@@ -362,7 +394,7 @@ namespace ExtraUtilities::PathBlock
 			g_steering.clear();
 			return false;
 		}
-		SwapSteering();
+		SwapSteering(true);
 		g_steeringDepth = 1;
 		return true;
 	}
@@ -370,13 +402,15 @@ namespace ExtraUtilities::PathBlock
 	void SetTunnelRoute(void* gameObject, int route)
 	{
 		if (route < 0)
-			g_routes.erase(gameObject);
+			g_routes.erase(HandleSeh(gameObject));
 		else
-			g_routes[gameObject] = route;
+			g_routes[HandleSeh(gameObject)] = route;
 	}
 
 	void ResetTunnelRoutes() noexcept
 	{
+		SwapSteering(false);
+		g_rewritten = false;
 		g_routes.clear();
 		g_over.clear();
 		g_steering.clear();
@@ -391,7 +425,7 @@ namespace ExtraUtilities::PathBlock
 		try
 		{
 			// The map's tunnels can change in the middle of a step (a spawn).
-			SwapSteering();
+			SwapSteering(false);
 			g_steering.clear();
 			g_upper.clear();
 			g_all = volumes;

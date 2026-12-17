@@ -81,7 +81,7 @@ namespace ExtraUtilities::PathBlock
 	std::vector<WorldRect> FacesRects();
 
 	// Plan view of a tunnel piece, 1 m samples over its bounding box: the lowest
-	// and the highest collision face, in metres from the object's origin. Padded
+	// upward face (the floor) and the highest face, in metres from the object's origin. Padded
 	// by kSteerReach on every side.
 	struct TunnelShape
 	{
@@ -109,7 +109,13 @@ namespace ExtraUtilities::PathBlock
 		// Sample index at a world position, -1 outside the bounding box.
 		int SampleAt(double x, double z) const noexcept;
 	};
-	std::vector<TunnelVolume> ReadTunnelVolumes();
+	// reapply: also recompute the tunnels' own cells.
+	std::vector<TunnelVolume> ReadTunnelVolumes(bool reapply = false);
+	// The hooks already run with these tunnels.
+	bool SameTunnels(const std::vector<TunnelVolume>& volumes) noexcept;
+	// Notices tunnels that were destroyed, replaced or added (twice a second), or
+	// cells rewritten while the upper level was in the grid. Never with it in.
+	void PollTunnels(bool gridRewritten) noexcept;
 	// TunnelVolume.cpp: hooks the terrain queries while the map has a volume.
 	void SetTunnelVolumes(std::vector<TunnelVolume> volumes) noexcept;
 	// Within kSteerReach of a bore or ramp, at any height.
@@ -123,11 +129,14 @@ namespace ExtraUtilities::PathBlock
 	{
 		WorldRect rect;
 		std::vector<std::pair<std::size_t, std::uint8_t>> cells;
+		std::vector<std::uint8_t> base; // the grid's own values while `in`
+		bool in = false;
 	};
 	bool BuildUpperCells(const TunnelVolume& volume, const std::vector<TunnelVolume>& all, UpperCells& out);
-	// Exchanges the stored values with the grid's; call again to restore. replan:
-	// also drop the planner's strips there.
-	void SwapUpperCells(UpperCells& upper, bool replan) noexcept;
+	// Puts the upper level in the grid, or the grid's own values back. Pieces
+	// share cells: take them out in the reverse order. False when someone wrote
+	// to the cells meanwhile. replan: also drop the planner's strips there.
+	bool SwapUpperCells(UpperCells& upper, bool in, bool replan) noexcept;
 
 	// exu.PathOverObject (TunnelRoute.cpp): -1 automatic, 0 through, 1 over.
 	void SetTunnelRoute(void* gameObject, int route);

@@ -641,8 +641,17 @@ namespace ExtraUtilities::PathBlock
 			s->low.assign(size, TunnelShape::kNone);
 			s->high.assign(size, TunnelShape::kNone);
 			s->reach.assign(size, 0);
+			// Collision shells are closed: the sign of the volume says which side
+			// of a face is outside, so the underside of a floor is not a floor.
+			double volume = 0.0;
+			for (const M::Triangle& t : tris)
+				volume += static_cast<double>(t.a.x) * (t.b.y * t.c.z - t.b.z * t.c.y) -
+					static_cast<double>(t.a.y) * (t.b.x * t.c.z - t.b.z * t.c.x) +
+					static_cast<double>(t.a.z) * (t.b.x * t.c.y - t.b.y * t.c.x);
 			for (const M::Triangle& t : tris)
 			{
+				const float normalY = (t.b.z - t.a.z) * (t.c.x - t.a.x) - (t.b.x - t.a.x) * (t.c.z - t.a.z);
+				const bool up = normalY * volume > 0.0;
 				const float det = (t.b.z - t.c.z) * (t.a.x - t.c.x) + (t.c.x - t.b.x) * (t.a.z - t.c.z);
 				if (std::fabs(det) < 1.0e-4f)
 					continue; // a wall
@@ -666,7 +675,7 @@ namespace ExtraUtilities::PathBlock
 							continue;
 						const float y = u * t.a.y + v * t.b.y + (1.0f - u - v) * t.c.y;
 						const std::size_t i = static_cast<std::size_t>(z) * static_cast<std::size_t>(s->width) + static_cast<std::size_t>(x);
-						if (s->low[i] == TunnelShape::kNone || y < s->low[i])
+						if (up && (s->low[i] == TunnelShape::kNone || y < s->low[i]))
 							s->low[i] = y;
 						if (s->high[i] == TunnelShape::kNone || y > s->high[i])
 							s->high[i] = y;
@@ -1163,7 +1172,7 @@ namespace ExtraUtilities::PathBlock
 		return out;
 	}
 
-	std::vector<TunnelVolume> ReadTunnelVolumes()
+	std::vector<TunnelVolume> ReadTunnelVolumes(bool reapply)
 	{
 		std::vector<TunnelVolume> out;
 		Snapshot snap;
@@ -1195,7 +1204,7 @@ namespace ExtraUtilities::PathBlock
 			if (v.top > v.bottom)
 				out.push_back(v);
 			// OpenShim, when it owns the footprints, does not know tunnelTop.
-			if (g_standDown)
+			if (g_standDown || reapply)
 				ApplyRegion(snap, b.rect);
 		}
 		return out;
@@ -1205,6 +1214,7 @@ namespace ExtraUtilities::PathBlock
 	{
 		out.rect = v.rect;
 		out.cells.clear();
+		out.in = false;
 		Snapshot snap;
 		if (!ReadGrid(snap.grid, snap.cells))
 			return false;
@@ -1294,20 +1304,62 @@ namespace ExtraUtilities::PathBlock
 			(cells[index] & 3) == 3 && (at->second & 3) != 3;
 	}
 
-	void SwapUpperCells(UpperCells& upper, bool replan) noexcept
+	bool SwapUpperCells(UpperCells& upper, bool in, bool replan) noexcept
 	{
 		M::Grid g;
 		std::uint8_t* cells = nullptr;
-		if (upper.cells.empty() || !ReadGrid(g, cells))
-			return;
+		if (upper.cells.empty() || upper.in == in || !ReadGrid(g, cells))
+			return true;
 		const std::size_t size = static_cast<std::size_t>(g.Width()) * static_cast<std::size_t>(g.Depth());
-		for (auto& [index, value] : upper.cells)
+		bool untouched = true;
+		if (in)
+			upper.base.assign(upper.cells.size(), 0); // capacity reserved by the build
+		for (std::size_t i = 0; i < upper.cells.size(); ++i)
 		{
-			if (index < size)
-				std::swap(cells[index], value);
+			const auto& [index, value] = upper.cells[i];
+			if (index >= size)
+				continue;
+			if (in)
+			{
+				upper.base[i] = cells[index];
+				cells[index] = value;
+			}
+			else
+			{
+				untouched = untouched && cells[index] == value;
+				cells[index] = upper.base[i];
+			}
 		}
+		upper.in = in;
 		if (replan)
 			InvalidateSeh(upper.rect.x0, upper.rect.z0, upper.rect.x1, upper.rect.z1);
+		return untouched;
+	}
+
+	void PollTunnels(bool gridRewritten) noexcept
+	{
+		static DWORD last = 0;
+		static std::size_t seen = 0;
+		const DWORD now = GetTickCount();
+		if (!gridRewritten && now - last < 500)
+			return;
+		last = now;
+		try
+		{
+			std::size_t signature = 1469598103u;
+			for (const AreaEntry& e : ReadAreaMap(Addr::BuildingAreaMap))
+				signature = (signature ^ reinterpret_cast<std::uintptr_t>(e.key)) * 16777619u;
+			if (signature == seen && !gridRewritten)
+				return;
+			seen = signature;
+			std::vector<TunnelVolume> volumes = ReadTunnelVolumes(true);
+			if (!SameTunnels(volumes))
+				SetTunnelVolumes(std::move(volumes));
+		}
+		catch (...)
+		{
+			Seh::LogCurrentCppException("exu.pathing tunnel poll");
+		}
 	}
 
 	void ResetMissionState() noexcept
