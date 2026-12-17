@@ -14,6 +14,8 @@ New for mission scripts:
 - Lua callback `PreSnipe`: return false to stop a sniper round killing a pilot outright.
 - `exu.pathing.SetWallPush` and `GetWallPush`: weaken the AI steering push away from walls
   and cliffs, everywhere or only near tunnels.
+- ODF key `tunnelTop` (with `pathBlock = "faces"`): a tunnel piece can lie under real
+  terrain, with units driving through it and over the hill above. Prototype.
 
 ## 1.3.7 - 2026-12-12
 

@@ -2770,21 +2770,6 @@
         "pattern_kind": "code",
         "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       },
-      "BuildingRayHit": {
-        "address": "0x00445380",
-        "type": "function: int __cdecl(float x, float y, float z, float dx, float dy, float dz, void* node, float maxDistance, int* hitObject, float* distance, float* normal, int, int)",
-        "description": "Ray against one object's collision faces, both sides.",
-        "pattern": null,
-        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook site."
-      },
-      "FloorRayCall": {
-        "address": "0x0044511E",
-        "type": "hook site (5 bytes: call rel32)",
-        "description": "call BuildingRayHit in the shared floor query 0x00444F70 (ray straight down from 1 m above the position).",
-        "pattern": "E8 5D 02 00 00 83 C4 34",
-        "pattern_kind": "code",
-        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
-      },
       "GridHeightRaw": {
         "address": "0x0077D640",
         "type": "function: int __cdecl(int gridX, int gridZ)",

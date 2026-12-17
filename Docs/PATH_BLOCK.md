@@ -11,6 +11,7 @@ An ODF can opt out of the box. EXU then blocks only the cells whose centre is in
 pathBlock = "faces"        ; "box" (default, stock) | "faces" | "none"; anything else is "box"
 pathBlockHeight = 1.5      ; metres above the object's origin of the first cross-section
 pathBlockHeight2 = 3.0     ; second cross-section; a cell is solid if solid at EITHER height
+tunnelTop = -0.5           ; "faces" only: the piece is a tunnel under terrain, see below
 ```
 
 Keys are read through the engine's ParameterDB, as Lua `GetODFString` reads them, and are case-insensitive. Values may be quoted.
@@ -70,6 +71,17 @@ Both use vertex-order normals, never the stored GEO "plane" values (not normals)
 The planner is not the only thing that sees the grid. Steering pushes a unit away from every nearby blocked or cliff cell (`AddCliffForce` 0x004675F0). `exu.pathing.SetWallPush(everywhere, nearFaces)` scales that push from 1 (stock) to 0 (none); `nearFaces` applies within 15 m of the stored rectangle of a `"faces"` object. It is off until a script calls it and resets with each mission.
 
 EXU redirects the seven `call AddCliffForce` sites (`WallPushCall*` in `exu.json`) and never touches the function's entry, so it also works on top of a module that detours the entry, such as OpenShim's `LegacyCliffAvoidance`. It does not depend on who owns the footprints.
+
+## Tunnels under terrain (prototype)
+
+`tunnelTop` is the height, in metres from the object's origin, below which terrain inside the object's bounding box does not count. For a piece whose origin is at ground level, use a value just under 0: the hover code looks ahead at the craft's current height, so a craft high on the ramp must already be inside. The map may then have a hill over the piece. Hooks are active only while the map has such an object (`TunnelVolume.cpp`):
+
+- **Floor query** (`FloorHeightCall`, in 0x00444F70, shared by hover craft, pilots and debris): inside, the terrain is skipped and the piece's own floor wins.
+- **Terrain rays** (`CellHitCall*`): hits inside are ignored. Terrain faces are one-sided, so only the step at the mouth matters.
+- **Drawing** (`DrawHeight*`): the first hill vertices above a mouth get no valid height, so the triangles across the opening are not drawn. The map must carve the ramp down to the floor right up to the mouth, and the model must cover the first 5 m behind it.
+- **Grid:** bore cells drop the hill's cliff and slope bits, also when OpenShim owns the footprints.
+
+Limits: the grid has one level, so a walled bore also blocks AI routes over the hill across it. A unit taller than the bore is pushed into the ceiling; the ISDF Recycler (about 12 m) does not fit the 8 m Pluto bore. Not tested: shots and soldiers' fights inside, AI aim, powerups, saves, DX9, multiplayer.
 
 ## Timing and removal
 
