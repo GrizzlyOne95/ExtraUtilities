@@ -782,17 +782,17 @@ namespace ExtraUtilities::PathBlock
 			}
 		}
 
-		// The terrain over a tunnel says nothing about the tunnel's own floor.
-		bool TunnelCell(const Blocker& b, float cx, float cz)
+		// Height of a tunnel's floor at a world position, kNone outside it.
+		float TunnelFloorAt(const Blocker& b, float cx, float cz)
 		{
 			double lx = 0.0, lz = 0.0;
 			if (b.mode != M::Mode::Faces || !b.info->tunnel || !b.info->shape ||
 				!M::WorldToLocal(b.placement, cx, cz, lx, lz) || !M::InsideBox(lx, lz, b.bmin, b.bmax))
-				return false;
+				return TunnelShape::kNone;
 			const TunnelShape& s = *b.info->shape;
 			const int x = std::clamp(static_cast<int>(lx - s.minX), 0, s.width - 1);
 			const int z = std::clamp(static_cast<int>(lz - s.minZ), 0, s.depth - 1);
-			return s.low[static_cast<std::size_t>(z) * static_cast<std::size_t>(s.width) + static_cast<std::size_t>(x)] < -0.5f;
+			return s.low[static_cast<std::size_t>(z) * static_cast<std::size_t>(s.width) + static_cast<std::size_t>(x)];
 		}
 
 		std::uint8_t TerrainBitsSeh(int gridX, int gridZ, bool& cliff) noexcept
@@ -875,14 +875,22 @@ namespace ExtraUtilities::PathBlock
 					}
 					const float cx = M::CellCentre(x, g.minX, g.size);
 					const float cz = M::CellCentre(z, g.minZ, g.size);
+					// The terrain over a tunnel says nothing about the tunnel's own
+					// floor. A cell beside a deep floor is its wall, also where two
+					// pieces meet and the faces leave a gap.
+					bool floor = false, wall = false;
 					for (const Blocker* b : local)
 					{
-						if (b->rect.Contains(x, z) && TunnelCell(*b, cx, cz))
-						{
-							value = static_cast<std::uint8_t>(value & ~M::kBuildingBits);
-							break;
-						}
+						if (floor || b->mode != M::Mode::Faces || !b->info->tunnel)
+							continue;
+						floor = TunnelFloorAt(*b, cx, cz) < -0.5f;
+						for (int i = 0; i < 9 && !floor && !wall; ++i)
+							wall = TunnelFloorAt(*b, cx + static_cast<float>(i % 3 - 1) * g.size, cz + static_cast<float>(i / 3 - 1) * g.size) < -3.0f;
 					}
+					if (floor)
+						value = static_cast<std::uint8_t>(value & ~M::kBuildingBits);
+					else if (wall)
+						value |= M::kBuildingBits;
 					for (const Blocker* b : local)
 					{
 						if (b->rect.Contains(x, z) && CellBlockedBy(*b, cx, cz, half))
@@ -1218,18 +1226,19 @@ namespace ExtraUtilities::PathBlock
 				const float cz = M::CellCentre(z, g.minZ, g.size);
 				// Drivable at ground level: terrain or the piece's deck, at the
 				// centre and near all four corners.
-				int touched = 0, carried = 0, terrainHigh = 0;
+				int touched = 0, carried = 0, terrainHigh = 0, pit = 0;
 				for (int i = 0; i < 5; ++i)
 				{
 					const float px = cx + (i == 0 ? 0.0f : (i & 1) ? half * 0.9f : half * -0.9f);
 					const float pz = cz + (i == 0 ? 0.0f : (i & 2) ? half * 0.9f : half * -0.9f);
 					// Any piece: a cell on a seam lies on two of them.
-					bool face = false, deck = false;
+					bool face = false, deck = false, deep = false;
 					for (const TunnelVolume& w : all)
 					{
 						const int sample = w.SampleAt(px, pz);
 						const float high = sample < 0 ? TunnelShape::kNone : w.shape->high[static_cast<std::size_t>(sample)];
 						face = face || high != TunnelShape::kNone;
+						deep = deep || (sample >= 0 && w.shape->low[static_cast<std::size_t>(sample)] < -3.0f);
 						deck = deck || (high != TunnelShape::kNone && w.positY + high >= ground);
 					}
 					float height = -1.0e9f;
@@ -1237,10 +1246,11 @@ namespace ExtraUtilities::PathBlock
 					touched += face ? 1 : 0;
 					const bool high = height >= ground;
 					terrainHigh += high ? 1 : 0;
+					pit += deep && !high && !deck ? 1 : 0;
 					carried += high || deck ? 1 : 0;
 				}
-				if (touched == 0 || carried == 0)
-					continue; // not this piece, or its open ramp: same on both levels
+				if (touched == 0 || (carried == 0 && pit == 0))
+					continue; // not this piece, or its shallow ramp: same on both levels
 				const std::size_t index = static_cast<std::size_t>(z) * static_cast<std::size_t>(g.Width()) + static_cast<std::size_t>(x);
 				std::uint8_t value = static_cast<std::uint8_t>(snap.cells[index] & ~M::kBuildingBits);
 				bool blocked = carried != 5;

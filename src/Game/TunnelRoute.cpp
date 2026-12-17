@@ -155,8 +155,9 @@ namespace ExtraUtilities::PathBlock
 			{
 				const TunnelVolume& v = u.volume;
 				const int i = v.SampleAt(x, z);
-				// Only where the bore is deep: the mouth's rim is on both levels.
-				if (i < 0 || v.shape->low[static_cast<std::size_t>(i)] > -3.0f)
+				// Only under a roof: the open ramp and the mouth's rim are on both
+				// levels. kNone, no face at all, is above -3 too.
+				if (i < 0 || v.shape->low[static_cast<std::size_t>(i)] > -3.0f || v.shape->high[static_cast<std::size_t>(i)] < -1.5f)
 					continue;
 				if (y >= v.positY - 1.5)
 					return Level::Above;

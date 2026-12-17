@@ -15,7 +15,9 @@ New for mission scripts:
 - `exu.pathing.SetWallPush` and `GetWallPush`: weaken the AI steering push away from walls
   and cliffs, everywhere or only near tunnels.
 - ODF key `tunnelTop` (with `pathBlock = "faces"`): a tunnel piece can lie under real
-  terrain, with units driving through it and over the hill above. Prototype.
+  terrain. AI units plan and drive on both levels, through it and over the hill above.
+- `exu.PathOverObject(h, over)`: send a unit over such a tunnel (true), through it (false),
+  or let it choose (nil).
 
 ## 1.3.7 - 2026-12-12
 
