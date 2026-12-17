@@ -839,6 +839,31 @@ namespace ExtraUtilities::PathBlock
 		// cleared, terrain bits re-derived as ProcessCliffs does, perimeter
 		// bits re-added, then every blocker that covers the cell (stock box
 		// for unflagged objects, face mask for flagged ones).
+		// A cell whose middle is on the bore floor but within 3 m of its wall: a
+		// route through it rubs along the wall. Both 3 m and 4 m out have to be off
+		// the floor, or the hairline gap between two pieces would close the bore.
+		bool RubsTunnelWall(const std::vector<const Blocker*>& local, float cx, float cz) noexcept
+		{
+			const auto off = [&](float x, float z)
+			{
+				for (const Blocker* b : local)
+				{
+					if (b->mode == M::Mode::Faces && b->info->tunnel && TunnelFloorAt(*b, x, z) < -0.5f)
+						return false;
+				}
+				return true;
+			};
+			static constexpr float kAround[8][2] = {
+				{ 1.0f, 0.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f },
+				{ 0.7071f, 0.7071f }, { 0.7071f, -0.7071f }, { -0.7071f, 0.7071f }, { -0.7071f, -0.7071f } };
+			for (const auto& d : kAround)
+			{
+				if (off(cx + d[0] * 3.0f, cz + d[1] * 3.0f) && off(cx + d[0] * 4.0f, cz + d[1] * 4.0f))
+					return true;
+			}
+			return false;
+		}
+
 		void ApplyRegion(const Snapshot& snap, M::CellRect rect)
 		{
 			const M::Grid& g = snap.grid;
@@ -887,14 +912,21 @@ namespace ExtraUtilities::PathBlock
 					// The terrain over a tunnel says nothing about the tunnel's own
 					// floor. A cell beside a deep floor is its wall, also where two
 					// pieces meet and the faces leave a gap.
-					bool floor = false, wall = false;
+					bool floor = false, deep = false, wall = false;
 					for (const Blocker* b : local)
 					{
 						if (floor || b->mode != M::Mode::Faces || !b->info->tunnel)
 							continue;
-						floor = TunnelFloorAt(*b, cx, cz) < -0.5f;
+						const float depth = TunnelFloorAt(*b, cx, cz);
+						floor = depth < -0.5f;
+						deep = depth < -3.0f;
 						for (int i = 0; i < 9 && !floor && !wall; ++i)
 							wall = TunnelFloorAt(*b, cx + static_cast<float>(i % 3 - 1) * g.size, cz + static_cast<float>(i / 3 - 1) * g.size) < -3.0f;
+					}
+					if (deep && RubsTunnelWall(local, cx, cz))
+					{
+						floor = false;
+						wall = true;
 					}
 					if (floor)
 						value = static_cast<std::uint8_t>(value & ~M::kBuildingBits);
