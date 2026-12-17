@@ -1034,6 +1034,7 @@ namespace ExtraUtilities::Lua
 			{ "GetPathRegion", &GameObject::GetPathRegion },
 			{ "IsPathReachable", &GameObject::IsPathReachable },
 			{ "FindPath", &GameObject::FindPath },
+			{ "PathOverObject", &PathBlock::PathOverObject },
 			{ "GetAiGridCell", &GameObject::GetAiGridCell },
 			// Mission paths
 			{ "AllPaths", &MissionPaths::AllPaths },

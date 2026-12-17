@@ -27,6 +27,8 @@
 #include "bzr.h"
 
 #include <Windows.h>
+#include <memory>
+#include <utility>
 
 #include <algorithm>
 #include <cctype>
@@ -94,6 +96,7 @@ namespace ExtraUtilities::PathBlock
 		constexpr std::size_t kMaxTriangles = 200000;
 		constexpr std::uint32_t kHashSeed = 0x811C9DC5u;
 		constexpr std::int32_t kPerimeterCategory = 5;
+		constexpr float kNoTunnel = -1.0e9f;
 
 		void __cdecl BlockCellsStub(void* gameObject, bool block);
 
@@ -127,8 +130,11 @@ namespace ExtraUtilities::PathBlock
 			M::Mode configured = M::Mode::Box;
 			float height1 = M::kDefaultHeight1;
 			float height2 = M::kDefaultHeight2;
+			bool tunnel = false;       // ODF tunnelTop given
+			float tunnelTop = 0.0f;
 			bool trianglesTried = false;
 			std::vector<M::Triangle> triangles;
+			std::shared_ptr<const TunnelShape> shape; // tunnel only
 		};
 
 		bool g_enabled = true;
@@ -361,6 +367,7 @@ namespace ExtraUtilities::PathBlock
 				out.placement.frontX = m[6];
 				out.placement.frontZ = m[8];
 				out.placement.positX = posit[0];
+				out.placement.positY = posit[1];
 				out.placement.positZ = posit[2];
 
 				out.obj76 = getObj(sub);
@@ -533,6 +540,7 @@ namespace ExtraUtilities::PathBlock
 			char mode[32] = {};
 			char height1[32] = {};
 			char height2[32] = {};
+			char tunnelTop[32] = {};
 		};
 
 		void CopyValue(char* out, std::size_t size, const char* value) noexcept
@@ -558,6 +566,7 @@ namespace ExtraUtilities::PathBlock
 				const std::uint32_t keyMode = hash("pathBlock", kHashSeed);
 				const std::uint32_t keyH1 = hash("pathBlockHeight", kHashSeed);
 				const std::uint32_t keyH2 = hash("pathBlockHeight2", kHashSeed);
+				const std::uint32_t keyTop = hash("tunnelTop", kHashSeed);
 
 				void* handle = nullptr;
 				reinterpret_cast<PdbOpenFn>(Addr::ParameterDbOpen)(&handle, fileName);
@@ -567,6 +576,7 @@ namespace ExtraUtilities::PathBlock
 				CopyValue(out.mode, sizeof(out.mode), getString(&handle, section, keyMode));
 				CopyValue(out.height1, sizeof(out.height1), getString(&handle, section, keyH1));
 				CopyValue(out.height2, sizeof(out.height2), getString(&handle, section, keyH2));
+				CopyValue(out.tunnelTop, sizeof(out.tunnelTop), getString(&handle, section, keyTop));
 				reinterpret_cast<PdbCloseFn>(Addr::ParameterDbClose)(&handle);
 				out.found = true;
 				return true;
@@ -593,6 +603,10 @@ namespace ExtraUtilities::PathBlock
 				info.configured = M::ParseMode(values.mode[0] ? values.mode : nullptr);
 				info.height1 = M::ParseHeight(values.height1[0] ? values.height1 : nullptr, M::kDefaultHeight1);
 				info.height2 = M::ParseHeight(values.height2[0] ? values.height2 : nullptr, M::kDefaultHeight2);
+				const float top = M::ParseHeight(values.tunnelTop[0] ? values.tunnelTop : nullptr, kNoTunnel);
+				// Single player only: peers must agree on floors, shells and AI.
+				info.tunnel = info.configured == M::Mode::Faces && top != kNoTunnel && !*BZR::Multiplayer::isNetGame;
+				info.tunnelTop = info.tunnel ? top : 0.0f;
 			}
 			if (info.configured != M::Mode::Box)
 			{
@@ -616,12 +630,94 @@ namespace ExtraUtilities::PathBlock
 			return !info.triangles.empty();
 		}
 
+		std::shared_ptr<const TunnelShape> MakeTunnelShape(const std::vector<M::Triangle>& tris, const float* bmin, const float* bmax)
+		{
+			auto s = std::make_shared<TunnelShape>();
+			constexpr int pad = TunnelShape::kSteerReach;
+			s->minX = bmin[0] - static_cast<float>(pad);
+			s->minZ = bmin[2] - static_cast<float>(pad);
+			s->width = std::clamp(static_cast<int>(std::ceil(bmax[0] - bmin[0])), 1, 2048) + 2 * pad;
+			s->depth = std::clamp(static_cast<int>(std::ceil(bmax[2] - bmin[2])), 1, 2048) + 2 * pad;
+			const std::size_t size = static_cast<std::size_t>(s->width) * static_cast<std::size_t>(s->depth);
+			s->low.assign(size, TunnelShape::kNone);
+			s->high.assign(size, TunnelShape::kNone);
+			s->roof.assign(size, TunnelShape::kNone);
+			s->reach.assign(size, 0);
+			// Collision shells are closed: the sign of the volume says which side
+			// of a face is outside, so the underside of a floor is not a floor.
+			double volume = 0.0;
+			for (const M::Triangle& t : tris)
+				volume += static_cast<double>(t.a.x) * (t.b.y * t.c.z - t.b.z * t.c.y) -
+					static_cast<double>(t.a.y) * (t.b.x * t.c.z - t.b.z * t.c.x) +
+					static_cast<double>(t.a.z) * (t.b.x * t.c.y - t.b.y * t.c.x);
+			// The floors first: what is a roof depends on them.
+			for (const bool roofs : { false, true })
+			for (const M::Triangle& t : tris)
+			{
+				const float normalY = (t.b.z - t.a.z) * (t.c.x - t.a.x) - (t.b.x - t.a.x) * (t.c.z - t.a.z);
+				const bool up = normalY * volume > 0.0;
+				const float det = (t.b.z - t.c.z) * (t.a.x - t.c.x) + (t.c.x - t.b.x) * (t.a.z - t.c.z);
+				if (std::fabs(det) < 1.0e-4f)
+					continue; // a wall
+				const auto range = [](float a, float b, float c, float origin, int count, int& from, int& to)
+				{
+					from = (std::max)(0, static_cast<int>(std::floor((std::min)({ a, b, c }) - origin)));
+					to = (std::min)(count - 1, static_cast<int>(std::ceil((std::max)({ a, b, c }) - origin)));
+				};
+				int x0, x1, z0, z1;
+				range(t.a.x, t.b.x, t.c.x, s->minX, s->width, x0, x1);
+				range(t.a.z, t.b.z, t.c.z, s->minZ, s->depth, z0, z1);
+				for (int z = z0; z <= z1; ++z)
+				{
+					for (int x = x0; x <= x1; ++x)
+					{
+						const float px = s->minX + static_cast<float>(x) + 0.5f;
+						const float pz = s->minZ + static_cast<float>(z) + 0.5f;
+						const float u = ((t.b.z - t.c.z) * (px - t.c.x) + (t.c.x - t.b.x) * (pz - t.c.z)) / det;
+						const float v = ((t.c.z - t.a.z) * (px - t.c.x) + (t.a.x - t.c.x) * (pz - t.c.z)) / det;
+						if (u < -1.0e-3f || v < -1.0e-3f || u + v > 1.001f)
+							continue;
+						const float y = u * t.a.y + v * t.b.y + (1.0f - u - v) * t.c.y;
+						const std::size_t i = static_cast<std::size_t>(z) * static_cast<std::size_t>(s->width) + static_cast<std::size_t>(x);
+						if (roofs)
+						{
+							if (!up && s->low[i] != TunnelShape::kNone && y > s->low[i] + 1.0f && (s->roof[i] == TunnelShape::kNone || y < s->roof[i]))
+								s->roof[i] = y;
+							continue;
+						}
+						if (up && (s->low[i] == TunnelShape::kNone || y < s->low[i]))
+							s->low[i] = y;
+						if (s->high[i] == TunnelShape::kNone || y > s->high[i])
+							s->high[i] = y;
+					}
+				}
+			}
+			constexpr int r = TunnelShape::kSteerReach;
+			for (int z = 0; z < s->depth; ++z)
+			{
+				for (int x = 0; x < s->width; ++x)
+				{
+					if (s->low[static_cast<std::size_t>(z) * static_cast<std::size_t>(s->width) + static_cast<std::size_t>(x)] > -0.5f)
+						continue; // no face, or only the deck
+					for (int dz = (std::max)(0, z - r); dz <= (std::min)(s->depth - 1, z + r); ++dz)
+						for (int dx = (std::max)(0, x - r); dx <= (std::min)(s->width - 1, x + r); ++dx)
+						{
+							const bool close = std::abs(dx - x) <= TunnelShape::kFloorReach && std::abs(dz - z) <= TunnelShape::kFloorReach;
+							s->reach[static_cast<std::size_t>(dz) * static_cast<std::size_t>(s->width) + static_cast<std::size_t>(dx)] |= close ? 3 : 2;
+						}
+				}
+			}
+			return s;
+		}
+
 		M::Mode EffectiveMode(OdfInfo& info, const ObjectView& view, const char* odf)
 		{
 			if (!g_enabled || info.configured == M::Mode::Box)
 				return M::Mode::Box;
 			if (info.configured == M::Mode::Faces && !EnsureTriangles(info, view, odf))
 				return M::Mode::Box;
+			if (info.tunnel && !info.shape && view.bboxValid)
+				info.shape = MakeTunnelShape(info.triangles, view.bmin, view.bmax);
 			return info.configured;
 		}
 
@@ -705,6 +801,19 @@ namespace ExtraUtilities::PathBlock
 			}
 		}
 
+		// Height of a tunnel's floor at a world position, kNone outside it.
+		float TunnelFloorAt(const Blocker& b, float cx, float cz)
+		{
+			double lx = 0.0, lz = 0.0;
+			if (b.mode != M::Mode::Faces || !b.info->tunnel || !b.info->shape ||
+				!M::WorldToLocal(b.placement, cx, cz, lx, lz) || !M::InsideBox(lx, lz, b.bmin, b.bmax))
+				return TunnelShape::kNone;
+			const TunnelShape& s = *b.info->shape;
+			const int x = std::clamp(static_cast<int>(lx - s.minX), 0, s.width - 1);
+			const int z = std::clamp(static_cast<int>(lz - s.minZ), 0, s.depth - 1);
+			return s.low[static_cast<std::size_t>(z) * static_cast<std::size_t>(s.width) + static_cast<std::size_t>(x)];
+		}
+
 		std::uint8_t TerrainBitsSeh(int gridX, int gridZ, bool& cliff) noexcept
 		{
 			__try
@@ -740,6 +849,31 @@ namespace ExtraUtilities::PathBlock
 		// cleared, terrain bits re-derived as ProcessCliffs does, perimeter
 		// bits re-added, then every blocker that covers the cell (stock box
 		// for unflagged objects, face mask for flagged ones).
+		// A cell whose middle is on the bore floor but within 3 m of its wall: a
+		// straight route over it rubs along the wall. Both 3 m and 4 m out have to be off
+		// the floor, or the hairline gap between two pieces would close the bore.
+		bool RubsTunnelWall(const std::vector<const Blocker*>& local, float cx, float cz) noexcept
+		{
+			const auto off = [&](float x, float z)
+			{
+				for (const Blocker* b : local)
+				{
+					if (b->mode == M::Mode::Faces && b->info->tunnel && TunnelFloorAt(*b, x, z) < -0.5f)
+						return false;
+				}
+				return true;
+			};
+			static constexpr float kAround[8][2] = {
+				{ 1.0f, 0.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f },
+				{ 0.7071f, 0.7071f }, { 0.7071f, -0.7071f }, { -0.7071f, 0.7071f }, { -0.7071f, -0.7071f } };
+			for (const auto& d : kAround)
+			{
+				if (off(cx + d[0] * 3.0f, cz + d[1] * 3.0f) && off(cx + d[0] * 4.0f, cz + d[1] * 4.0f))
+					return true;
+			}
+			return false;
+		}
+
 		void ApplyRegion(const Snapshot& snap, M::CellRect rect)
 		{
 			const M::Grid& g = snap.grid;
@@ -768,7 +902,7 @@ namespace ExtraUtilities::PathBlock
 					const int gridX = x + g.minX;
 					const int gridZ = z + g.minZ;
 					bool cliff = false;
-					const std::uint8_t terrain = TerrainBitsSeh(gridX, gridZ, cliff);
+					std::uint8_t terrain = TerrainBitsSeh(gridX, gridZ, cliff);
 					if (terrain == 0xFF)
 						return; // engine fault: leave the rest as it is
 					std::uint8_t value = static_cast<std::uint8_t>((snap.cells[index] & ~M::kBuildingBits) | terrain);
@@ -785,6 +919,27 @@ namespace ExtraUtilities::PathBlock
 					}
 					const float cx = M::CellCentre(x, g.minX, g.size);
 					const float cz = M::CellCentre(z, g.minZ, g.size);
+					// The terrain over a tunnel says nothing about the tunnel's own
+					// floor. A cell beside a deep floor is its wall, also where two
+					// pieces meet and the faces leave a gap.
+					bool floor = false, deep = false, wall = false;
+					for (const Blocker* b : local)
+					{
+						if (floor || b->mode != M::Mode::Faces || !b->info->tunnel)
+							continue;
+						const float depth = TunnelFloorAt(*b, cx, cz);
+						floor = depth < -0.5f;
+						deep = depth < -3.0f;
+						for (int i = 0; i < 9 && !floor && !wall; ++i)
+							wall = TunnelFloorAt(*b, cx + static_cast<float>(i % 3 - 1) * g.size, cz + static_cast<float>(i / 3 - 1) * g.size) < -3.0f;
+					}
+					// Beside the wall: twice the route cost, but not blocked. A unit
+					// that stood in a blocked cell would count as stuck.
+					if (floor)
+						value = static_cast<std::uint8_t>((value & ~M::kBuildingBits) |
+							(deep && RubsTunnelWall(local, cx, cz) ? M::kSlopeBit : 0));
+					else if (wall)
+						value |= M::kBuildingBits;
 					for (const Blocker* b : local)
 					{
 						if (b->rect.Contains(x, z) && CellBlockedBy(*b, cx, cz, half))
@@ -1036,8 +1191,230 @@ namespace ExtraUtilities::PathBlock
 		}
 	}
 
+	std::vector<WorldRect> FacesRects()
+	{
+		std::vector<WorldRect> out;
+		M::Grid g;
+		std::vector<CheapEntry> entries;
+		if (!ReadCheapEntries(g, entries))
+			return out;
+		for (const CheapEntry& c : entries)
+		{
+			if (c.configured != M::Mode::Faces)
+				continue;
+			WorldRect r;
+			r.x0 = static_cast<float>(c.rect.x0 + g.minX) * g.size;
+			r.z0 = static_cast<float>(c.rect.z0 + g.minZ) * g.size;
+			r.x1 = static_cast<float>(c.rect.x1 + 1 + g.minX) * g.size;
+			r.z1 = static_cast<float>(c.rect.z1 + 1 + g.minZ) * g.size;
+			out.push_back(r);
+		}
+		return out;
+	}
+
+	std::vector<TunnelVolume> ReadTunnelVolumes(bool reapply)
+	{
+		std::vector<TunnelVolume> out;
+		Snapshot snap;
+		if (!BuildSnapshot(snap))
+			return out;
+		for (const Blocker& b : snap.blockers)
+		{
+			if (b.mode != M::Mode::Faces || !b.info->tunnel || !b.info->shape)
+				continue;
+			TunnelVolume v;
+			v.rightX = b.placement.rightX;
+			v.rightZ = b.placement.rightZ;
+			v.frontX = b.placement.frontX;
+			v.frontZ = b.placement.frontZ;
+			v.positX = b.placement.positX;
+			v.positY = b.placement.positY;
+			v.positZ = b.placement.positZ;
+			v.minX = b.bmin[0];
+			v.maxX = b.bmax[0];
+			v.minZ = b.bmin[2];
+			v.maxZ = b.bmax[2];
+			v.bottom = b.placement.positY + b.bmin[1];
+			v.top = b.placement.positY + b.info->tunnelTop;
+			v.shape = b.info->shape;
+			v.rect.x0 = static_cast<float>(b.rect.x0 + snap.grid.minX) * snap.grid.size;
+			v.rect.z0 = static_cast<float>(b.rect.z0 + snap.grid.minZ) * snap.grid.size;
+			v.rect.x1 = static_cast<float>(b.rect.x1 + 1 + snap.grid.minX) * snap.grid.size;
+			v.rect.z1 = static_cast<float>(b.rect.z1 + 1 + snap.grid.minZ) * snap.grid.size;
+			if (v.top > v.bottom)
+				out.push_back(v);
+			// OpenShim, when it owns the footprints, does not know tunnelTop.
+			if (g_standDown || reapply)
+				ApplyRegion(snap, b.rect);
+		}
+		return out;
+	}
+
+	bool BuildUpperCells(const TunnelVolume& v, const std::vector<TunnelVolume>& all, UpperCells& out)
+	{
+		out.rect = v.rect;
+		out.cells.clear();
+		out.in = false;
+		Snapshot snap;
+		if (!ReadGrid(snap.grid, snap.cells))
+			return false;
+		const M::Grid g = snap.grid;
+		M::CellRect rect;
+		rect.x0 = (std::max)(0, static_cast<int>(std::lround(v.rect.x0 / g.size)) - g.minX);
+		rect.z0 = (std::max)(0, static_cast<int>(std::lround(v.rect.z0 / g.size)) - g.minZ);
+		rect.x1 = (std::min)(g.Width() - 1, static_cast<int>(std::lround(v.rect.x1 / g.size)) - 1 - g.minX);
+		rect.z1 = (std::min)(g.Depth() - 1, static_cast<int>(std::lround(v.rect.z1 / g.size)) - 1 - g.minZ);
+		if (rect.Empty() || !BuildSnapshot(snap, &rect))
+			return false;
+		const double ground = v.positY - 1.5;
+		constexpr float kDeckMetres = 1.5f; // over the piece's origin, which is at ground level
+		const float half = g.size * 0.5f;
+		for (int z = rect.z0; z <= rect.z1; ++z)
+		{
+			for (int x = rect.x0; x <= rect.x1; ++x)
+			{
+				const float cx = M::CellCentre(x, g.minX, g.size);
+				const float cz = M::CellCentre(z, g.minZ, g.size);
+				// Drivable at ground level: terrain or the piece's deck, at the
+				// centre and near all four corners.
+				int touched = 0, carried = 0, terrainHigh = 0, shut = 0;
+				for (int i = 0; i < 5; ++i)
+				{
+					const float px = cx + (i == 0 ? 0.0f : (i & 1) ? half * 0.9f : half * -0.9f);
+					const float pz = cz + (i == 0 ? 0.0f : (i & 2) ? half * 0.9f : half * -0.9f);
+					// Any piece: a cell on a seam lies on two of them.
+					bool face = false, deck = false, deep = false, wall = false;
+					for (const TunnelVolume& w : all)
+					{
+						const int sample = w.SampleAt(px, pz);
+						const float high = sample < 0 ? TunnelShape::kNone : w.shape->high[static_cast<std::size_t>(sample)];
+						face = face || high != TunnelShape::kNone;
+						deep = deep || (sample >= 0 && w.shape->low[static_cast<std::size_t>(sample)] < -3.0f);
+						if (high != TunnelShape::kNone && w.positY + high >= ground)
+						{
+							// A side wall of the mouth stands up here; only its lip can be driven on.
+							const bool stands = high > kDeckMetres;
+							wall = wall || stands;
+							deck = deck || !stands;
+						}
+					}
+					float height = -1.0e9f;
+					reinterpret_cast<void(__cdecl*)(double, double, float*, float*)>(static_cast<std::uintptr_t>(Addr::HeightAndNormal))(px, pz, &height, nullptr);
+					touched += face ? 1 : 0;
+					const bool high = height >= ground;
+					terrainHigh += high ? 1 : 0;
+					shut += wall || (deep && !high && !deck) ? 1 : 0;
+					carried += !wall && (high || deck) ? 1 : 0;
+				}
+				if (touched == 0 || (carried == 0 && shut == 0))
+					continue; // not this piece, or its shallow ramp: same on both levels
+				const std::size_t index = static_cast<std::size_t>(z) * static_cast<std::size_t>(g.Width()) + static_cast<std::size_t>(x);
+				std::uint8_t value = static_cast<std::uint8_t>(snap.cells[index] & ~M::kBuildingBits);
+				bool blocked = carried != 5;
+				for (const Blocker& b : snap.blockers)
+				{
+					if (blocked)
+						break;
+					const bool tunnel = b.mode == M::Mode::Faces && b.info->tunnel;
+					blocked = !tunnel && b.rect.Contains(x, z) && CellBlockedBy(b, cx, cz, half);
+				}
+				if (blocked)
+					value |= M::kBuildingBits;
+				else if (terrainHigh == 5)
+				{
+					bool cliff = false;
+					const std::uint8_t bits = TerrainBitsSeh(x + g.minX, z + g.minZ, cliff);
+					if (bits != 0xFF)
+						value |= bits;
+				}
+				if (value != snap.cells[index])
+					out.cells.emplace_back(index, value);
+			}
+		}
+		out.base.reserve(out.cells.size()); // SwapUpperCells is noexcept
+		return true;
+	}
+
+	bool OpensAbove(const UpperCells& upper, double x, double z) noexcept
+	{
+		M::Grid g;
+		std::uint8_t* cells = nullptr;
+		if (!ReadGrid(g, cells))
+			return false;
+		const int cx = static_cast<int>(std::floor(x / g.size)) - g.minX;
+		const int cz = static_cast<int>(std::floor(z / g.size)) - g.minZ;
+		if (cx < 0 || cz < 0 || cx >= g.Width() || cz >= g.Depth())
+			return false;
+		const std::size_t index = static_cast<std::size_t>(cz) * static_cast<std::size_t>(g.Width()) + static_cast<std::size_t>(cx);
+		const auto at = std::lower_bound(upper.cells.begin(), upper.cells.end(), index,
+			[](const std::pair<std::size_t, std::uint8_t>& cell, std::size_t i) { return cell.first < i; });
+		return at != upper.cells.end() && at->first == index &&
+			(cells[index] & 3) == 3 && (at->second & 3) != 3;
+	}
+
+	bool SwapUpperCells(UpperCells& upper, bool in, bool replan) noexcept
+	{
+		M::Grid g;
+		std::uint8_t* cells = nullptr;
+		if (upper.cells.empty() || upper.in == in || !ReadGrid(g, cells))
+			return true;
+		const std::size_t size = static_cast<std::size_t>(g.Width()) * static_cast<std::size_t>(g.Depth());
+		bool untouched = true;
+		if (in)
+			upper.base.assign(upper.cells.size(), 0); // capacity reserved by the build
+		for (std::size_t i = 0; i < upper.cells.size(); ++i)
+		{
+			const auto& [index, value] = upper.cells[i];
+			if (index >= size)
+				continue;
+			if (in)
+			{
+				upper.base[i] = cells[index];
+				cells[index] = value;
+			}
+			else
+			{
+				untouched = untouched && cells[index] == value;
+				cells[index] = upper.base[i];
+			}
+		}
+		upper.in = in;
+		if (replan)
+			InvalidateSeh(upper.rect.x0, upper.rect.z0, upper.rect.x1, upper.rect.z1);
+		return untouched;
+	}
+
+	void PollTunnels(bool gridRewritten) noexcept
+	{
+		static DWORD last = 0;
+		static std::size_t seen = 0;
+		const DWORD now = GetTickCount();
+		if (!gridRewritten && now - last < 500)
+			return;
+		last = now;
+		try
+		{
+			std::size_t signature = 1469598103u;
+			for (const AreaEntry& e : ReadAreaMap(Addr::BuildingAreaMap))
+				signature = (signature ^ reinterpret_cast<std::uintptr_t>(e.key)) * 16777619u;
+			if (signature == seen && !gridRewritten)
+				return;
+			seen = signature;
+			std::vector<TunnelVolume> volumes = ReadTunnelVolumes(true);
+			if (!SameTunnels(volumes))
+				SetTunnelVolumes(std::move(volumes));
+		}
+		catch (...)
+		{
+			Seh::LogCurrentCppException("exu.pathing tunnel poll");
+		}
+	}
+
 	void ResetMissionState() noexcept
 	{
+		ResetTunnelRoutes();
+		SetTunnelVolumes({});
+		SetWallPush(1.0f, 1.0f);
 		g_enabled = true;
 		g_standDown = false;
 		std::snprintf(g_owner, sizeof(g_owner), "none");
@@ -1068,6 +1445,7 @@ namespace ExtraUtilities::PathBlock
 				g_standDown = true;
 				std::snprintf(g_owner, sizeof(g_owner), "%s", owner);
 				Log("exu: pathing: BlockCells entry is detoured (%s); standing down, that module owns the footprints", owner);
+				SetTunnelVolumes(ReadTunnelVolumes());
 				return;
 			}
 			for (InlinePatch& site : g_sites)
@@ -1080,6 +1458,7 @@ namespace ExtraUtilities::PathBlock
 				Log("exu: pathing: no path grid yet; the map load pass will go through the hooks");
 			else
 				Log("exu: pathing: init refresh re-applied %d flagged object(s)", applied);
+			SetTunnelVolumes(ReadTunnelVolumes());
 		}
 		catch (...)
 		{
@@ -1091,13 +1470,14 @@ namespace ExtraUtilities::PathBlock
 	{
 		if (!RuntimeGate::IsSupported())
 			return -1;
-		if (g_standDown)
-		{
-			Log("exu: pathing: Refresh skipped; %s owns the footprints", g_owner);
-			return 0;
-		}
 		try
 		{
+			SetTunnelVolumes(ReadTunnelVolumes());
+			if (g_standDown)
+			{
+				Log("exu: pathing: Refresh skipped; %s owns the footprints", g_owner);
+				return 0;
+			}
 			const int applied = RefreshInternal(true);
 			Log("exu: pathing: Refresh re-applied %d flagged object(s)", applied);
 			return applied;

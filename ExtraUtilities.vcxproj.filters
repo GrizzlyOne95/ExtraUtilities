@@ -103,6 +103,15 @@
     <ClCompile Include="src\Game\PathBlockApi.cpp">
       <Filter>Source Files\Exports</Filter>
     </ClCompile>
+    <ClCompile Include="src\Game\TunnelRoute.cpp">
+      <Filter>Source Files\Exports</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Game\TunnelVolume.cpp">
+      <Filter>Source Files\Exports</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Game\WallPush.cpp">
+      <Filter>Source Files\Exports</Filter>
+    </ClCompile>
     <ClCompile Include="src\Game\BettyVoice.cpp">
       <Filter>Source Files\Exports</Filter>
     </ClCompile>

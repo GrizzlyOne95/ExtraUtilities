@@ -6806,6 +6806,40 @@ function exu.pathing.IsEnabled() end
 --- @return table|nil details { odf, configured, effective, cellsInBox, cellsBlocked, triangles, inGrid }
 function exu.pathing.GetMode(h) end
 
+--- Scales how hard AI steering pushes units away from blocked and cliff cells.
+--- 1 is stock, 0 is no push. For craft that pace or stall beside walls, at
+--- tunnel mouths and narrow gaps. Back to stock with each mission; call it on
+--- load too. In multiplayer, call it with the same values on every machine.
+--- ```lua
+--- exu.pathing.SetWallPush(1, 0) -- stock, but no push within 15 m of a tunnel
+--- ```
+--- @param everywhere number 0 to 1
+--- @param nearFaces number? 0 to 1, within 15 m of a pathBlock = "faces" object; default everywhere
+--- @return boolean|nil active false when another patch holds the hook sites
+function exu.pathing.SetWallPush(everywhere, nearFaces) end
+
+--- Chooses the level a unit's paths take at tunnels that have the ODF key
+--- `tunnelTop`. Without this call a unit inside stays inside, a unit on top
+--- stays on top, and any other takes the shorter way. Applies from the unit's
+--- next path; not saved, so call it again after a load.
+--- ```lua
+--- exu.PathOverObject(scout, true)  -- over the hill
+--- exu.PathOverObject(scout, false) -- through the tunnel
+--- exu.PathOverObject(scout)        -- automatic again
+--- ```
+--- @param h Handle
+--- @param over boolean? nil for automatic
+--- @return boolean|nil set false when the handle has no object
+function exu.PathOverObject(h, over) end
+
+--- ```lua
+--- local everywhere, nearFaces = exu.pathing.GetWallPush()
+--- ```
+--- @nodiscard
+--- @return number everywhere
+--- @return number nearFaces
+function exu.pathing.GetWallPush() end
+
 --- ASCII picture of the path grid around a point or object.
 --- ```lua
 --- local picture = exu.pathing.DumpGrid(GetPosition(GetPlayerHandle()), 40)

@@ -15,6 +15,12 @@ New for mission scripts:
   shells its target, and picks targets by itself, like the Battlezone II mortar bike.
   Single-player (see `Docs/MOBILE_ARTILLERY.md`).
 - Lua callback `PreSnipe`: return false to stop a sniper round killing a pilot outright.
+- `exu.pathing.SetWallPush` and `GetWallPush`: weaken the AI steering push away from walls
+  and cliffs, everywhere or only near tunnels.
+- ODF key `tunnelTop` (with `pathBlock = "faces"`): a tunnel piece can lie under real
+  terrain. AI units plan and drive on both levels, through it and over the hill above.
+- `exu.PathOverObject(h, over)`: send a unit over such a tunnel (true), through it (false),
+  or let it choose (nil).
 - Co-op: `GetLocalCraftPaint` and `SetCraftPaint` let a mission share the ship paint each
   player chose in OpenShim.
 

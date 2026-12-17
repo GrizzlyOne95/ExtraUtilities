@@ -151,6 +151,9 @@
     <ClCompile Include="src\Game\MobileArtillery.cpp" />
     <ClCompile Include="src\Game\PathBlock.cpp" />
     <ClCompile Include="src\Game\PathBlockApi.cpp" />
+    <ClCompile Include="src\Game\TunnelRoute.cpp" />
+    <ClCompile Include="src\Game\TunnelVolume.cpp" />
+    <ClCompile Include="src\Game\WallPush.cpp" />
     <ClCompile Include="src\Game\BettyVoice.cpp" />
     <ClCompile Include="src\Game\ExplosionEvents.cpp" />
     <ClCompile Include="src\Game\Plant.cpp" />

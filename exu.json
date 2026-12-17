@@ -2717,6 +2717,265 @@
         "type": "std::map<GameObject*, Area>",
         "description": "perimeterArea: the same for class-5 objects (PerimeterBlock, bit 3).",
         "pattern": null
+      },
+      "AddCliffForce": {
+        "address": "0x004675F0",
+        "type": "function: void __cdecl(GameObject*, const Vector* goal, float range, Vector* force)",
+        "description": "Local steering: adds the push away from every nearby blocked or cliff path-grid cell to *force, or replaces *force in its corner-escape cases.",
+        "pattern": "55 8B EC 81 EC 74 01 00 00",
+        "pattern_kind": "code",
+        "note": "Code bytes at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallA": {
+        "address": "0x004B1606",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x004B1606. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 E5 5F FB FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallB": {
+        "address": "0x005FD2F5",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x005FD2F5. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 F6 A2 E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallGoto": {
+        "address": "0x00602334",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in UnitTask::GotoForce 0x00601CF0. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 B7 52 E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallC": {
+        "address": "0x00605B3B",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x00605B3B. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 B0 1A E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallD": {
+        "address": "0x0060678B",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x0060678B. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 60 0E E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallE": {
+        "address": "0x00606C0B",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x00606C0B. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 E0 09 E6 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "WallPushCallF": {
+        "address": "0x00607BFA",
+        "type": "hook site (5 bytes: call rel32 to AddCliffForce)",
+        "description": "call AddCliffForce in 0x00607BFA. EXU redirects it to a stub that scales the push (exu.pathing.SetWallPush).",
+        "pattern": "E8 F1 F9 E5 FF 83 C4 10",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "HeightAndNormal": {
+        "address": "0x00785730",
+        "type": "function: void __cdecl(double x, double z, float* height, float* normal)",
+        "description": "Terrain height and normal at x,z. Either output may be null.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook site."
+      },
+      "TerrainCellHit": {
+        "address": "0x00784180",
+        "type": "function: int __cdecl(int cx, int cz, double x, double y, double z, float dx, float dy, float dz, float* t, float* normal)",
+        "description": "Ray against one terrain cell, in grid units. Lowers *t and returns nonzero on a hit; hits the upper face only.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook sites."
+      },
+      "ShellHeightCall": {
+        "address": "0x00480505",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call HeightAndNormal in the shell sweep 0x00480470: a shell under the terrain that moves down counts as a hit. Parent frame: x, y, z are doubles at [ebp-0x1C], [ebp-0x14], [ebp-0x0C].",
+        "pattern": "E8 26 52 30 00 83 C4 18 F3 0F 5A 45 B0",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "FloorHeightCall": {
+        "address": "0x00444FB6",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call HeightAndNormal in the shared floor query 0x00444F70 (terrain, then building floors above it). Parent frame: x, y, z are doubles at [ebp+0x0C], [ebp+0x14], [ebp+0x1C].",
+        "pattern": "E8 75 07 34 00 83 C4 18",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallA": {
+        "address": "0x00784A30",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 4B F7 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallB": {
+        "address": "0x00784ABA",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 C1 F6 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallC": {
+        "address": "0x00784B86",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 F5 F5 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallD": {
+        "address": "0x00784C10",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 6B F5 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "GridHeightRaw": {
+        "address": "0x0077D640",
+        "type": "function: int __cdecl(int gridX, int gridZ)",
+        "description": "Raw terrain height of a grid vertex, in 0.1 m.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17."
+      },
+      "TerrainChanged": {
+        "address": "0x00777730",
+        "type": "function: void __cdecl(int gridX0, int gridZ0, int gridX1, int gridZ1)",
+        "description": "Marks the drawn terrain in a grid rectangle for a height refresh (craters, building levelling).",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17."
+      },
+      "DrawHeightCallA": {
+        "address": "0x0077A18C",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call GridHeightRaw in the full terrain vertex fill.",
+        "pattern": "E8 AF 34 00 00 83 C4 08",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "DrawHeightCallB": {
+        "address": "0x0077A60D",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call GridHeightRaw in the terrain height refresh.",
+        "pattern": "E8 2E 30 00 00 83 C4 08",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "DrawHeightScaleA": {
+        "address": "0x0077A194",
+        "type": "patch site (12 bytes)",
+        "description": "cvtsi2ss xmm0, eax; mulss xmm0, [0.1f] after DrawHeightCallA.",
+        "pattern": "F3 0F 2A C0 F3 0F 59 05 38 25 8A 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "DrawHeightScaleB": {
+        "address": "0x0077A615",
+        "type": "patch site (12 bytes)",
+        "description": "cvtsi2ss xmm0, eax; mulss xmm0, [0.1f] after DrawHeightCallB.",
+        "pattern": "F3 0F 2A C0 F3 0F 59 05 38 25 8A 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "PlanUnitPath": {
+        "address": "0x004666C0",
+        "type": "function: void* __cdecl(void* unit, float x, float z)",
+        "description": "Plans a ground path from a unit to x,z (wrapper of the pathfinder). Returns an AiPath the caller frees with PlanDtor.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook sites."
+      },
+      "PlanCallA": {
+        "address": "0x00466777",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call PlanUnitPath in 0x00466740 (path to an object).",
+        "pattern": "E8 44 FF FF FF 83 C4 0C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "PlanCallB": {
+        "address": "0x005B690B",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call PlanUnitPath in 0x005B6580 (reachability check).",
+        "pattern": "E8 B0 FD EA FF 83 C4 0C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "PlanCallC": {
+        "address": "0x006010F5",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call PlanUnitPath in UnitTask path setup 0x00601070.",
+        "pattern": "E8 C6 55 E6 FF 83 C4 0C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "AiStepCall": {
+        "address": "0x0045D398",
+        "type": "code: mov eax, [edx+1Ch]; call eax (5 bytes)",
+        "description": "AiMission::Update 0x0045D240 runs one AI process (ecx = process, edx = its vtable). EXU redirects it while the map has tunnels, so a unit above a tunnel sees the path grid of the upper level.",
+        "pattern": "8B 42 1C FF D0 8B 4D EC 83 79 14 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ModelHitCall": {
+        "address": "0x00480C5A",
+        "type": "code: call rel32",
+        "description": "call 0x00445380 (line against a model) in the shell and object test 0x00480A30. Its last argument, always 0 here, picks the mesh over each part's box.",
+        "pattern": "E8 21 47 FC FF 83 C4 34 85 C0 74 07 B0",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ModelHit": {
+        "address": "0x00445380",
+        "type": "function: int __cdecl(float x, y, z, dx, dy, dz, const Collision*, float t, OBJ76** part, float* tOut, float* normal, float radius, int useMesh)",
+        "description": "Line against a model: sphere, box, or part by part. Parts with a mesh count as boxes unless useMesh is set.",
+        "pattern": "55 8B EC 83 EC 08 C7 45 FC 00 00 00 00 8B 45 20 8B",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "SightCall": {
+        "address": "0x006040EB",
+        "type": "code: call rel32",
+        "description": "call the terrain ray 0x00784620 in the AI's aiming code 0x00603AD0. Clear means it has a shot; blocked makes it move closer.",
+        "pattern": "E8 30 05 18 00 83 C4 2C 85 C0 75 0C C7 85",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "TerrainRay": {
+        "address": "0x00784620",
+        "type": "function: int __cdecl(double x, double y, double z, float dx, float dy, float dz, float* t, float* normal)",
+        "description": "Line against the terrain; returns nonzero on a hit before *t.",
+        "pattern": "55 8B EC 83 EC 4C F3 0F 5A 05 E4 50 CC 02 F2 0F 59 45 08 F2 0F 11 45 08 F3 0F 5A 05 E4 50 CC 02 F2 0F 59 45 10 F2 0F 11 45 10 F3 0F 5A 05 E4 50 CC 02 F2 0F 59 45 18 F2 0F 11 45 18 F3 0F 10 45 20 F3 0F 59 05 E4 50 CC 02 F3 0F 11 45 20 F3 0F 10 45 24 F3 0F 59 05 E4 50 CC 02 F3 0F 11 45 24 F3 0F 10 45 28 F3 0F 59 05 E4 50 CC 02 F3 0F 11 45 28 83 EC 08 F2 0F 10 45 08 F2 0F 11 04 24 E8 4C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ClearShotCall": {
+        "address": "0x005A43EE",
+        "type": "code: call rel32",
+        "description": "The AI's clear-shot test 0x005A3DA0 asks 0x00480A30 whether the box of an object lies on the line to the target. EXU redirects it while the map has tunnels: units in a bore are inside the tunnel's box.",
+        "pattern": "E8 ?? ?? ?? ?? 83 C4 18 0F B6 C0 85 C0 74 09 C6 85 53 FF FF FF 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ShotBlocked": {
+        "address": "0x00480A30",
+        "type": "bool __cdecl(const float* from, const float* direction, float* t, float* out, GameObject* object, float radius)",
+        "description": "Line against an object's box, used by the AI's clear-shot test.",
+        "pattern": "55 8B EC 81 EC 00 01 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 FC 8B 4D 18 83 C1 18 8B 45 18 8B 50 18 8B 42 2C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       }
     },
     "Plant": {

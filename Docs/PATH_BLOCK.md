@@ -11,6 +11,7 @@ An ODF can opt out of the box. EXU then blocks only the cells whose centre is in
 pathBlock = "faces"        ; "box" (default, stock) | "faces" | "none"; anything else is "box"
 pathBlockHeight = 1.5      ; metres above the object's origin of the first cross-section
 pathBlockHeight2 = 3.0     ; second cross-section; a cell is solid if solid at EITHER height
+tunnelTop = -0.5           ; "faces" only: the piece is a tunnel under terrain, see below
 ```
 
 Keys are read through the engine's ParameterDB, as Lua `GetODFString` reads them, and are case-insensitive. Values may be quoted.
@@ -65,6 +66,40 @@ Remaining differences between the two implementations, which matter only when co
 
 Both use vertex-order normals, never the stored GEO "plane" values (not normals), and the same sign. Inside an outward part the count is -1. Points away from triangle edges get the same answer from both.
 
+## Wall push
+
+The planner is not the only thing that sees the grid. Steering pushes a unit away from every nearby blocked or cliff cell (`AddCliffForce` 0x004675F0). `exu.pathing.SetWallPush(everywhere, nearFaces)` scales that push from 1 (stock) to 0 (none); `nearFaces` applies within 15 m of the stored rectangle of a `"faces"` object. It is off until a script calls it and resets with each mission.
+
+EXU redirects the seven `call AddCliffForce` sites (`WallPushCall*` in `exu.json`) and never touches the function's entry, so it also works on top of a module that detours the entry, such as OpenShim's `LegacyCliffAvoidance`. It does not depend on who owns the footprints.
+
+## Tunnels under terrain
+
+`tunnelTop` is the height, in metres from the object's origin, below which terrain inside the piece does not count. "Inside" follows the collision faces (1 m samples of the lowest and highest face), not the bounding box, so bent pieces work. For a piece whose origin is at ground level, use a value just under 0: the hover code looks ahead at the craft's current height, so a craft high on the ramp must already be inside. The map may then have a hill over the piece. Hooks are active only while the map has such an object (`TunnelVolume.cpp`):
+
+- **Floor query** (`FloorHeightCall`, in 0x00444F70, shared by hover craft, pilots and debris): inside, the terrain is skipped and the piece's own floor wins.
+- **Shells** (`ShellHeightCall`, in 0x00480470): the game ends a shell that is under the terrain and moving down. Inside a tunnel it flies on.
+- **Shells and walls** (`ModelHitCall`, in 0x00480A30): the game tests shells against a box around each model part, so a tunnel stopped them at its outline. For tunnels EXU asks for the mesh.
+- **AI sight** (`SightCall`, in 0x00603AD0): a tunnel's floor, roof and walls block the AI's aim, so a tank on the ramp drives in instead of firing at the roof.
+- **Terrain rays** (`CellHitCall*`): hits inside are ignored. Terrain faces are one-sided, so only the step at the mouth matters.
+- **Drawing** (`DrawHeight*`): the first hill vertices above a mouth get no valid height, so the triangles across the opening are not drawn. The map must carve the ramp down to the floor right up to the mouth, and the model must cover the first 5 m behind it.
+- **Grid:** bore cells drop the hill's cliff and slope bits, also when OpenShim owns the footprints.
+
+### Two levels for the AI
+
+The path grid has one level and rests on the tunnel's own cells. `TunnelRoute.cpp` adds the second one:
+
+- **Upper cells:** for each piece, the cells that differ at ground level (hill, deck or the lip over a mouth), rebuilt at most every 2 s.
+- **Planning:** a ground path that passes within 60 m of a tunnel is planned twice, on the grid as it is and with the upper cells swapped in. A unit under the roof goes through, a unit on top goes over, any other takes the shorter way; a tie goes through. EXU redirects the three calls of 0x004666C0 (`PlanCall*`).
+- **Following:** the path code also checks the unit's own cell, the next point and the line to it, and pushes it off walls. A unit that is above a tunnel, or on a path over one, therefore runs its whole AI step (`AiStepCall`) on the upper cells. A unit going through gets no wall push within 22 m of the bore.
+- **Fighting:** the AI's clear-shot test asks whether an object's box is on the line to the target, and two units in a bore are inside the tunnel's box. For tunnels EXU checks the line against the floor, roof and walls instead (`ClearShotCall`).
+- **Clearance:** a deep floor cell whose centre is within 3 m of the bore wall counts as a slope, twice the route cost, so routes prefer the middle of the bore. It is not blocked: a unit standing in a blocked cell counts as stuck.
+- **Changes during a mission:** EXU looks twice a second for tunnels that were destroyed, replaced or added.
+- **`exu.PathOverObject(h, over)`** forces a level: `true` over, `false` through, nil automatic. It is not saved.
+
+`exu.log` lists the first 40 choices: `pathing: route (x,z) to (x,z): through 152, over 194 -> through`.
+
+Limits: a unit taller than the bore is pushed into the ceiling; the ISDF Recycler (about 12 m) does not fit the 8 m Pluto bore. A goal inside a tunnel's outline does not say which level is meant, so the shorter way wins; use the override. Single player only so far: not tested in multiplayer.
+
 ## Timing and removal
 
 - **Hooks:** EXU redirects all eight `call BlockCells` sites to a stub (addresses in `exu.json` group `PathBlock`):
@@ -86,6 +121,7 @@ Both use vertex-order normals, never the stored GEO "plane" values (not normals)
 | `exu.pathing.Refresh()` | flagged objects re-applied, or nil without a grid |
 | `exu.pathing.SetEnabled(bool)` | `false` puts flagged objects back on the stock box now |
 | `exu.pathing.IsEnabled()` | boolean |
+| `exu.PathOverObject(h, over)` | level a unit's paths take at a `tunnelTop` tunnel; false without an object |
 | `exu.pathing.GetMode(h)` | `"box"`/`"faces"`/`"none"` and `{ odf, configured, effective, cellsInBox, cellsBlocked, triangles, inGrid }` |
 | `exu.pathing.DumpGrid(pos or h, radius)` | ASCII grid: `#` blocked, `c`/`s`/`/` cliff/steep/slope, `p` perimeter, `O` centre |
 | `exu.pathing.GetCapabilities()` | `{ pathBlock, available, hookedSites, hookSites, gridReady, cellSize, enabled }` |
