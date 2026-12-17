@@ -849,7 +849,7 @@ namespace ExtraUtilities::PathBlock
 		// bits re-added, then every blocker that covers the cell (stock box
 		// for unflagged objects, face mask for flagged ones).
 		// A cell whose middle is on the bore floor but within 3 m of its wall: a
-		// route through it rubs along the wall. Both 3 m and 4 m out have to be off
+		// straight route over it rubs along the wall. Both 3 m and 4 m out have to be off
 		// the floor, or the hairline gap between two pieces would close the bore.
 		bool RubsTunnelWall(const std::vector<const Blocker*>& local, float cx, float cz) noexcept
 		{
@@ -932,13 +932,11 @@ namespace ExtraUtilities::PathBlock
 						for (int i = 0; i < 9 && !floor && !wall; ++i)
 							wall = TunnelFloorAt(*b, cx + static_cast<float>(i % 3 - 1) * g.size, cz + static_cast<float>(i / 3 - 1) * g.size) < -3.0f;
 					}
-					if (deep && RubsTunnelWall(local, cx, cz))
-					{
-						floor = false;
-						wall = true;
-					}
+					// Beside the wall: ten times the route cost, but not blocked. A unit
+					// that stood in a blocked cell would count as stuck.
 					if (floor)
-						value = static_cast<std::uint8_t>(value & ~M::kBuildingBits);
+						value = static_cast<std::uint8_t>((value & ~M::kBuildingBits) |
+							(deep && RubsTunnelWall(local, cx, cz) ? M::kPerimeterBit : 0));
 					else if (wall)
 						value |= M::kBuildingBits;
 					for (const Blocker* b : local)
