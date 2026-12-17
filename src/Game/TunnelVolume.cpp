@@ -242,7 +242,7 @@ namespace ExtraUtilities::PathBlock
 			{
 				reinterpret_cast<TerrainChangedFn>(static_cast<std::uintptr_t>(Addr::TerrainChanged))(x0, z0, x1, z1);
 			}
-			__except (EXCEPTION_EXECUTE_HANDLER)
+			__except (Seh::Filter(GetExceptionCode()))
 			{
 			}
 		}
