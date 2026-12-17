@@ -83,6 +83,8 @@ namespace ExtraUtilities::Lua::Patches
 	int SetMruDeployed(lua_State* L);
 	int GetMruDeployStates(lua_State* L);
 	int HoldRemotePose(lua_State* L);
+	int SetCraftPaint(lua_State* L);
+	int GetLocalCraftPaint(lua_State* L);
 	int SetAttackRevealEnabled(lua_State* L);
 	int SetJumpSnipeCrouch(lua_State* L);
 	int ResetMissionHookOverrides(lua_State* L);
