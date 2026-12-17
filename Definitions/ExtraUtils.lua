@@ -6550,6 +6550,7 @@ function exu.GetLocalCraftPaint() end
 
 --- Co-op map: shows a paint on a craft, on this machine only (display only).
 --- The paint stays until it is changed, cleared, or the mission ends.
+--- Multiplayer: local
 --- ```lua
 --- exu.SetCraftPaint(h, "tiger_urban")  -- paint it
 --- exu.SetCraftPaint(h, nil)            -- give it its own material back
