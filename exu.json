@@ -2854,6 +2854,22 @@
         "pattern": "8B 42 1C FF D0 8B 4D EC 83 79 14 00",
         "pattern_kind": "code",
         "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ClearShotCall": {
+        "address": "0x005A43EE",
+        "type": "code: call rel32",
+        "description": "The AI's clear-shot test 0x005A3DA0 asks 0x00480A30 whether the box of an object lies on the line to the target. EXU redirects it while the map has tunnels: units in a bore are inside the tunnel's box.",
+        "pattern": "E8 ?? ?? ?? ?? 83 C4 18 0F B6 C0 85 C0 74 09 C6 85 53 FF FF FF 00",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "ShotBlocked": {
+        "address": "0x00480A30",
+        "type": "bool __cdecl(const float* from, const float* direction, float* t, float* out, GameObject* object, float radius)",
+        "description": "Line against an object's box, used by the AI's clear-shot test.",
+        "pattern": "55 8B EC 81 EC 00 01 00 00 A1 ?? ?? ?? ?? 33 C5 89 45 FC 8B 4D 18 83 C1 18 8B 45 18 8B 50 18 8B 42 2C",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       }
     },
     "Plant": {

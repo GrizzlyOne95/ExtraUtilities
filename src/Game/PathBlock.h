@@ -91,6 +91,7 @@ namespace ExtraUtilities::PathBlock
 		float minX = 0.0f, minZ = 0.0f;
 		int width = 0, depth = 0;
 		std::vector<float> low, high; // kNone: no face here
+		std::vector<float> roof;      // lowest underside above `low`, kNone: open
 		std::vector<std::uint8_t> reach; // of the bore or ramp floor: bit 0 kFloorReach, bit 1 kSteerReach
 	};
 

@@ -87,6 +87,7 @@ namespace ExtraUtilities::PathBlock
 		void* __cdecl CheckStub(void* unit, float x, float z);
 
 		void __fastcall AiStepStub(void* process);
+		bool __cdecl ShotBlockedStub(const float* from, const float* direction, float* t, void* out, void* object, float radius);
 
 		std::vector<std::uint8_t> CallTo(std::uintptr_t site, std::uintptr_t stub = reinterpret_cast<std::uintptr_t>(&PlanStub))
 		{
@@ -102,6 +103,7 @@ namespace ExtraUtilities::PathBlock
 			InlinePatch(Addr::PlanCallB, CallTo(Addr::PlanCallB, reinterpret_cast<std::uintptr_t>(&CheckStub)), BasicPatch::Status::INACTIVE, { 0xE8, 0xB0, 0xFD, 0xEA, 0xFF }),
 			InlinePatch(Addr::PlanCallC, CallTo(Addr::PlanCallC), BasicPatch::Status::INACTIVE, { 0xE8, 0xC6, 0x55, 0xE6, 0xFF }),
 			InlinePatch(Addr::AiStepCall, CallTo(Addr::AiStepCall, reinterpret_cast<std::uintptr_t>(&AiStepStub)), BasicPatch::Status::INACTIVE, { 0x8B, 0x42, 0x1C, 0xFF, 0xD0 }),
+			InlinePatch(Addr::ClearShotCall, CallTo(Addr::ClearShotCall, reinterpret_cast<std::uintptr_t>(&ShotBlockedStub)), BasicPatch::Status::INACTIVE, { 0xE8, 0x3D, 0xC6, 0xED, 0xFF }),
 		};
 
 		bool ReadPositionSeh(void* unit, double& x, double& y, double& z) noexcept
@@ -320,6 +322,46 @@ namespace ExtraUtilities::PathBlock
 				}
 			}
 			return nullptr;
+		}
+
+		// The line from a to b meets this tunnel's floor, roof or walls.
+		bool TunnelInTheWay(const TunnelVolume& v, const float* from, const float* direction) noexcept
+		{
+			const double length = std::hypot(static_cast<double>(direction[0]), static_cast<double>(direction[1]), static_cast<double>(direction[2]));
+			const int steps = std::clamp(static_cast<int>(length / 1.5), 1, 400);
+			for (int i = 1; i < steps; ++i)
+			{
+				const double f = static_cast<double>(i) / steps;
+				const int s = v.SampleAt(from[0] + direction[0] * f, from[2] + direction[2] * f);
+				if (s < 0)
+					continue;
+				const std::size_t sample = static_cast<std::size_t>(s);
+				const float low = v.shape->low[sample], high = v.shape->high[sample], roof = v.shape->roof[sample];
+				const double y = from[1] + direction[1] * f - v.positY;
+				if (high == TunnelShape::kNone || y > high)
+					continue;
+				if (low == TunnelShape::kNone || y < low || y > roof)
+					return true;
+			}
+			return false;
+		}
+
+		// The engine asks whether an object's box is on the line to the target. Two
+		// units in a bore are inside the tunnel's box, so every shot looked blocked.
+		bool __cdecl ShotBlockedStub(const float* from, const float* direction, float* t, void* out, void* object, float radius)
+		{
+			double x = 0.0, y = 0.0, z = 0.0;
+			if (object != nullptr && ReadPositionSeh(object, x, y, z))
+			{
+				for (const Upper& u : g_upper)
+				{
+					const TunnelVolume& v = u.volume;
+					if (std::fabs(v.positX - x) < 0.05 && std::fabs(v.positY - y) < 0.05 && std::fabs(v.positZ - z) < 0.05)
+						return TunnelInTheWay(v, from, direction);
+				}
+			}
+			using BlockedFn = bool(__cdecl*)(const float*, const float*, float*, void*, void*, float);
+			return reinterpret_cast<BlockedFn>(static_cast<std::uintptr_t>(Addr::ShotBlocked))(from, direction, t, out, object, radius);
 		}
 
 		void __fastcall AiStepStub(void* process)

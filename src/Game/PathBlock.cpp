@@ -640,6 +640,7 @@ namespace ExtraUtilities::PathBlock
 			const std::size_t size = static_cast<std::size_t>(s->width) * static_cast<std::size_t>(s->depth);
 			s->low.assign(size, TunnelShape::kNone);
 			s->high.assign(size, TunnelShape::kNone);
+			s->roof.assign(size, TunnelShape::kNone);
 			s->reach.assign(size, 0);
 			// Collision shells are closed: the sign of the volume says which side
 			// of a face is outside, so the underside of a floor is not a floor.
@@ -648,6 +649,8 @@ namespace ExtraUtilities::PathBlock
 				volume += static_cast<double>(t.a.x) * (t.b.y * t.c.z - t.b.z * t.c.y) -
 					static_cast<double>(t.a.y) * (t.b.x * t.c.z - t.b.z * t.c.x) +
 					static_cast<double>(t.a.z) * (t.b.x * t.c.y - t.b.y * t.c.x);
+			// The floors first: what is a roof depends on them.
+			for (const bool roofs : { false, true })
 			for (const M::Triangle& t : tris)
 			{
 				const float normalY = (t.b.z - t.a.z) * (t.c.x - t.a.x) - (t.b.x - t.a.x) * (t.c.z - t.a.z);
@@ -675,6 +678,12 @@ namespace ExtraUtilities::PathBlock
 							continue;
 						const float y = u * t.a.y + v * t.b.y + (1.0f - u - v) * t.c.y;
 						const std::size_t i = static_cast<std::size_t>(z) * static_cast<std::size_t>(s->width) + static_cast<std::size_t>(x);
+						if (roofs)
+						{
+							if (!up && s->low[i] != TunnelShape::kNone && y > s->low[i] + 1.0f && (s->roof[i] == TunnelShape::kNone || y < s->roof[i]))
+								s->roof[i] = y;
+							continue;
+						}
 						if (up && (s->low[i] == TunnelShape::kNone || y < s->low[i]))
 							s->low[i] = y;
 						if (s->high[i] == TunnelShape::kNone || y > s->high[i])
