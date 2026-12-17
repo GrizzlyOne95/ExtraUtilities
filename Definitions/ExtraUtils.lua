@@ -6784,7 +6784,7 @@ function exu.pathing.IsEnabled() end
 function exu.pathing.GetMode(h) end
 
 --- Scales how hard AI steering pushes units away from blocked and cliff cells.
---- 1 is stock, 0 is no push. Stock pushes hard enough to stop larger craft at
+--- 1 is stock, 0 is no push. For craft that pace or stall beside walls, at
 --- tunnel mouths and narrow gaps. Back to stock with each mission; call it on
 --- load too. In multiplayer, call it with the same values on every machine.
 --- ```lua
