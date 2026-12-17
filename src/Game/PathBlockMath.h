@@ -244,6 +244,7 @@ namespace ExtraUtilities::PathBlockMath
 		float frontX = 0.0f;
 		float frontZ = 1.0f;
 		double positX = 0.0;
+		double positY = 0.0;
 		double positZ = 0.0;
 	};
 

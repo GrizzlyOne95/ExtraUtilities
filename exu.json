@@ -2715,6 +2715,60 @@
         "pattern": "E8 F1 F9 E5 FF 83 C4 10",
         "pattern_kind": "code",
         "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "HeightAndNormal": {
+        "address": "0x00785730",
+        "type": "function: void __cdecl(double x, double z, float* height, float* normal)",
+        "description": "Terrain height and normal at x,z. Either output may be null.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook site."
+      },
+      "TerrainCellHit": {
+        "address": "0x00784180",
+        "type": "function: int __cdecl(int cx, int cz, double x, double y, double z, float dx, float dy, float dz, float* t, float* normal)",
+        "description": "Ray against one terrain cell, in grid units. Lowers *t and returns nonzero on a hit; hits the upper face only.",
+        "pattern": null,
+        "note": "Read from the GOG 2.2.301 decompile 2026-12-17; only called through the verified hook sites."
+      },
+      "FloorHeightCall": {
+        "address": "0x00444FB6",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call HeightAndNormal in the shared floor query 0x00444F70 (terrain, then building floors above it). Parent frame: x, y, z are doubles at [ebp+0x0C], [ebp+0x14], [ebp+0x1C].",
+        "pattern": "E8 75 07 34 00 83 C4 18",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallA": {
+        "address": "0x00784A30",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 4B F7 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallB": {
+        "address": "0x00784ABA",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 C1 F6 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallC": {
+        "address": "0x00784B86",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 F5 F5 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
+      },
+      "CellHitCallD": {
+        "address": "0x00784C10",
+        "type": "hook site (5 bytes: call rel32)",
+        "description": "call TerrainCellHit in the terrain ray 0x00784620.",
+        "pattern": "E8 6B F5 FF FF 83 C4 34",
+        "pattern_kind": "code",
+        "note": "Code pattern at the address. Verified in GOG 2.2.301 .text 2026-12-17 (docs: Docs/PATH_BLOCK.md)."
       }
     },
     "Plant": {

@@ -76,6 +76,19 @@ namespace ExtraUtilities::PathBlock
 	// footprints (EXU or OpenShim). Empty without a grid.
 	std::vector<WorldRect> FacesRects();
 
+	// Space inside a "faces" object with ODF `tunnelTop` (metres above the
+	// object's origin, usually negative). Terrain inside it does not count.
+	struct TunnelVolume
+	{
+		float rightX = 1.0f, rightZ = 0.0f, frontX = 0.0f, frontZ = 1.0f;
+		double positX = 0.0, positZ = 0.0;
+		float minX = 0.0f, maxX = 0.0f, minZ = 0.0f, maxZ = 0.0f; // object-local
+		double bottom = 0.0, top = 0.0;                           // world height
+	};
+	std::vector<TunnelVolume> ReadTunnelVolumes();
+	// TunnelVolume.cpp: hooks the terrain queries while the map has a volume.
+	void SetTunnelVolumes(std::vector<TunnelVolume> volumes) noexcept;
+
 	// exu.pathing.SetWallPush (WallPush.cpp): scales the steering push away
 	// from blocked and cliff cells. 1 is stock, 0 is no push. `nearFaces` applies
 	// within 15 m of a "faces" object, `everywhere` to all other places.

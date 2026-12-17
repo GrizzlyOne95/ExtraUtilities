@@ -94,6 +94,7 @@ namespace ExtraUtilities::PathBlock
 		constexpr std::size_t kMaxTriangles = 200000;
 		constexpr std::uint32_t kHashSeed = 0x811C9DC5u;
 		constexpr std::int32_t kPerimeterCategory = 5;
+		constexpr float kNoTunnel = -1.0e9f;
 
 		void __cdecl BlockCellsStub(void* gameObject, bool block);
 
@@ -127,6 +128,8 @@ namespace ExtraUtilities::PathBlock
 			M::Mode configured = M::Mode::Box;
 			float height1 = M::kDefaultHeight1;
 			float height2 = M::kDefaultHeight2;
+			bool tunnel = false;       // ODF tunnelTop given
+			float tunnelTop = 0.0f;
 			bool trianglesTried = false;
 			std::vector<M::Triangle> triangles;
 		};
@@ -361,6 +364,7 @@ namespace ExtraUtilities::PathBlock
 				out.placement.frontX = m[6];
 				out.placement.frontZ = m[8];
 				out.placement.positX = posit[0];
+				out.placement.positY = posit[1];
 				out.placement.positZ = posit[2];
 
 				out.obj76 = getObj(sub);
@@ -533,6 +537,7 @@ namespace ExtraUtilities::PathBlock
 			char mode[32] = {};
 			char height1[32] = {};
 			char height2[32] = {};
+			char tunnelTop[32] = {};
 		};
 
 		void CopyValue(char* out, std::size_t size, const char* value) noexcept
@@ -558,6 +563,7 @@ namespace ExtraUtilities::PathBlock
 				const std::uint32_t keyMode = hash("pathBlock", kHashSeed);
 				const std::uint32_t keyH1 = hash("pathBlockHeight", kHashSeed);
 				const std::uint32_t keyH2 = hash("pathBlockHeight2", kHashSeed);
+				const std::uint32_t keyTop = hash("tunnelTop", kHashSeed);
 
 				void* handle = nullptr;
 				reinterpret_cast<PdbOpenFn>(Addr::ParameterDbOpen)(&handle, fileName);
@@ -567,6 +573,7 @@ namespace ExtraUtilities::PathBlock
 				CopyValue(out.mode, sizeof(out.mode), getString(&handle, section, keyMode));
 				CopyValue(out.height1, sizeof(out.height1), getString(&handle, section, keyH1));
 				CopyValue(out.height2, sizeof(out.height2), getString(&handle, section, keyH2));
+				CopyValue(out.tunnelTop, sizeof(out.tunnelTop), getString(&handle, section, keyTop));
 				reinterpret_cast<PdbCloseFn>(Addr::ParameterDbClose)(&handle);
 				out.found = true;
 				return true;
@@ -593,6 +600,9 @@ namespace ExtraUtilities::PathBlock
 				info.configured = M::ParseMode(values.mode[0] ? values.mode : nullptr);
 				info.height1 = M::ParseHeight(values.height1[0] ? values.height1 : nullptr, M::kDefaultHeight1);
 				info.height2 = M::ParseHeight(values.height2[0] ? values.height2 : nullptr, M::kDefaultHeight2);
+				const float top = M::ParseHeight(values.tunnelTop[0] ? values.tunnelTop : nullptr, kNoTunnel);
+				info.tunnel = info.configured == M::Mode::Faces && top != kNoTunnel;
+				info.tunnelTop = info.tunnel ? top : 0.0f;
 			}
 			if (info.configured != M::Mode::Box)
 			{
@@ -705,6 +715,14 @@ namespace ExtraUtilities::PathBlock
 			}
 		}
 
+		// The terrain over a tunnel says nothing about the tunnel's own floor.
+		bool TunnelCell(const Blocker& b, float cx, float cz)
+		{
+			double lx = 0.0, lz = 0.0;
+			return b.mode == M::Mode::Faces && b.info->tunnel &&
+				M::WorldToLocal(b.placement, cx, cz, lx, lz) && M::InsideBox(lx, lz, b.bmin, b.bmax);
+		}
+
 		std::uint8_t TerrainBitsSeh(int gridX, int gridZ, bool& cliff) noexcept
 		{
 			__try
@@ -768,7 +786,7 @@ namespace ExtraUtilities::PathBlock
 					const int gridX = x + g.minX;
 					const int gridZ = z + g.minZ;
 					bool cliff = false;
-					const std::uint8_t terrain = TerrainBitsSeh(gridX, gridZ, cliff);
+					std::uint8_t terrain = TerrainBitsSeh(gridX, gridZ, cliff);
 					if (terrain == 0xFF)
 						return; // engine fault: leave the rest as it is
 					std::uint8_t value = static_cast<std::uint8_t>((snap.cells[index] & ~M::kBuildingBits) | terrain);
@@ -785,6 +803,14 @@ namespace ExtraUtilities::PathBlock
 					}
 					const float cx = M::CellCentre(x, g.minX, g.size);
 					const float cz = M::CellCentre(z, g.minZ, g.size);
+					for (const Blocker* b : local)
+					{
+						if (b->rect.Contains(x, z) && TunnelCell(*b, cx, cz))
+						{
+							value = static_cast<std::uint8_t>(value & ~M::kBuildingBits);
+							break;
+						}
+					}
 					for (const Blocker* b : local)
 					{
 						if (b->rect.Contains(x, z) && CellBlockedBy(*b, cx, cz, half))
@@ -1057,8 +1083,41 @@ namespace ExtraUtilities::PathBlock
 		return out;
 	}
 
+	std::vector<TunnelVolume> ReadTunnelVolumes()
+	{
+		std::vector<TunnelVolume> out;
+		Snapshot snap;
+		if (!BuildSnapshot(snap))
+			return out;
+		for (const Blocker& b : snap.blockers)
+		{
+			if (b.mode != M::Mode::Faces || !b.info->tunnel)
+				continue;
+			TunnelVolume v;
+			v.rightX = b.placement.rightX;
+			v.rightZ = b.placement.rightZ;
+			v.frontX = b.placement.frontX;
+			v.frontZ = b.placement.frontZ;
+			v.positX = b.placement.positX;
+			v.positZ = b.placement.positZ;
+			v.minX = b.bmin[0];
+			v.maxX = b.bmax[0];
+			v.minZ = b.bmin[2];
+			v.maxZ = b.bmax[2];
+			v.bottom = b.placement.positY + b.bmin[1];
+			v.top = b.placement.positY + b.info->tunnelTop;
+			if (v.top > v.bottom)
+				out.push_back(v);
+			// OpenShim, when it owns the footprints, does not know tunnelTop.
+			if (g_standDown)
+				ApplyRegion(snap, b.rect);
+		}
+		return out;
+	}
+
 	void ResetMissionState() noexcept
 	{
+		SetTunnelVolumes({});
 		SetWallPush(1.0f, 1.0f);
 		g_enabled = true;
 		g_standDown = false;
@@ -1090,6 +1149,7 @@ namespace ExtraUtilities::PathBlock
 				g_standDown = true;
 				std::snprintf(g_owner, sizeof(g_owner), "%s", owner);
 				Log("exu: pathing: BlockCells entry is detoured (%s); standing down, that module owns the footprints", owner);
+				SetTunnelVolumes(ReadTunnelVolumes());
 				return;
 			}
 			for (InlinePatch& site : g_sites)
@@ -1102,6 +1162,7 @@ namespace ExtraUtilities::PathBlock
 				Log("exu: pathing: no path grid yet; the map load pass will go through the hooks");
 			else
 				Log("exu: pathing: init refresh re-applied %d flagged object(s)", applied);
+			SetTunnelVolumes(ReadTunnelVolumes());
 		}
 		catch (...)
 		{
@@ -1113,13 +1174,14 @@ namespace ExtraUtilities::PathBlock
 	{
 		if (!RuntimeGate::IsSupported())
 			return -1;
-		if (g_standDown)
-		{
-			Log("exu: pathing: Refresh skipped; %s owns the footprints", g_owner);
-			return 0;
-		}
 		try
 		{
+			SetTunnelVolumes(ReadTunnelVolumes());
+			if (g_standDown)
+			{
+				Log("exu: pathing: Refresh skipped; %s owns the footprints", g_owner);
+				return 0;
+			}
 			const int applied = RefreshInternal(true);
 			Log("exu: pathing: Refresh re-applied %d flagged object(s)", applied);
 			return applied;
