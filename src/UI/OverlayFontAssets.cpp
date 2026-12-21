@@ -448,6 +448,44 @@ namespace ExtraUtilities::Lua::Overlay
 		bool overlayRuntimeFontAttempted = false;
 		std::string overlayRuntimeFontScriptPath;
 
+		// Stage directories are named by process id; delete those whose process
+		// has exited. A process that exists but cannot be opened counts as alive.
+		void RemoveDeadOverlayFontStages(const std::filesystem::path& stageRoot)
+		{
+			std::error_code error;
+			std::vector<std::filesystem::path> dead;
+			for (std::filesystem::directory_iterator it(stageRoot, error), end; !error && it != end; it.increment(error))
+			{
+				const std::string name = it->path().filename().string();
+				if (name.empty() || name.size() > 9 || name.find_first_not_of("0123456789") != std::string::npos)
+				{
+					continue;
+				}
+				const DWORD processId = static_cast<DWORD>(std::stoul(name));
+				if (processId == GetCurrentProcessId())
+				{
+					continue;
+				}
+				const HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, processId);
+				const bool alive = process
+					? WaitForSingleObject(process, 0) == WAIT_TIMEOUT
+					: GetLastError() != ERROR_INVALID_PARAMETER;
+				if (process)
+				{
+					CloseHandle(process);
+				}
+				if (!alive)
+				{
+					dead.push_back(it->path());
+				}
+			}
+			for (const std::filesystem::path& directory : dead)
+			{
+				std::error_code removeError;
+				std::filesystem::remove_all(directory, removeError);
+			}
+		}
+
 		// initialiseResourceGroup parses EVERY script in the group's locations.
 		// The font script usually sits in an addon root that also holds mission
 		// programs/materials Ogre already defined, so parsing the group fails with
@@ -458,12 +496,17 @@ namespace ExtraUtilities::Lua::Overlay
 			const std::string& textureDirectory)
 		{
 			std::error_code error;
-			const std::filesystem::path stageDirectory =
+			const std::filesystem::path stageRoot =
 				std::filesystem::temp_directory_path(error) / "EXUOverlayFontRuntime";
 			if (error)
 			{
 				return std::string();
 			}
+			// One directory per process: clearing a shared one deletes files
+			// another running client is about to open.
+			RemoveDeadOverlayFontStages(stageRoot);
+			const std::filesystem::path stageDirectory =
+				stageRoot / std::to_string(GetCurrentProcessId());
 			std::filesystem::create_directories(stageDirectory, error);
 			if (error)
 			{
