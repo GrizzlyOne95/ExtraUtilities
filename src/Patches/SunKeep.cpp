@@ -136,7 +136,7 @@ namespace ExtraUtilities::Patch::SunKeep
 		}
 
 		// What the stock helper does to the sun on every object removal.
-		void DestroySunLikeStock() noexcept
+		void DestroySunLikeStockSeh()
 		{
 			__try
 			{
@@ -158,6 +158,11 @@ namespace ExtraUtilities::Patch::SunKeep
 			{
 				Logging::LogMessage("exu: sun keep: releasing the sun at mission end faulted");
 			}
+		}
+
+		void DestroySunLikeStock() noexcept
+		{
+			Seh::CatchCpp("SunKeep::DestroySunLikeStock", [] { DestroySunLikeStockSeh(); });
 		}
 	}
 

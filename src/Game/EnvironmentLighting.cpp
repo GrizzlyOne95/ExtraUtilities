@@ -481,6 +481,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunAmbient(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* sceneManager = GetSceneManager();
 		auto caller = DescribeLuaCaller(L);
@@ -514,7 +515,6 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
-		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunAmbient] completed");
 
 		return 0;
@@ -549,6 +549,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunDiffuse(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -582,7 +583,6 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
-		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunDiffuse] completed");
 
 		return 0;
@@ -607,6 +607,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunSpecular(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -640,7 +641,6 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
-		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunSpecular] completed");
 
 		return 0;
@@ -664,6 +664,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunDirection(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -696,7 +697,6 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
-		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunDirection] completed");
 		return 0;
 	}
@@ -774,6 +774,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunPowerScale(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -803,7 +804,6 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
-		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunPowerScale] completed");
 		return 0;
 	}
@@ -828,6 +828,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunShadowFarDistance(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -857,7 +858,6 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
-		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunShadowFarDistance] completed");
 		return 0;
 	}

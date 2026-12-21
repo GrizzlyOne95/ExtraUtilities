@@ -28,7 +28,10 @@ Fixed:
 
 - `SetSunAmbient`, `SetSunDiffuse`, `SetSunSpecular`, `SetSunDirection`, `SetSunPowerScale`
   and `SetSunShadowFarDistance` now last for the mission. The game used to put the map's own
-  sun back each time any object or shot was removed.
+  sun back each time any object or shot was removed. The first of these calls in a mission
+  can still be lost if it comes in the same tick as a removal, so set the light again a
+  moment later if it matters. With OpenShim loaded, its `KeepSunOnObjectTeardown` option
+  decides instead.
 - The headlight calls ignore a unit whose light no longer exists. They could switch off or
   recolour the map's sun instead.
 

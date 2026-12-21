@@ -14,8 +14,8 @@ namespace ExtraUtilities::Patch::SunKeep
 {
 	// The stock game destroys the sun whenever any object or shot is removed
 	// and builds a new one from the map file on the next frame, so a script's
-	// SetSun* values lasted only until the next removal. The first successful
-	// SetSun* call of a mission turns that off. Does nothing when
+	// SetSun* values lasted only until the next removal. The first SetSun*
+	// call of a mission turns that off, also when it finds no sun yet. Does nothing when
 	// openshim.dll is loaded: OpenShim owns the same fix there
 	// ([Fixes] KeepSunOnObjectTeardown).
 	void Ensure() noexcept;
