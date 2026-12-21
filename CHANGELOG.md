@@ -24,6 +24,14 @@ New for mission scripts:
 - Co-op: `GetLocalCraftPaint` and `SetCraftPaint` let a mission share the ship paint each
   player chose in OpenShim.
 
+Fixed:
+
+- `SetSunAmbient`, `SetSunDiffuse`, `SetSunSpecular`, `SetSunDirection`, `SetSunPowerScale`
+  and `SetSunShadowFarDistance` now last for the mission. The game used to put the map's own
+  sun back each time any object or shot was removed.
+- The headlight calls ignore a unit whose light no longer exists. They could switch off or
+  recolour the map's sun instead.
+
 ## 1.3.7 - 2026-12-12
 
 New for mission scripts:

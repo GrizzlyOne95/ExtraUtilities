@@ -85,6 +85,14 @@ namespace ExtraUtilities::Lua::GameObject
 				return nullptr;
 			}
 
+			// A unit can keep its pointer after the light is destroyed. The
+			// block may since hold something else, or the rebuilt sun, so a
+			// headlight call would switch off or recolour the whole map.
+			if (light == nullptr || !Ogre::IsLiveLight(light) || light == Ogre::terrain_masterlight.Read())
+			{
+				return nullptr;
+			}
+
 			return light;
 		}
 

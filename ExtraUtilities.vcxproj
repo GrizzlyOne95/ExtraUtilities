@@ -264,6 +264,7 @@
     <ClCompile Include="src\Patches\ShotConvergence.cpp" />
     <ClCompile Include="src\Patches\UnitDamage.cpp" />
     <ClCompile Include="src\Patches\TowerPower.cpp" />
+    <ClCompile Include="src\Patches\SunKeep.cpp" />
     <ClCompile Include="src\Patches\UnitAggression.cpp" />
     <ClCompile Include="src\Util\SoundOptions.cpp" />
     <ClCompile Include="src\Util\Soundtrack.cpp" />
@@ -399,6 +400,7 @@
     <ClInclude Include="src\Patches\ShotConvergence.h" />
     <ClInclude Include="src\Patches\UnitDamage.h" />
     <ClInclude Include="src\Patches\TowerPower.h" />
+    <ClInclude Include="src\Patches\SunKeep.h" />
     <ClInclude Include="src\Patches\UnitAggression.h" />
     <ClInclude Include="src\Game\UnitDamagePolicy.h" />
     <ClInclude Include="src\Util\SoundOptions.h" />

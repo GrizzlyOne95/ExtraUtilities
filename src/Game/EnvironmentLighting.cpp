@@ -17,6 +17,7 @@
 */
 
 #include "EnvironmentInternal.h"
+#include "Patches/SunKeep.h"
 #include "Util/SehGuard.h"
 
 #include <cmath>
@@ -513,6 +514,7 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
+		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunAmbient] completed");
 
 		return 0;
@@ -580,6 +582,7 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
+		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunDiffuse] completed");
 
 		return 0;
@@ -637,6 +640,7 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
+		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunSpecular] completed");
 
 		return 0;
@@ -692,6 +696,7 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
+		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunDirection] completed");
 		return 0;
 	}
@@ -798,6 +803,7 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
+		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunPowerScale] completed");
 		return 0;
 	}
@@ -851,6 +857,7 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			return 0;
 		}
+		Patch::SunKeep::Ensure();
 		LogEnvironmentDebug("[EXU::SetSunShadowFarDistance] completed");
 		return 0;
 	}
