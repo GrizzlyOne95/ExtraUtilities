@@ -972,6 +972,22 @@
         "pattern": "B9 4C 8E 5F 02",
         "pattern_kind": "reference",
         "note": "Reference pattern: matches 'mov ecx, 0x25f8e4c' at 0x0040E913, verified unique in GOG 2.2.301 executable sections 2026-09-27."
+      },
+      "SunTeardownLightDestroy": {
+        "address": "0x0067E566",
+        "type": "patch site (2 bytes of cmp dword ptr [terrain_masterlight],0)",
+        "description": "Start of the block in the object scene-node removal helper that also destroys the sun light. EXU jumps from here to the function's epilogue at +0x35 so removing an object no longer resets the sun (Patches/SunKeep.cpp).",
+        "pattern": "83 3D A0 0C 92 00 00 74 22 8B 15 A0 0C 92 00 52 A1 A0 0E 92 00 8B 48 08",
+        "pattern_kind": "code",
+        "note": "Same site as OpenShim's sun_teardown_keep."
+      },
+      "RenderSceneTeardown": {
+        "address": "0x0067D0C0",
+        "type": "hook site (8 bytes: push ebp; mov ebp,esp; mov eax,[sceneManagerStructure])",
+        "description": "Render scene teardown at mission end and save load, void __cdecl(). Destroys every light but leaves terrain_masterlight set; EXU's detour empties it.",
+        "pattern": "55 8B EC A1 A0 0E 92 00 8B 48 08 8B 15 A0 0E 92 00 8B 01 8B 4A 08 8B 90 98 01 00 00 FF D2",
+        "pattern_kind": "code",
+        "note": "Same site as OpenShim's sun_teardown_keep."
       }
     },
     "Ordnance": {

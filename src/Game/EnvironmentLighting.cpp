@@ -17,6 +17,7 @@
 */
 
 #include "EnvironmentInternal.h"
+#include "Patches/SunKeep.h"
 #include "Util/SehGuard.h"
 
 #include <cmath>
@@ -480,6 +481,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunAmbient(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* sceneManager = GetSceneManager();
 		auto caller = DescribeLuaCaller(L);
@@ -547,6 +549,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunDiffuse(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -604,6 +607,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunSpecular(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -660,6 +664,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunDirection(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -769,6 +774,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunPowerScale(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
@@ -822,6 +828,7 @@ namespace ExtraUtilities::Lua::Environment
 	int SetSunShadowFarDistance(lua_State* L)
 	{
 		Patch::TryInitializeOgre();
+		Patch::SunKeep::Ensure();
 
 		auto* terrainMasterLight = GetTerrainMasterLight();
 		auto caller = DescribeLuaCaller(L);
