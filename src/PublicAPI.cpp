@@ -202,6 +202,7 @@ namespace ExtraUtilities::Lua
 		Patch::ResetTurboMissionState();
 		DamageResistance::ResetMissionState();
 		VehicleControl::ResetMissionState();
+		ExtraUtilities::WeaponBarrels::Reset();
 		Patch::ResetUnitVoMissionState();
 		Patch::ResetKillMessages();
 		Patch::ResetEngineFlameColors();

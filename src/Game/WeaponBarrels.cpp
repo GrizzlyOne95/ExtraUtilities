@@ -17,8 +17,11 @@
 //    Cannon::Simulate (0x0048EFE0) and MachineGun::Simulate (0x0050B960) get
 //    the muzzle from it through 0x00611770. The aim lives in the weapon's own
 //    node (+0x10), relative to the hardpoint, and is rewritten every tick.
-//    Pointing +0x14 at another hardpoint therefore moves the muzzle and
-//    nothing else.
+//    Pointing +0x14 at another hardpoint therefore moves the muzzle. The
+//    drawn gun stays under its ODF hardpoint, so hardpoints that face different
+//    ways would also turn it.
+//  - Both Simulate functions read the muzzle once per tick, before their firing
+//    loop: rounds fired in the same tick share a barrel.
 //  - Weapon+0x0C is the ordnance class; a round holds its class at +0x0C too.
 //  - Carrier hardpoint[slot] keeps the hardpoint from the unit's ODF.
 //  - Model node: name[8] +0x08, sibling +0x7C, child +0x80. GameObject+0xF4 is

@@ -4076,12 +4076,19 @@ function exu.SetWeaponEnabled(h, slot, enabled) end
 --- stay as the weapon's ODF sets them. The next round leaves from the first
 --- hardpoint in the list. Pass nil to go back to the hardpoint in the unit's ODF.
 ---
---- Works for weapons that fire bullets, tracers and other bullet-like rounds.
---- Refused (false and a reason) if the slot has no such weapon, the unit's model
---- lacks one of the hardpoints, or another weapon on the unit fires the same
---- ordnance, because a round could then not be traced to its weapon.
+--- Meant for weapons that fire one round at a time. Rounds fired in the same
+--- simulation tick, such as a salvo with no salvoDelay, share a barrel, and the
+--- list still advances once for each. Seismic waves are not counted, so a weapon
+--- that fires them stays on the first hardpoint. Use hardpoints that face the same
+--- way: the drawn gun turns with the hardpoint in use.
 ---
---- The setting stays with the unit and slot when GiveWeapon changes the weapon.
+--- Refused (false and a reason) if the slot has no weapon that fires ordnance,
+--- the unit's model lacks one of the hardpoints, or another weapon on the unit
+--- fires the same ordnance, because a round could then not be traced to its
+--- weapon. If the unit is given such a weapon later, the barrels stop changing.
+---
+--- The setting stays with the unit and slot when GiveWeapon changes the weapon:
+--- the new weapon's first round leaves from its ODF hardpoint, then the list starts.
 --- It is not in save games: set it again after a load. OpenShim draws a vehicle
 --- muzzle flash only for craft whose ODF has flashOffset<N>; this function has
 --- not been tested together with such a flash.
