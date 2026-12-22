@@ -2837,6 +2837,23 @@ function exu.SetExplosionEventsEnabled(enabled) end
 --- @return integer pending
 function exu.DrainExplosionEvents(limit) end
 
+--- Turns the engine's built-in death fire off (or back on) for one craft ODF:
+--- the fireballs, sparks and smoking chunklets every craft throws when it dies
+--- and lands, and the shared "xgndshk" ground blast with its small area damage.
+--- The explosions named in the ODF (explosionName, xplSecondary, xplDetonate),
+--- the wreck's own pieces and the scrap are unchanged. Use it for creatures that
+--- should bleed, not burn. Mission-scoped: call it again when a save is loaded.
+--- The name is at most 8 characters, as the engine stores it; longer is an error.
+--- False means this build is unsupported and the stock effects stay.
+--- Multiplayer: every-machine
+--- ```lua
+--- if exu.SetCraftDeathFire then exu.SetCraftDeathFire("zvtnk", false) end
+--- ```
+--- @param odf string
+--- @param enabled boolean
+--- @return boolean available
+function exu.SetCraftDeathFire(odf, enabled) end
+
 --- Destroys one EXU-owned StaticGeometry object.
 --- ```lua
 --- local destroyed = exu.DestroyStaticGeometry("rocks1")
