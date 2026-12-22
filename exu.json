@@ -3353,6 +3353,22 @@
         "pattern_kind": "code",
         "note": "Independently traced in the released GOG 2.2.301 executable, 2026-10-23. Exact sequence is unique in executable sections and matched settled GOG process bytes on 2026-10-23. See Docs/Research/EXU2_CAPABILITIES_VALIDATION_20261023.md for runtime scope and remaining platform/multiplayer checks."
       },
+      "ClassList": {
+        "address": "0x009B6394",
+        "type": "void**[2]",
+        "description": "std::vector<GameObjectClass*> of every loaded unit class: first and end pointers. FindClass appends to it; the mission teardown deletes every class and empties it. The signature is the routine that empties it.",
+        "pattern": "55 8B EC 83 EC 0C B9 94 63 9B 00 E8 ?? ?? ?? ?? 0F B6 C0 85 C0 75 41 B9 94 63 9B 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches the routine at 0x004E1B30, verified unique in GOG 2.2.301 executable sections 2026-12-22. Used by exu.SetCommandCategory."
+      },
+      "TeamTable": {
+        "address": "0x00918370",
+        "type": "Team*[16]",
+        "description": "Team record of each team number, null when unused. A Team begins with its array of GameObject* by team slot; the unit holds its own slot at +0x178 and its class at +0xF8. The signature is the getter that indexes this table.",
+        "pattern": "55 8B EC 8B 45 08 8B 04 85 70 83 91 00 5D C3",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches the getter at 0x005E0BC0, verified unique in GOG 2.2.301 executable sections 2026-12-22. Used by exu.SetCommandCategory."
+      },
       "ClassBounds": {
         "address": "0x0049C560",
         "type": "const float* __thiscall(void*)",

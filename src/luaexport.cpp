@@ -53,6 +53,7 @@
 #include "Game/StaticGeometry.h"
 #include "Game/ExplosionEvents.h"
 #include "Patches/CraftDeathFire.h"
+#include "Game/CommandCategory.h"
 #include "Exports.h"
 #include "Util/BuildValidation.h"
 #include "Util/DiagnosticReportApi.h"
@@ -879,6 +880,7 @@ namespace ExtraUtilities::Lua
 			{ "SetExplosionEventsEnabled", &ExplosionEvents::SetEnabled },
 			{ "DrainExplosionEvents", &ExplosionEvents::Drain },
 			{ "SetCraftDeathFire", &Patch::CraftDeathFire::Set },
+			{ "SetCommandCategory", &CommandCategory::Set },
 			{ "CreateStaticGeometry", &StaticGeometry::Create },
 			{ "DestroyStaticGeometry", &StaticGeometry::Destroy },
 			{ "DestroyAllStaticGeometry", &StaticGeometry::DestroyAll },

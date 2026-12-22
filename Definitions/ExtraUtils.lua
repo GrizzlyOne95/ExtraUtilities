@@ -2854,6 +2854,30 @@ function exu.DrainExplosionEvents(limit) end
 --- @return boolean available
 function exu.SetCraftDeathFire(odf, enabled) end
 
+--- Lists one unit ODF under another command menu group. The engine picks the
+--- group from the class label (a walker is always Offense); this overrides it,
+--- so a tracked service truck built on the walker class can sit under Utility.
+--- Call it once at the top of the script, which also covers loading a save:
+--- units already in play move to the new group too. Applies to every team.
+--- The group's own limit of ten units applies, to the build menu as well; a unit
+--- in play stays where it is when the new group is full; call again to retry.
+--- Spell the name as BuildObject and the map do: the engine tells names apart by
+--- case. The group is more than a menu entry: some stock AI looks for targets
+--- only among Offense and Defense units, so Utility units draw less of it.
+--- Pass nil to go back to the stock group. Mission-scoped. Loads the ODF if the
+--- mission has not used it yet.
+--- False means the ODF was not found, the unit is not in one of these three
+--- groups (producers, buildings), or this build is unsupported. Nil on a unit
+--- that was never changed returns true without checking the name.
+--- Multiplayer: every-machine
+--- ```lua
+--- if exu.SetCommandCategory then exu.SetCommandCategory("d01q218", "utility") end
+--- ```
+--- @param odf string at most 8 characters, without the extension
+--- @param category "offense"|"defense"|"utility"|nil
+--- @return boolean applied
+function exu.SetCommandCategory(odf, category) end
+
 --- Destroys one EXU-owned StaticGeometry object.
 --- ```lua
 --- local destroyed = exu.DestroyStaticGeometry("rocks1")

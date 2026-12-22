@@ -79,6 +79,7 @@
 #include "Patches/TowerPower.h"
 #include "Patches/UnitAggression.h"
 #include "Patches/CraftDeathFire.h"
+#include "Game/CommandCategory.h"
 #include "Patches/UnitVo.h"
 #include "Scanner.h"
 #include "UI/ControlPanel.h"
@@ -218,6 +219,7 @@ namespace ExtraUtilities::Lua
 		Patch::TowerPower::Reset();
 		Patch::UnitAggression::Reset();
 		Patch::CraftDeathFire::Reset();
+		CommandCategory::ResetMissionState();
 		Patch::AiTargetSelect::dispatchEnabled = false;
 		Patch::AiTargetSelect::scoreDispatchEnabled = false;
 	}
