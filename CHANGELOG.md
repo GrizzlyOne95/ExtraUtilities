@@ -24,6 +24,9 @@ New for mission scripts:
 - Co-op: `GetLocalCraftPaint` and `SetCraftPaint` let a mission share the ship paint each
   player chose in OpenShim.
 
+- `SetWeaponBarrels` and `GetWeaponBarrels`: one weapon fires its rounds from several
+  hardpoints in turn, like the four nose guns of the Nintendo 64 Mammoth.
+
 Fixed:
 
 - `SetSunAmbient`, `SetSunDiffuse`, `SetSunSpecular`, `SetSunDirection`, `SetSunPowerScale`

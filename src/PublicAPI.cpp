@@ -67,6 +67,7 @@
 #include "Game/Culling.h"
 #include "Game/DamageResistance.h"
 #include "Game/VehicleControl.h"
+#include "Game/WeaponBarrels.h"
 #include "Game/GameObject.h"
 #include "Patches/AiTargetSelect.h"
 #include "Patches/EngineFlameColor.h"
@@ -160,6 +161,7 @@ namespace ExtraUtilities::Lua
 		InitializeDebugConsole();
 		DamageResistance::ResetMissionState();
 		VehicleControl::ResetMissionState();
+		ExtraUtilities::WeaponBarrels::Reset();
 		Patch::TargetChanged::HandleLuaStateAttached();
 		Patch::PreAction::HandleLuaStateAttached();
 		InstallLifecycleSentinel(L);

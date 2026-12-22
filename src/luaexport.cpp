@@ -31,6 +31,7 @@
 #include "Game/Culling.h"
 #include "Game/DamageResistance.h"
 #include "Game/VehicleControl.h"
+#include "Game/WeaponBarrels.h"
 #include "Game/WeaponControl.h"
 #include "Game/FirstPersonLayers.h"
 #include "Game/DeathCamera.h"
@@ -1059,6 +1060,8 @@ namespace ExtraUtilities::Lua
 			{ "SetWeaponEnabled",	&WeaponControl::SetWeaponEnabled },
 			{ "IsSpecialActive",	&WeaponControl::IsSpecialActive },
 			{ "GetHardpoint",		&WeaponControl::GetHardpoint },
+			{ "SetWeaponBarrels",	&WeaponBarrels::SetWeaponBarrels },
+			{ "GetWeaponBarrels",	&WeaponBarrels::GetWeaponBarrels },
 
 			// Graphics Options
 			{ "GetFullscreen", &GraphicsOptions::GetFullscreen },

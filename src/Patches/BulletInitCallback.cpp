@@ -22,6 +22,7 @@
 #include "LuaHelpers.h"
 #include "LuaState.h"
 #include "LuaCppBarrier.h"
+#include "Game/WeaponBarrels.h"
 #include "Util/EngineAddresses.generated.h"
 
 namespace ExtraUtilities::Patch
@@ -99,6 +100,9 @@ namespace ExtraUtilities::Patch
 									BZR::MAT_3D* transform,
 									BZR::Ordnance* ordnanceHandle)
 	{
+		// The round already has its muzzle, so this only moves the next one.
+		WeaponBarrels::OnRound(shooter, ordnanceHandle);
+
 		lua_State* L = Lua::state;
 		if (L == nullptr || odf == nullptr)
 		{

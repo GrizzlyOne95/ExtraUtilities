@@ -4070,6 +4070,45 @@ function exu.GetWeaponEnabled(h, slot) end
 --- @return boolean applied true if the mask was written
 function exu.SetWeaponEnabled(h, slot, enabled) end
 
+--- Makes one weapon fire each round from the next of several hardpoints on its
+--- unit, in the order given and round again: staggered barrels, as on the
+--- Nintendo 64 Mammoth. Only the muzzle moves; fire rate, ammo, damage and aim
+--- stay as the weapon's ODF sets them. The next round leaves from the first
+--- hardpoint in the list. Pass nil to go back to the hardpoint in the unit's ODF.
+---
+--- Works for weapons that fire bullets, tracers and other bullet-like rounds.
+--- Refused (false and a reason) if the slot has no such weapon, the unit's model
+--- lacks one of the hardpoints, or another weapon on the unit fires the same
+--- ordnance, because a round could then not be traced to its weapon.
+---
+--- The setting stays with the unit and slot when GiveWeapon changes the weapon.
+--- It is not in save games: set it again after a load. OpenShim draws a vehicle
+--- muzzle flash only for craft whose ODF has flashOffset<N>; this function has
+--- not been tested together with such a flash.
+---
+--- Multiplayer: every-machine
+--- ```lua
+--- local ok, why = exu.SetWeaponBarrels(h, 0, { "GC1", "GC2", "GC3", "GC4" })
+--- exu.SetWeaponBarrels(h, 0, nil) -- back to the ODF hardpoint
+--- ```
+--- @param h Handle
+--- @param slot integer weapon slot 0..4
+--- @param hardpoints string[]|nil 2 to 8 hardpoint names of three characters
+--- @return boolean applied
+--- @return string|nil reason why it was refused
+function exu.SetWeaponBarrels(h, slot, hardpoints) end
+
+--- Gets the hardpoints set with exu.SetWeaponBarrels and which one fires next.
+--- ```lua
+--- local barrels, nextIndex = exu.GetWeaponBarrels(h, 0)
+--- ```
+--- @nodiscard
+--- @param h Handle
+--- @param slot integer weapon slot 0..4
+--- @return string[]|nil hardpoints nil if none are set
+--- @return integer|nil nextIndex index in the list of the barrel the next round leaves from
+function exu.GetWeaponBarrels(h, slot) end
+
 --- Gets whether the special item in a slot is switched on (RadarDamper,
 --- ImageRefract, TerrainExpose or another SpecialItem). False for a weapon
 --- that is not a special item.
