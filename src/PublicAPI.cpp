@@ -78,6 +78,7 @@
 #include "Patches/SunKeep.h"
 #include "Patches/TowerPower.h"
 #include "Patches/UnitAggression.h"
+#include "Patches/CraftDeathFire.h"
 #include "Patches/UnitVo.h"
 #include "Scanner.h"
 #include "UI/ControlPanel.h"
@@ -216,6 +217,7 @@ namespace ExtraUtilities::Lua
 		Plant::ResetMissionState();
 		Patch::TowerPower::Reset();
 		Patch::UnitAggression::Reset();
+		Patch::CraftDeathFire::Reset();
 		Patch::AiTargetSelect::dispatchEnabled = false;
 		Patch::AiTargetSelect::scoreDispatchEnabled = false;
 	}
@@ -250,6 +252,7 @@ namespace ExtraUtilities::Lua
 			Patch::TowerPower::Shutdown();
 			Patch::SunKeep::Shutdown();
 			Patch::UnitAggression::Shutdown();
+			Patch::CraftDeathFire::Shutdown();
 			ResetMissionScopedState();
 			Overlay::ShutdownOverlaySupport();
 			StaticGeometry::Shutdown();
@@ -275,6 +278,7 @@ namespace ExtraUtilities::Lua
 			Patch::TowerPower::Shutdown();
 			Patch::SunKeep::Shutdown();
 			Patch::UnitAggression::Shutdown();
+			Patch::CraftDeathFire::Shutdown();
 			ResetMissionScopedState();
 			VehicleControl::Shutdown();
 			PlayerControls::Shutdown();

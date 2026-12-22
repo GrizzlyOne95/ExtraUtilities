@@ -24,7 +24,7 @@
 namespace ExtraUtilities::EngineAddresses
 {
 	inline constexpr const char* kCatalogVersion = "2.2.301";
-	inline constexpr unsigned kEntryCount = 470u;
+	inline constexpr unsigned kEntryCount = 482u;
 
 	struct BuildAddresses
 	{
@@ -43,7 +43,7 @@ namespace ExtraUtilities::EngineAddresses
 
 	namespace Builds
 	{
-		// 2.2.301 (base build): 470 of 470 entries
+		// 2.2.301 (base build): 482 of 482 entries
 		inline constexpr uint32_t k0_2_2_301_Stamps[] = { 0x58D9D6CCu };
 		inline constexpr uintptr_t k0_2_2_301_Table[kEntryCount] =
 		{
@@ -498,6 +498,18 @@ namespace ExtraUtilities::EngineAddresses
 			0x005D0D0Fu, // TowerPower::ShieldTowerFindPowerCall
 			0x005F0782u, // TowerPower::GunTowerFindPowerCall
 			0x00600307u, // UnitAggression::SkillStore
+			0x0058B650u, // CraftDeath::AddParticle
+			0x004D10B0u, // CraftDeath::AddFireball
+			0x004927D0u, // CraftDeath::CreateChunklet
+			0x004AB395u, // CraftDeath::SimulateThisStore
+			0x004AC758u, // CraftDeath::SimulateParticleCall
+			0x004AC84Fu, // CraftDeath::SimulateFireballCall
+			0x004AC900u, // CraftDeath::SimulateChunkletCall
+			0x004AD085u, // CraftDeath::ExplodeThisStore
+			0x004AD1CCu, // CraftDeath::ExplodeGroundBlastCall
+			0x004AD44Du, // CraftDeath::ExplodeParticleCall
+			0x004AD535u, // CraftDeath::ExplodeFireballCall
+			0x004AD5CAu, // CraftDeath::ExplodeChunkletCall
 			0x0068CA30u, // InterfacePresentation::Sprite
 			0x00689D10u, // InterfacePresentation::Font
 			0x0068AF70u, // InterfacePresentation::Fill
@@ -523,7 +535,7 @@ namespace ExtraUtilities::EngineAddresses
 	// Base build first, then exu.json build_overlays in file order.
 	inline constexpr BuildAddresses kBuilds[] =
 	{
-		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 470u, true, nullptr, 0u }
+		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 482u, true, nullptr, 0u }
 	};
 	inline constexpr size_t kBuildCount = sizeof(kBuilds) / sizeof(kBuilds[0]);
 
@@ -1628,45 +1640,73 @@ namespace ExtraUtilities::EngineAddresses
 		inline const uintptr_t& SkillStore = g_activeTable[450];
 	}
 
+	namespace CraftDeath
+	{
+		// function: void __thiscall(ParticleEffect* self, VECTOR_3D* pos, VECTOR_3D* vel), ret 8
+		inline const uintptr_t& AddParticle = g_activeTable[451];
+		// function: void __thiscall(FireballEffect* self, VECTOR_3D* pos, VECTOR_3D* vel), ret 8
+		inline const uintptr_t& AddFireball = g_activeTable[452];
+		// function: void __thiscall(ChunkEffect* self, VECTOR_3D* pos, VECTOR_3D* vel, uint8), ret 0xC
+		inline const uintptr_t& CreateChunklet = g_activeTable[453];
+		// anchor (6 bytes: mov [ebp-0x148], ecx)
+		inline const uintptr_t& SimulateThisStore = g_activeTable[454];
+		// patch site (5 bytes: call AddParticle)
+		inline const uintptr_t& SimulateParticleCall = g_activeTable[455];
+		// patch site (5 bytes: call AddFireball)
+		inline const uintptr_t& SimulateFireballCall = g_activeTable[456];
+		// patch site (5 bytes: call CreateChunklet)
+		inline const uintptr_t& SimulateChunkletCall = g_activeTable[457];
+		// anchor (6 bytes: mov [ebp-0xC4], ecx)
+		inline const uintptr_t& ExplodeThisStore = g_activeTable[458];
+		// patch site (5 bytes: call ExplosionClass::Build)
+		inline const uintptr_t& ExplodeGroundBlastCall = g_activeTable[459];
+		// patch site (5 bytes: call AddParticle)
+		inline const uintptr_t& ExplodeParticleCall = g_activeTable[460];
+		// patch site (5 bytes: call AddFireball)
+		inline const uintptr_t& ExplodeFireballCall = g_activeTable[461];
+		// patch site (5 bytes: call CreateChunklet)
+		inline const uintptr_t& ExplodeChunkletCall = g_activeTable[462];
+	}
+
 	namespace InterfacePresentation
 	{
 		// function
-		inline const uintptr_t& Sprite = g_activeTable[451];
+		inline const uintptr_t& Sprite = g_activeTable[463];
 		// function
-		inline const uintptr_t& Font = g_activeTable[452];
+		inline const uintptr_t& Font = g_activeTable[464];
 		// function
-		inline const uintptr_t& Fill = g_activeTable[453];
+		inline const uintptr_t& Fill = g_activeTable[465];
 		// function
-		inline const uintptr_t& Time = g_activeTable[454];
+		inline const uintptr_t& Time = g_activeTable[466];
 		// data
-		inline const uintptr_t& Names = g_activeTable[455];
+		inline const uintptr_t& Names = g_activeTable[467];
 		// data
-		inline const uintptr_t& Count = g_activeTable[456];
+		inline const uintptr_t& Count = g_activeTable[468];
 		// data
-		inline const uintptr_t& Rows = g_activeTable[457];
+		inline const uintptr_t& Rows = g_activeTable[469];
 		// data
-		inline const uintptr_t& Mouse = g_activeTable[458];
+		inline const uintptr_t& Mouse = g_activeTable[470];
 		// data
-		inline const uintptr_t& LabelPoints = g_activeTable[459];
+		inline const uintptr_t& LabelPoints = g_activeTable[471];
 		// data
-		inline const uintptr_t& KeyWidth = g_activeTable[460];
+		inline const uintptr_t& KeyWidth = g_activeTable[472];
 		// data
-		inline const uintptr_t& RowSideWidth = g_activeTable[461];
+		inline const uintptr_t& RowSideWidth = g_activeTable[473];
 		// data
-		inline const uintptr_t& Current = g_activeTable[462];
+		inline const uintptr_t& Current = g_activeTable[474];
 		// data
-		inline const uintptr_t& Disabled = g_activeTable[463];
+		inline const uintptr_t& Disabled = g_activeTable[475];
 		// data
-		inline const uintptr_t& Depth = g_activeTable[464];
+		inline const uintptr_t& Depth = g_activeTable[476];
 		// call site
-		inline const uintptr_t& SelectionFillCall = g_activeTable[465];
+		inline const uintptr_t& SelectionFillCall = g_activeTable[477];
 		// function
-		inline const uintptr_t& Command = g_activeTable[466];
+		inline const uintptr_t& Command = g_activeTable[478];
 		// function
-		inline const uintptr_t& Small = g_activeTable[467];
+		inline const uintptr_t& Small = g_activeTable[479];
 		// function
-		inline const uintptr_t& Scale = g_activeTable[468];
+		inline const uintptr_t& Scale = g_activeTable[480];
 		// data
-		inline const uintptr_t& Rects = g_activeTable[469];
+		inline const uintptr_t& Rects = g_activeTable[481];
 	}
 }

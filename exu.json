@@ -3481,6 +3481,104 @@
         "note": "Released GOG 2.2.301. Retargeted by exu.SetUnitAggression; fail closed on preimage mismatch. See Docs/Research/UNIT_AGGRESSION_RE_20261205.md."
       }
     },
+    "CraftDeath": {
+      "AddParticle": {
+        "address": "0x0058B650",
+        "type": "function: void __thiscall(ParticleEffect* self, VECTOR_3D* pos, VECTOR_3D* vel), ret 8",
+        "description": "Adds one spark (particle.odf) to the shared effect.",
+        "pattern": "55 8B EC 83 EC 0C 89 4D FC 8B 45 FC 6B 48 2C 30 8B 55 FC 8D 44 0A 30 89 45 F8 8B 4D 08 8B 55 F8 8B 01 89 02 8B 41 04 89 42 04 8B 41 08 89 42 08 8B 41 0C 89 42 0C 8B 41 10 89 42 10 8B 49 14 89 4A 14 8B 55 F8 83 C2 18 8B 45 0C 8B 08 89 0A 8B 48 04 89 4A 04 8B 40 08 89 42 08 8B 4D FC F3 0F 10",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "AddFireball": {
+        "address": "0x004D10B0",
+        "type": "function: void __thiscall(FireballEffect* self, VECTOR_3D* pos, VECTOR_3D* vel), ret 8",
+        "description": "Adds one fireball (fireball.odf) to the shared effect.",
+        "pattern": "55 8B EC 83 EC 0C 89 4D FC 8B 45 FC 6B 48 2C 30 8B 55 FC 8D 44 0A 30 89 45 F8 8B 4D 08 8B 55 F8 8B 01 89 02 8B 41 04 89 42 04 8B 41 08 89 42 08 8B 41 0C 89 42 0C 8B 41 10 89 42 10 8B 49 14 89 4A 14 8B 55 F8 83 C2 18 8B 45 0C 8B 08 89 0A 8B 48 04 89 4A 04 8B 40 08 89 42 08 8B 4D FC F3 0F 2A",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "CreateChunklet": {
+        "address": "0x004927D0",
+        "type": "function: void __thiscall(ChunkEffect* self, VECTOR_3D* pos, VECTOR_3D* vel, uint8), ret 0xC",
+        "description": "Throws one small smoking chunk (chunk.odf).",
+        "pattern": "55 8B EC 81 EC B8 00 00 00 A1 00 70 8E 00 33 C5 89 45 FC 56 57 89",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "SimulateThisStore": {
+        "address": "0x004AB395",
+        "type": "anchor (6 bytes: mov [ebp-0x148], ecx)",
+        "description": "Craft::Simulate (0x004AB380) stores its this, the craft. The only write to that slot.",
+        "pattern": "89 8D B8 FE FF FF 8B 8D",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "SimulateParticleCall": {
+        "address": "0x004AC758",
+        "type": "patch site (5 bytes: call AddParticle)",
+        "description": "Death branch of Craft::Simulate: spark loop.",
+        "pattern": "E8 F3 EE 0D 00 E9 20 FF",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "SimulateFireballCall": {
+        "address": "0x004AC84F",
+        "type": "patch site (5 bytes: call AddFireball)",
+        "description": "Death branch of Craft::Simulate: fireball loop.",
+        "pattern": "E8 5C 48 02 00 E9 20 FF",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "SimulateChunkletCall": {
+        "address": "0x004AC900",
+        "type": "patch site (5 bytes: call CreateChunklet)",
+        "description": "Death branch of Craft::Simulate: chunklet loop (not run in network games).",
+        "pattern": "E8 CB 5E FE FF E9 73 FF",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "ExplodeThisStore": {
+        "address": "0x004AD085",
+        "type": "anchor (6 bytes: mov [ebp-0xC4], ecx)",
+        "description": "Craft::Explode (0x004AD070) stores its this, craft + 0x18. The only write to that slot.",
+        "pattern": "89 8D 3C FF FF FF 68 00 02 00 00 8B 85 3C FF FF FF 8B 88 DC 00 00 00 51 E8 9E",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "ExplodeGroundBlastCall": {
+        "address": "0x004AD1CC",
+        "type": "patch site (5 bytes: call ExplosionClass::Build)",
+        "description": "Craft::Explode builds the shared xgndshk ground blast. The result is not used.",
+        "pattern": "E8 DF E5 01 00 8B 8D 3C",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "ExplodeParticleCall": {
+        "address": "0x004AD44D",
+        "type": "patch site (5 bytes: call AddParticle)",
+        "description": "Craft::Explode: spark loop.",
+        "pattern": "E8 FE E1 0D 00 E9 2F FF",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "ExplodeFireballCall": {
+        "address": "0x004AD535",
+        "type": "patch site (5 bytes: call AddFireball)",
+        "description": "Craft::Explode: fireball loop.",
+        "pattern": "E8 76 3B 02 00 E9 2F FF",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      },
+      "ExplodeChunkletCall": {
+        "address": "0x004AD5CA",
+        "type": "patch site (5 bytes: call CreateChunklet)",
+        "description": "Craft::Explode: chunklet loop.",
+        "pattern": "E8 01 52 FE FF EB 85 8B",
+        "pattern_kind": "code",
+        "note": "Pattern unique in GOG 2.2.301 .text (checked 2026-12-21). Used by exu.SetCraftDeathFire; fail closed on mismatch."
+      }
+    },
     "InterfacePresentation": {
       "Sprite": {
         "address": "0x0068CA30",

@@ -26,6 +26,8 @@ New for mission scripts:
 
 - `SetWeaponBarrels` and `GetWeaponBarrels`: one weapon fires its rounds from several
   hardpoints in turn, like the four nose guns of the Nintendo 64 Mammoth.
+- `SetCraftDeathFire(odf, enabled)`: turn off the fireballs, sparks, smoking chunks and
+  ground blast the game adds to every craft death, for units that should not burn.
 
 Fixed:
 

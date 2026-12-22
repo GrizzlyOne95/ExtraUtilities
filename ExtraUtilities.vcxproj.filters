@@ -309,6 +309,9 @@
     <ClCompile Include="src\Patches\SunKeep.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
+    <ClCompile Include="src\Patches\CraftDeathFire.cpp">
+      <Filter>Source Files\Patches</Filter>
+    </ClCompile>
     <ClCompile Include="src\Patches\UnitAggression.cpp">
       <Filter>Source Files\Patches</Filter>
     </ClCompile>
@@ -786,6 +789,12 @@
       <Filter>Header Files\Patches</Filter>
     </ClInclude>
     <ClInclude Include="src\Patches\SunKeep.h">
+      <Filter>Header Files\Patches</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Patches\CraftDeathFire.h">
+      <Filter>Header Files\Patches</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Patches\CraftDeathFireCore.h">
       <Filter>Header Files\Patches</Filter>
     </ClInclude>
     <ClInclude Include="src\Patches\UnitAggression.h">

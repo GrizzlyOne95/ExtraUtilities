@@ -52,6 +52,7 @@
 #include "Game/PointLights.h"
 #include "Game/StaticGeometry.h"
 #include "Game/ExplosionEvents.h"
+#include "Patches/CraftDeathFire.h"
 #include "Exports.h"
 #include "Util/BuildValidation.h"
 #include "Util/DiagnosticReportApi.h"
@@ -877,6 +878,7 @@ namespace ExtraUtilities::Lua
 			// Lua never needs one native call per instance per frame.
 			{ "SetExplosionEventsEnabled", &ExplosionEvents::SetEnabled },
 			{ "DrainExplosionEvents", &ExplosionEvents::Drain },
+			{ "SetCraftDeathFire", &Patch::CraftDeathFire::Set },
 			{ "CreateStaticGeometry", &StaticGeometry::Create },
 			{ "DestroyStaticGeometry", &StaticGeometry::Destroy },
 			{ "DestroyAllStaticGeometry", &StaticGeometry::DestroyAll },
