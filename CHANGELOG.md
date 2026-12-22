@@ -28,6 +28,8 @@ New for mission scripts:
   hardpoints in turn, like the four nose guns of the Nintendo 64 Mammoth.
 - `SetCraftDeathFire(odf, enabled)`: turn off the fireballs, sparks, smoking chunks and
   ground blast the game adds to every craft death, for units that should not burn.
+- `SetCommandCategory(odf, category)`: list a unit under Offense, Defense or Utility
+  whatever its class label, for example a tracked service truck under Utility.
 
 Fixed:
 

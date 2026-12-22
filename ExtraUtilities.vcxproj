@@ -268,6 +268,7 @@
     <ClCompile Include="src\Patches\SunKeep.cpp" />
     <ClCompile Include="src\Patches\UnitAggression.cpp" />
     <ClCompile Include="src\Patches\CraftDeathFire.cpp" />
+    <ClCompile Include="src\Game\CommandCategory.cpp" />
     <ClCompile Include="src\Util\SoundOptions.cpp" />
     <ClCompile Include="src\Util\Soundtrack.cpp" />
     <ClCompile Include="src\Util\EngineBuildSelection.cpp" />
@@ -407,6 +408,8 @@
     <ClInclude Include="src\Patches\SunKeep.h" />
     <ClInclude Include="src\Patches\UnitAggression.h" />
     <ClInclude Include="src\Patches\CraftDeathFire.h" />
+    <ClInclude Include="src\Game\CommandCategory.h" />
+    <ClInclude Include="src\Game\CommandCategoryCore.h" />
     <ClInclude Include="src\Patches\CraftDeathFireCore.h" />
     <ClInclude Include="src\Game\UnitDamagePolicy.h" />
     <ClInclude Include="src\Util\SoundOptions.h" />
