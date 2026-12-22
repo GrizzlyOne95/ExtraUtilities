@@ -25,6 +25,8 @@ namespace ExtraUtilities::CommandCategory
 		return Same(range, kOffense) || Same(range, kDefense) || Same(range, kUtility);
 	}
 
+	constexpr bool Contains(Range range, int slot) noexcept { return slot >= range.first && slot <= range.last; }
+
 	// First empty slot of the range, or -1 when the group is full.
 	inline int FreeSlot(void* const* slots, Range range) noexcept
 	{

@@ -80,7 +80,7 @@ namespace ExtraUtilities::CommandCategory
 		}
 
 		// Loads the class if this mission has not used it yet, as BuildObject does.
-		void* FindClass(const char* odf) noexcept
+		void* FindClassSeh(const char* odf)
 		{
 			__try
 			{
@@ -90,6 +90,12 @@ namespace ExtraUtilities::CommandCategory
 			{
 				return nullptr;
 			}
+		}
+
+		// The engine reads the ODF and builds the class, so this can throw.
+		void* FindClass(const char* odf) noexcept
+		{
+			return Seh::CatchCpp("SetCommandCategory", [&] { return FindClassSeh(odf); }, nullptr);
 		}
 
 		bool Read(void* type, Range& out) noexcept
@@ -118,9 +124,10 @@ namespace ExtraUtilities::CommandCategory
 			}
 		}
 
-		// Every team's units of this class. A unit stays where it is when the
-		// new group has no free slot.
-		void MoveUnits(const void* type, Range from, Range to) noexcept
+		// Every team's units of this class, from any of the three groups: a unit
+		// stays where it is when the new group is full, so an earlier call may
+		// have left some behind.
+		void MoveUnits(const void* type, Range to) noexcept
 		{
 			__try
 			{
@@ -130,10 +137,10 @@ namespace ExtraUtilities::CommandCategory
 					void** const slots = teams[team];
 					if (slots == nullptr)
 						continue;
-					for (int slot = from.first; slot <= from.last; ++slot)
+					for (int slot = kOffense.first; slot <= kUtility.last; ++slot)
 					{
 						auto* const unit = static_cast<std::uint8_t*>(slots[slot]);
-						if (unit == nullptr || *reinterpret_cast<void**>(unit + kUnitClass) != type)
+						if (Contains(to, slot) || unit == nullptr || *reinterpret_cast<void**>(unit + kUnitClass) != type)
 							continue;
 						int& held = *reinterpret_cast<int*>(unit + kUnitSlot);
 						const int free = FreeSlot(slots, to);
@@ -150,11 +157,11 @@ namespace ExtraUtilities::CommandCategory
 			}
 		}
 
-		bool Move(void* type, Range from, Range to) noexcept
+		bool Move(void* type, Range to) noexcept
 		{
 			if (!Write(type, to))
 				return false;
-			MoveUnits(type, from, to);
+			MoveUnits(type, to);
 			return true;
 		}
 
@@ -173,18 +180,16 @@ namespace ExtraUtilities::CommandCategory
 					return true; // already stock
 				const Change was = change->second;
 				g_changes.erase(change);
-				Range now{};
-				return Read(was.type, now) && Move(was.type, now, was.stock);
+				return Move(was.type, was.stock);
 			}
 
 			void* const type = FindClass(odf.c_str());
 			Range now{};
 			if (type == nullptr || !Read(type, now) || !IsMovable(now))
 				return false;
-			if (Same(now, *wanted))
-				return true;
-			g_changes.try_emplace(odf, Change{ type, now }); // keeps the first, stock range
-			return Move(type, now, *wanted);
+			if (!Same(now, *wanted))
+				g_changes.try_emplace(odf, Change{ type, now }); // keeps the first, stock range
+			return Move(type, *wanted);
 		}
 	}
 
@@ -203,7 +208,8 @@ namespace ExtraUtilities::CommandCategory
 		bool applied = false;
 		try
 		{
-			const std::string odf = Patch::CraftDeathFire::NormalizeOdf({ text, length });
+			// The engine tells names apart by case, so keep the script's spelling.
+			const std::string odf(text, Patch::CraftDeathFire::NormalizeOdf({ text, length }).size());
 			named = !odf.empty();
 			applied = named && Apply(odf, wanted);
 		}

@@ -13,6 +13,8 @@ int main()
     assert(!IsMovable({ -1, -1 })); // no slot
     assert(!IsMovable({ 35, 44 })); // nav beacons
     assert(!IsMovable({ 5, 24 }));
+    assert(Contains(kUtility, 25) && Contains(kUtility, 34));
+    assert(!Contains(kUtility, 24) && !Contains(kUtility, 35));
     void* slots[40]{};
     int unit = 0;
     assert(FreeSlot(slots, kUtility) == 25);
