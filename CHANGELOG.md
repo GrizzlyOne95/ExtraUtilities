@@ -33,6 +33,10 @@ New for mission scripts:
 
 Fixed:
 
+- A mod that ships its own `bzfont.dds` next to `exu.dll` could lose models: once EXU's
+  overlay font was in use, a mod mesh built on a stock skeleton failed to load
+  ("could not load <name>.mesh") if its first load came after that. EXU now shows the
+  engine only the font sheet, not the whole mod folder.
 - `SetSunAmbient`, `SetSunDiffuse`, `SetSunSpecular`, `SetSunDirection`, `SetSunPowerScale`
   and `SetSunShadowFarDistance` now last for the mission. The game used to put the map's own
   sun back each time any object or shot was removed. The first of these calls in a mission
