@@ -228,6 +228,50 @@ namespace ExtraUtilities::Lua::Overlay
 			return gameRootDirectory + "\\BZ_ASSETS\\pc\\textures\\MISC_DDS";
 		}
 
+		// Ogre finds the group for an autodetected resource by asking each group
+		// in turn, and a mesh then looks for its skeleton only in that group. So
+		// a mod's root folder must never become a location of the overlay group:
+		// a mod mesh that uses a stock skeleton would be found there, miss its
+		// skeleton and fail to load. Copy the mod's sheet into this process's
+		// stage directory and expose only that copy. The font script stage clears
+		// its own files but leaves this subdirectory alone.
+		std::string StageFontTextureDirectory(const std::string& moduleDirectory, const std::string& gameRootDirectory)
+		{
+			const std::string source = ResolveFontTextureDirectory(moduleDirectory, gameRootDirectory);
+			if (source != moduleDirectory)
+			{
+				return source;
+			}
+
+			const std::string stockDirectory = ResolveFontTextureDirectory(std::string(), gameRootDirectory);
+			std::error_code error;
+			const std::filesystem::path tempDirectory = std::filesystem::temp_directory_path(error);
+			if (error)
+			{
+				Logging::LogMessage("[EXU::Overlay] font sheet not staged (no temp directory); using the stock sheet");
+				return stockDirectory;
+			}
+
+			const std::filesystem::path stageDirectory = tempDirectory / "EXUOverlayFontRuntime"
+				/ std::to_string(GetCurrentProcessId()) / "sheet";
+			std::filesystem::create_directories(stageDirectory, error);
+			std::error_code copyError;
+			std::filesystem::copy_file(
+				std::filesystem::path(source) / kOverlayRuntimeFontSource,
+				stageDirectory / kOverlayRuntimeFontSource,
+				std::filesystem::copy_options::overwrite_existing,
+				copyError);
+			if (copyError)
+			{
+				Logging::LogMessage(
+					"[EXU::Overlay] font sheet not staged path=%s error=%d; using the stock sheet",
+					stageDirectory.string().c_str(),
+					copyError.value());
+				return stockDirectory;
+			}
+			return stageDirectory.string();
+		}
+
 		void EnsureOverlayRuntimeResources()
 		{
 			if (overlayRuntimeResourcesReady || overlayRuntimeResourcesAttempted)
@@ -321,7 +365,7 @@ namespace ExtraUtilities::Lua::Overlay
 					gameRootDirectory.c_str());
 			}
 
-			const std::string stockTextureDirectory = ResolveFontTextureDirectory(moduleDirectory, gameRootDirectory);
+			const std::string stockTextureDirectory = StageFontTextureDirectory(moduleDirectory, gameRootDirectory);
 			if (!Native::TryAddResourceLocation(stockTextureDirectory.c_str(), kOverlayRuntimeResourceGroup))
 			{
 				return;
