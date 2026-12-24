@@ -391,6 +391,7 @@
     <ClInclude Include="src\Game\ProducerScrap.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ProducerScrapCore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ObjectiveListCore.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Game\AiTargetScoreCore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ModeListLayout.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ConsoleRegistry.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\ProjectionBindings.h"><Filter>Header Files</Filter></ClInclude>

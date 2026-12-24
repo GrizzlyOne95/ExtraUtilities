@@ -30,6 +30,7 @@
 #include "AiTargetSelect.h"
 
 #include "bzr.h"
+#include "Game/AiTargetScoreCore.h"
 #include "Game/GameObjectHandle.h"
 #include "Util/MsvcRtti.h"
 #include "InlinePatch.h"
@@ -131,7 +132,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 			// Preserve the stock hard range gates. Lane 2 additionally has the
 			// engine's explicit 70 m eligibility cap before its final comparison.
 			if ((std::isfinite(maxRangeSq) && baseDistanceSq > maxRangeSq) ||
-				(lane == 2 && baseDistanceSq > 4900.0f))
+				(lane == 2 && baseDistanceSq > AiTargetScoreCore::kBuildingRangeSq))
 			{
 				return baseDistanceSq;
 			}
@@ -191,8 +192,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 			{
 				return baseDistanceSq;
 			}
-			const double adjustedMeters = (std::max)(0.0, (std::min)(adjusted, std::sqrt(static_cast<double>(FLT_MAX))));
-			return static_cast<float>(adjustedMeters * adjustedMeters);
+			return AiTargetScoreCore::ToEngineScore(adjusted, maxRangeSq, lane);
 		}
 
 		// At each patched call site EBP is still the stock target-search frame:
@@ -444,16 +444,18 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 
 		BZR::GameObject* Dispatch(void* process, float* rangeLimit, ChooseAttackTargetFn original)
 		{
-			if (scoreDispatchEnabled)
+			// Read once: the scorer may switch scoring off during the search.
+			const bool scored = scoreDispatchEnabled;
+			if (scored)
 			{
 				++g_scoreSearchDepth;
 			}
 			BZR::GameObject* candidate = original(process, rangeLimit);
-			if (scoreDispatchEnabled)
+			if (scored)
 			{
 				--g_scoreSearchDepth;
 			}
-			if (scoreDispatchEnabled && candidate != nullptr && rangeLimit != nullptr)
+			if (scored && candidate != nullptr && rangeLimit != nullptr)
 			{
 				BZR::GameObject* scoringOwner = nullptr;
 				float physicalDistanceSq = 0.0f;

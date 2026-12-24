@@ -45,6 +45,7 @@ Fixed:
   decides instead.
 - `exu.AiTargetScore` is now called. It read the wrong value as the candidate target, so AI
   units never asked the mission script and kept picking targets by distance alone.
+  A number only ranks a target, however high it is; return `false` to rule one out.
 - `ObjectiveObjects()` lists every objective, including those from a loaded save, the map
   or the game itself, and a loop that turns each one off reaches them all.
 - The headlight calls ignore a unit whose light no longer exists. They could switch off or
