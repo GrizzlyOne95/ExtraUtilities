@@ -196,7 +196,8 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 		}
 
 		// At each patched call site EBP is still the stock target-search frame:
-		// [ebp+8] is the searching GameObject and [ebp-0x60] is the candidate.
+		// [ebp+8] is the searching GameObject and [ebp-0x5C] is the candidate
+		// ([ebp-0x60] is the best distance so far, a float).
 		// The original vector argument remains on the caller's stack for its
 		// post-call `add esp,4`, so each stub returns without consuming it.
 		static void __declspec(naked) ScoreLane0Stub()
@@ -206,7 +207,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 				mov eax, dword ptr [ebp+0x0C]
 				push dword ptr [eax]
 				push 0
-				push dword ptr [ebp-0x60]
+				push dword ptr [ebp-0x5C]
 				push dword ptr [ebp+8]
 				mov eax, dword ptr [esp+0x14]
 				push eax
@@ -223,7 +224,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 				mov eax, dword ptr [ebp+0x0C]
 				push dword ptr [eax]
 				push 1
-				push dword ptr [ebp-0x60]
+				push dword ptr [ebp-0x5C]
 				push dword ptr [ebp+8]
 				mov eax, dword ptr [esp+0x14]
 				push eax
@@ -240,7 +241,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 				mov eax, dword ptr [ebp+0x0C]
 				push dword ptr [eax]
 				push 2
-				push dword ptr [ebp-0x60]
+				push dword ptr [ebp-0x5C]
 				push dword ptr [ebp+8]
 				mov eax, dword ptr [esp+0x14]
 				push eax

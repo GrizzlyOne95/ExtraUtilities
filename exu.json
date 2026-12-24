@@ -1048,6 +1048,24 @@
         "pattern": null
       }
     },
+    "Objectives": {
+      "Count": {
+        "address": "0x00917AF8",
+        "type": "uint32_t*",
+        "description": "Number of used slots in the engine objective list. ObjectiveObjects() copies the list from here.",
+        "pattern": "8B 4D FC 3B 0D F8 7A 91 00 7D 38 8B 55 FC 8B 04 95 78 7A 91 00 3B 45 F8",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches the search loop at 0x0049F367 in SetObjective that reads both the count and the slots, verified unique in the GOG 2.2.301 executable 2026-12-24."
+      },
+      "Slots": {
+        "address": "0x00917A78",
+        "type": "GameObject*[32]",
+        "description": "Engine objective list. SetObjective appends to it and moves the last entry into a removed one.",
+        "pattern": "8B 4D FC 3B 0D F8 7A 91 00 7D 38 8B 55 FC 8B 04 95 78 7A 91 00 3B 45 F8",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches the search loop at 0x0049F367 in SetObjective that reads both the count and the slots, verified unique in the GOG 2.2.301 executable 2026-12-24."
+      }
+    },
     "Radar": {
       "state": {
         "address": "0x008EAAAC",

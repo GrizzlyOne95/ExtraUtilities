@@ -43,6 +43,10 @@ Fixed:
   can still be lost if it comes in the same tick as a removal, so set the light again a
   moment later if it matters. With OpenShim loaded, its `KeepSunOnObjectTeardown` option
   decides instead.
+- `exu.AiTargetScore` is now called. It read the wrong value as the candidate target, so AI
+  units never asked the mission script and kept picking targets by distance alone.
+- `ObjectiveObjects()` lists every objective, including those from a loaded save, the map
+  or the game itself, and a loop that turns each one off reaches them all.
 - The headlight calls ignore a unit whose light no longer exists. They could switch off or
   recolour the map's sun instead.
 
