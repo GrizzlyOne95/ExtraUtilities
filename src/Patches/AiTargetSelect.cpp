@@ -106,6 +106,15 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 			{ ".?AVTankProcess@@",       EngineAddresses::AiTargetSelect::TankProcess_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
 			{ ".?AVBomberProcess@@",     EngineAddresses::AiTargetSelect::BomberProcess_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
 			{ ".?AVScoutProcess@@",      EngineAddresses::AiTargetSelect::ScoutProcess_vftable, kScoutImplAddr,  reinterpret_cast<void*>(&HookScout),  nullptr },
+			// The classes live units use; each carries its own copy of the slot.
+			{ ".?AVRocketTankEnemy@@",   EngineAddresses::AiTargetSelect::RocketTankEnemy_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVRocketTankFriend@@",  EngineAddresses::AiTargetSelect::RocketTankFriend_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVTankEnemy@@",         EngineAddresses::AiTargetSelect::TankEnemy_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVTankFriend@@",        EngineAddresses::AiTargetSelect::TankFriend_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVBomberEnemy@@",       EngineAddresses::AiTargetSelect::BomberEnemy_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVBomberFriend@@",      EngineAddresses::AiTargetSelect::BomberFriend_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVScoutEnemy@@",        EngineAddresses::AiTargetSelect::ScoutEnemy_vftable, kScoutImplAddr,  reinterpret_cast<void*>(&HookScout),  nullptr },
+			{ ".?AVScoutFriend@@",       EngineAddresses::AiTargetSelect::ScoutFriend_vftable, kScoutImplAddr,  reinterpret_cast<void*>(&HookScout),  nullptr },
 		};
 
 		bool g_inCallback = false;

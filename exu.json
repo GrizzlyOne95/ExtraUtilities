@@ -1813,6 +1813,70 @@
         "pattern": "C7 00 98 AF 88 00",
         "pattern_kind": "reference",
         "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88af98' at 0x00614102, verified unique in GOG 2.2.301 executable sections 2026-09-27."
+      },
+      "RocketTankEnemy_vftable": {
+        "address": "0x0088A7DC",
+        "type": "vftable (.rdata)",
+        "description": "RocketTankEnemy vftable (RTTI .?AVRocketTankEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 DC A7 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88a7dc' at 0x00614BC2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "RocketTankFriend_vftable": {
+        "address": "0x0088AC8C",
+        "type": "vftable (.rdata)",
+        "description": "RocketTankFriend vftable (RTTI .?AVRocketTankFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 8C AC 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88ac8c' at 0x00614AF2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "TankEnemy_vftable": {
+        "address": "0x0088AEA8",
+        "type": "vftable (.rdata)",
+        "description": "TankEnemy vftable (RTTI .?AVTankEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 A8 AE 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88aea8' at 0x00614002, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "TankFriend_vftable": {
+        "address": "0x0088B088",
+        "type": "vftable (.rdata)",
+        "description": "TankFriend vftable (RTTI .?AVTankFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 88 B0 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88b088' at 0x00613EA2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "BomberEnemy_vftable": {
+        "address": "0x0088A8CC",
+        "type": "vftable (.rdata)",
+        "description": "BomberEnemy vftable (RTTI .?AVBomberEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 CC A8 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88a8cc' at 0x00614322, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "BomberFriend_vftable": {
+        "address": "0x0088A9BC",
+        "type": "vftable (.rdata)",
+        "description": "BomberFriend vftable (RTTI .?AVBomberFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 BC A9 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88a9bc' at 0x00614262, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "ScoutEnemy_vftable": {
+        "address": "0x0088AAAC",
+        "type": "vftable (.rdata)",
+        "description": "ScoutEnemy vftable (RTTI .?AVScoutEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 AC AA 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88aaac' at 0x006141B2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "ScoutFriend_vftable": {
+        "address": "0x0088AD7C",
+        "type": "vftable (.rdata)",
+        "description": "ScoutFriend vftable (RTTI .?AVScoutFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 7C AD 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88ad7c' at 0x006140E2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
       }
     },
     "ShotConvergence": {
