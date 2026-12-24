@@ -43,6 +43,12 @@ Fixed:
   can still be lost if it comes in the same tick as a removal, so set the light again a
   moment later if it matters. With OpenShim loaded, its `KeepSunOnObjectTeardown` option
   decides instead.
+- `exu.AiTargetScore` and `exu.AiTargetSelect` are now called for tanks, scouts, bombers and
+  rocket tanks. The hooks sat on AI classes no unit uses, and the score also read the wrong
+  value as the candidate, so units kept picking targets by distance alone.
+  A number only ranks a target, however high it is; return `false` to rule one out.
+- `ObjectiveObjects()` lists every objective, including those from a loaded save, the map
+  or the game itself, and a loop that turns each one off reaches them all.
 - The headlight calls ignore a unit whose light no longer exists. They could switch off or
   recolour the map's sun instead.
 

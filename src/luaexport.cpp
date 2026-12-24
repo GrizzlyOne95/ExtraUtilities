@@ -24,6 +24,8 @@
 #include "UI/InterfacePresentation.h"
 #include "Game/ProjectionBindings.h"
 #include "Game/BuildEvents.h"
+#include "Game/GameObjectHandle.h"
+#include "Game/ObjectiveListCore.h"
 #include "Game/ProducerScrap.h"
 #include "Game/ConstructionHologram.h"
 #include "Game/TerrainPlacement.h"
@@ -57,8 +59,10 @@
 #include "Exports.h"
 #include "Util/BuildValidation.h"
 #include "Util/DiagnosticReportApi.h"
+#include "Util/EngineAddresses.generated.h"
 #include "Util/Logging.h"
 #include "Util/RuntimeGate.h"
+#include "Util/SehGuard.h"
 #include "Util/Soundtrack.h"
 #include "LuaHelpers.h"
 #include "LuaCppBarrier.h"
@@ -98,6 +102,7 @@ namespace ExtraUtilities::Lua
 
 		int g_originalSetObjectiveOnRef = LUA_NOREF;
 		int g_originalSetObjectiveOffRef = LUA_NOREF;
+		int g_originalObjectiveObjectsRef = LUA_NOREF;
 		std::vector<BZR::handle> g_activeObjectiveHandles;
 
 		// The Lua state whose registry holds the refs above. Refs are only
@@ -121,6 +126,7 @@ namespace ExtraUtilities::Lua
 			}
 			g_originalSetObjectiveOnRef = LUA_NOREF;
 			g_originalSetObjectiveOffRef = LUA_NOREF;
+			g_originalObjectiveObjectsRef = LUA_NOREF;
 			g_activeObjectiveHandles.clear();
 			g_stockBindingOwner = nullptr;
 		}
@@ -149,6 +155,12 @@ namespace ExtraUtilities::Lua
 			{
 				luaL_unref(L, LUA_REGISTRYINDEX, g_originalSetObjectiveOffRef);
 				g_originalSetObjectiveOffRef = LUA_NOREF;
+			}
+
+			if (g_originalObjectiveObjectsRef != LUA_NOREF)
+			{
+				luaL_unref(L, LUA_REGISTRYINDEX, g_originalObjectiveObjectsRef);
+				g_originalObjectiveObjectsRef = LUA_NOREF;
 			}
 
 			g_activeObjectiveHandles.clear();
@@ -271,35 +283,99 @@ namespace ExtraUtilities::Lua
 			return CallLuaRegistryFunction(L, g_originalSetObjectiveOffRef, "ObjectiveObjects patch is not initialized");
 		}
 
-		int PatchedObjectiveObjectsNext(lua_State* L)
+		// Stock ObjectiveObjects() leaves out objects whose class has flag 0x200.
+		// Also false for an object that faults or has no valid handle.
+		bool TryGetListedObjectiveHandle(BZR::GameObject* object, uint32_t& outHandle)
 		{
-			lua_Integer index = lua_tointeger(L, lua_upvalueindex(1));
-
-			while (index < static_cast<lua_Integer>(g_activeObjectiveHandles.size()))
+			using GetClassFn = const uint8_t*(__thiscall*)(void* attachable);
+			constexpr uintptr_t kAttachableOffset = 0x18;
+			constexpr uintptr_t kGetClassSlot = 0x30;
+			constexpr uintptr_t kClassFlagsOffset = 0x14;
+			constexpr uint32_t kUnlistedClassFlag = 0x200;
+			__try
 			{
-				const BZR::handle h = g_activeObjectiveHandles[static_cast<size_t>(index)];
-				++index;
-
-				lua_pushinteger(L, index);
-				lua_replace(L, lua_upvalueindex(1));
-
-				// Skip objects that have died since SetObjectiveOn. GetObj
-				// cannot answer on an unsupported build, so keep every
-				// tracked handle there, as before.
-				if (h != 0 && (!RuntimeGate::IsSupported() || BZR::GameObject::GetObj(h) != nullptr))
+				auto* attachable = reinterpret_cast<uint8_t*>(object) + kAttachableOffset;
+				const auto* vtable = *reinterpret_cast<const uint8_t* const*>(attachable);
+				const uint8_t* cls = (*reinterpret_cast<const GetClassFn*>(vtable + kGetClassSlot))(attachable);
+				if (cls == nullptr || (*reinterpret_cast<const uint32_t*>(cls + kClassFlagsOffset) & kUnlistedClassFlag) != 0)
 				{
-					lua_pushlightuserdata(L, reinterpret_cast<void*>(static_cast<uintptr_t>(h)));
-					return 1;
+					return false;
 				}
 			}
+			__except (Seh::Filter(GetExceptionCode()))
+			{
+				return false;
+			}
 
-			return 0;
+			BZR::handle h = 0;
+			if (!Lua::GameObject::Detail::TryGetHandleFromObject(object, h))
+			{
+				return false;
+			}
+			outHandle = static_cast<uint32_t>(h);
+			return true;
+		}
+
+		// The engine's own list also holds objectives set by the map, by the
+		// engine and by a loaded save. On an unsupported build only the ones Lua
+		// set since EXU loaded are known.
+		std::vector<uint32_t> CopyObjectiveHandles()
+		{
+			const uintptr_t countAddress = EngineAddresses::Objectives::Count;
+			const uintptr_t slotsAddress = EngineAddresses::Objectives::Slots;
+			if (!RuntimeGate::IsSupported() || countAddress == 0 || slotsAddress == 0)
+			{
+				return std::vector<uint32_t>(g_activeObjectiveHandles.begin(), g_activeObjectiveHandles.end());
+			}
+			return ObjectiveListCore::Copy(*reinterpret_cast<const uint32_t*>(countAddress),
+				reinterpret_cast<BZR::GameObject* const*>(slotsAddress), &TryGetListedObjectiveHandle);
+		}
+
+		// Upvalue 1: the copied handles. Upvalue 2: how many were visited.
+		int PatchedObjectiveObjectsNext(lua_State* L)
+		{
+			int index = static_cast<int>(lua_tointeger(L, lua_upvalueindex(2)));
+			for (;;)
+			{
+				lua_rawgeti(L, lua_upvalueindex(1), ++index);
+				if (lua_isnil(L, -1))
+				{
+					return 1;
+				}
+				lua_pushinteger(L, index);
+				lua_replace(L, lua_upvalueindex(2));
+
+				// Skip objects that died during the loop. GetObj cannot answer
+				// on an unsupported build, so keep every tracked handle there.
+				const auto h = static_cast<BZR::handle>(reinterpret_cast<uintptr_t>(lua_touserdata(L, -1)));
+				if (!RuntimeGate::IsSupported() || BZR::GameObject::GetObj(h) != nullptr)
+				{
+					return 1;
+				}
+				lua_pop(L, 1);
+			}
 		}
 
 		int PatchedObjectiveObjects(lua_State* L)
 		{
+			// OpenShim repairs the stock iterator in place; use that one then.
+			using IteratorFixedFn = int(__cdecl*)();
+			static constinit OpenShimBridge::CachedExport<IteratorFixedFn> iteratorFixed("OpenShimGetObjectiveObjectsFix");
+			const IteratorFixedFn isFixed = iteratorFixed.Get();
+			if (g_originalObjectiveObjectsRef != LUA_NOREF && isFixed != nullptr && isFixed() == 1)
+			{
+				return CallLuaRegistryFunction(L, g_originalObjectiveObjectsRef, "ObjectiveObjects patch is not initialized");
+			}
+
+			const std::vector<uint32_t> handles = CopyObjectiveHandles();
+			lua_createtable(L, static_cast<int>(handles.size()), 0);
+			for (size_t i = 0; i < handles.size(); ++i)
+			{
+				lua_pushlightuserdata(L, reinterpret_cast<void*>(static_cast<uintptr_t>(handles[i])));
+				lua_rawseti(L, -2, static_cast<int>(i + 1));
+			}
 			lua_pushinteger(L, 0);
-			lua_pushcclosure(L, &CppBarrier<&PatchedObjectiveObjectsNext>, 1);
+			lua_pushcclosure(L, &CppBarrier<&PatchedObjectiveObjectsNext>, 2);
 			return 1;
 		}
 
@@ -324,6 +400,16 @@ namespace ExtraUtilities::Lua
 				return;
 			}
 			g_originalSetObjectiveOffRef = luaL_ref(L, LUA_REGISTRYINDEX);
+
+			lua_getglobal(L, "ObjectiveObjects");
+			if (lua_isfunction(L, -1))
+			{
+				g_originalObjectiveObjectsRef = luaL_ref(L, LUA_REGISTRYINDEX);
+			}
+			else
+			{
+				lua_pop(L, 1);
+			}
 
 			lua_pushcfunction(L, &CppBarrier<&PatchedSetObjectiveOn>);
 			lua_setglobal(L, "SetObjectiveOn");

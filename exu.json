@@ -1048,6 +1048,24 @@
         "pattern": null
       }
     },
+    "Objectives": {
+      "Count": {
+        "address": "0x00917AF8",
+        "type": "uint32_t*",
+        "description": "Number of used slots in the engine objective list. ObjectiveObjects() copies the list from here.",
+        "pattern": "8B 4D FC 3B 0D F8 7A 91 00 7D 38 8B 55 FC 8B 04 95 78 7A 91 00 3B 45 F8",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches the search loop at 0x0049F367 in SetObjective that reads both the count and the slots, verified unique in the GOG 2.2.301 executable 2026-12-24."
+      },
+      "Slots": {
+        "address": "0x00917A78",
+        "type": "GameObject*[32]",
+        "description": "Engine objective list. SetObjective appends to it and moves the last entry into a removed one.",
+        "pattern": "8B 4D FC 3B 0D F8 7A 91 00 7D 38 8B 55 FC 8B 04 95 78 7A 91 00 3B 45 F8",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches the search loop at 0x0049F367 in SetObjective that reads both the count and the slots, verified unique in the GOG 2.2.301 executable 2026-12-24."
+      }
+    },
     "Radar": {
       "state": {
         "address": "0x008EAAAC",
@@ -1795,6 +1813,70 @@
         "pattern": "C7 00 98 AF 88 00",
         "pattern_kind": "reference",
         "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88af98' at 0x00614102, verified unique in GOG 2.2.301 executable sections 2026-09-27."
+      },
+      "RocketTankEnemy_vftable": {
+        "address": "0x0088A7DC",
+        "type": "vftable (.rdata)",
+        "description": "RocketTankEnemy vftable (RTTI .?AVRocketTankEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 DC A7 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88a7dc' at 0x00614BC2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "RocketTankFriend_vftable": {
+        "address": "0x0088AC8C",
+        "type": "vftable (.rdata)",
+        "description": "RocketTankFriend vftable (RTTI .?AVRocketTankFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 8C AC 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88ac8c' at 0x00614AF2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "TankEnemy_vftable": {
+        "address": "0x0088AEA8",
+        "type": "vftable (.rdata)",
+        "description": "TankEnemy vftable (RTTI .?AVTankEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 A8 AE 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88aea8' at 0x00614002, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "TankFriend_vftable": {
+        "address": "0x0088B088",
+        "type": "vftable (.rdata)",
+        "description": "TankFriend vftable (RTTI .?AVTankFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 88 B0 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88b088' at 0x00613EA2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "BomberEnemy_vftable": {
+        "address": "0x0088A8CC",
+        "type": "vftable (.rdata)",
+        "description": "BomberEnemy vftable (RTTI .?AVBomberEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 CC A8 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88a8cc' at 0x00614322, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "BomberFriend_vftable": {
+        "address": "0x0088A9BC",
+        "type": "vftable (.rdata)",
+        "description": "BomberFriend vftable (RTTI .?AVBomberFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 BC A9 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88a9bc' at 0x00614262, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "ScoutEnemy_vftable": {
+        "address": "0x0088AAAC",
+        "type": "vftable (.rdata)",
+        "description": "ScoutEnemy vftable (RTTI .?AVScoutEnemy@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 AC AA 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88aaac' at 0x006141B2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
+      },
+      "ScoutFriend_vftable": {
+        "address": "0x0088AD7C",
+        "type": "vftable (.rdata)",
+        "description": "ScoutFriend vftable (RTTI .?AVScoutFriend@@), the class live units use; slot 57 hooked by AiTargetSelect.",
+        "pattern": "C7 00 7C AD 88 00",
+        "pattern_kind": "reference",
+        "note": "Reference pattern: matches 'mov dword ptr [eax], 0x88ad7c' at 0x006140E2, verified unique in GOG 2.2.301 executable sections 2026-12-24."
       }
     },
     "ShotConvergence": {

@@ -30,6 +30,7 @@
 #include "AiTargetSelect.h"
 
 #include "bzr.h"
+#include "Game/AiTargetScoreCore.h"
 #include "Game/GameObjectHandle.h"
 #include "Util/MsvcRtti.h"
 #include "InlinePatch.h"
@@ -105,6 +106,15 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 			{ ".?AVTankProcess@@",       EngineAddresses::AiTargetSelect::TankProcess_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
 			{ ".?AVBomberProcess@@",     EngineAddresses::AiTargetSelect::BomberProcess_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
 			{ ".?AVScoutProcess@@",      EngineAddresses::AiTargetSelect::ScoutProcess_vftable, kScoutImplAddr,  reinterpret_cast<void*>(&HookScout),  nullptr },
+			// The classes live units use; each carries its own copy of the slot.
+			{ ".?AVRocketTankEnemy@@",   EngineAddresses::AiTargetSelect::RocketTankEnemy_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVRocketTankFriend@@",  EngineAddresses::AiTargetSelect::RocketTankFriend_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVTankEnemy@@",         EngineAddresses::AiTargetSelect::TankEnemy_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVTankFriend@@",        EngineAddresses::AiTargetSelect::TankFriend_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVBomberEnemy@@",       EngineAddresses::AiTargetSelect::BomberEnemy_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVBomberFriend@@",      EngineAddresses::AiTargetSelect::BomberFriend_vftable, kSharedImplAddr, reinterpret_cast<void*>(&HookShared), nullptr },
+			{ ".?AVScoutEnemy@@",        EngineAddresses::AiTargetSelect::ScoutEnemy_vftable, kScoutImplAddr,  reinterpret_cast<void*>(&HookScout),  nullptr },
+			{ ".?AVScoutFriend@@",       EngineAddresses::AiTargetSelect::ScoutFriend_vftable, kScoutImplAddr,  reinterpret_cast<void*>(&HookScout),  nullptr },
 		};
 
 		bool g_inCallback = false;
@@ -131,7 +141,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 			// Preserve the stock hard range gates. Lane 2 additionally has the
 			// engine's explicit 70 m eligibility cap before its final comparison.
 			if ((std::isfinite(maxRangeSq) && baseDistanceSq > maxRangeSq) ||
-				(lane == 2 && baseDistanceSq > 4900.0f))
+				(lane == 2 && baseDistanceSq > AiTargetScoreCore::kBuildingRangeSq))
 			{
 				return baseDistanceSq;
 			}
@@ -191,12 +201,12 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 			{
 				return baseDistanceSq;
 			}
-			const double adjustedMeters = (std::max)(0.0, (std::min)(adjusted, std::sqrt(static_cast<double>(FLT_MAX))));
-			return static_cast<float>(adjustedMeters * adjustedMeters);
+			return AiTargetScoreCore::ToEngineScore(adjusted, maxRangeSq, lane);
 		}
 
 		// At each patched call site EBP is still the stock target-search frame:
-		// [ebp+8] is the searching GameObject and [ebp-0x60] is the candidate.
+		// [ebp+8] is the searching GameObject and [ebp-0x5C] is the candidate
+		// ([ebp-0x60] is the best distance so far, a float).
 		// The original vector argument remains on the caller's stack for its
 		// post-call `add esp,4`, so each stub returns without consuming it.
 		static void __declspec(naked) ScoreLane0Stub()
@@ -206,7 +216,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 				mov eax, dword ptr [ebp+0x0C]
 				push dword ptr [eax]
 				push 0
-				push dword ptr [ebp-0x60]
+				push dword ptr [ebp-0x5C]
 				push dword ptr [ebp+8]
 				mov eax, dword ptr [esp+0x14]
 				push eax
@@ -223,7 +233,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 				mov eax, dword ptr [ebp+0x0C]
 				push dword ptr [eax]
 				push 1
-				push dword ptr [ebp-0x60]
+				push dword ptr [ebp-0x5C]
 				push dword ptr [ebp+8]
 				mov eax, dword ptr [esp+0x14]
 				push eax
@@ -240,7 +250,7 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 				mov eax, dword ptr [ebp+0x0C]
 				push dword ptr [eax]
 				push 2
-				push dword ptr [ebp-0x60]
+				push dword ptr [ebp-0x5C]
 				push dword ptr [ebp+8]
 				mov eax, dword ptr [esp+0x14]
 				push eax
@@ -443,16 +453,18 @@ namespace ExtraUtilities::Patch::AiTargetSelect
 
 		BZR::GameObject* Dispatch(void* process, float* rangeLimit, ChooseAttackTargetFn original)
 		{
-			if (scoreDispatchEnabled)
+			// Read once: the scorer may switch scoring off during the search.
+			const bool scored = scoreDispatchEnabled;
+			if (scored)
 			{
 				++g_scoreSearchDepth;
 			}
 			BZR::GameObject* candidate = original(process, rangeLimit);
-			if (scoreDispatchEnabled)
+			if (scored)
 			{
 				--g_scoreSearchDepth;
 			}
-			if (scoreDispatchEnabled && candidate != nullptr && rangeLimit != nullptr)
+			if (scored && candidate != nullptr && rangeLimit != nullptr)
 			{
 				BZR::GameObject* scoringOwner = nullptr;
 				float physicalDistanceSq = 0.0f;
