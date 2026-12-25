@@ -264,7 +264,7 @@ namespace ExtraUtilities::Lua::OS
 
 		std::string EncodeHexText(const uint8_t* data, size_t size)
 		{
-			static constexpr char kHexDigits[] = "0123456789ABCDEF";
+			static constexpr char kHexDigits[] = "0123456789abcdef";
 
 			std::string encoded;
 			encoded.resize(size * 2);

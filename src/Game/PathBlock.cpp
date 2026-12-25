@@ -1641,7 +1641,7 @@ namespace ExtraUtilities::PathBlock
 	{
 		out.available = RuntimeGate::IsSupported();
 		out.hookSites = kSiteCount;
-		out.hookedSites = HookedSiteCount();
+		out.hookedSites = g_standDown ? 0 : HookedSiteCount();
 		out.enabled = g_enabled;
 		out.standDown = g_standDown;
 		std::snprintf(out.owner, sizeof(out.owner), "%s", g_owner);
