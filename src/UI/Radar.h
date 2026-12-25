@@ -28,6 +28,10 @@ namespace ExtraUtilities::Lua::Radar
 	inline Scanner state(BZR::Radar::state);
 	inline Scanner sizeScale(BZR::Radar::scale);
 
+	// Mission reset, after sizeScale went back: the projection base has to
+	// follow it, or the next mission takes the scaled base for the stock one.
+	void ResetProjectionScale() noexcept;
+
 	// Retargets the engine's RefreshLayout call sites at the concentric
 	// wrapper so radar mesh and background stay aligned at any size scale.
 	// Idempotent; safe to call every Init.

@@ -192,6 +192,7 @@ namespace ExtraUtilities::Lua
 		Soundtrack::ResetMissionState();
 		BasicPatch::ResetRequestedStatusesToDefaults();
 		BasicScanner::RestoreAllWritten();
+		Radar::ResetProjectionScale();
 		PlayOption::RestoreScriptChanges();
 		ExtraUtilities::NativeHud::ResetMissionState();
 		ControlPanel::ResetMissionState();

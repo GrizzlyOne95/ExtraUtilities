@@ -455,7 +455,9 @@ namespace ExtraUtilities::Lua::Environment
 			const BZR::VECTOR_3D localDirectionVector{ 0.0f, 0.0f, -1.0f };
 			__try
 			{
-				fn(sceneNode, direction, kOgreTransformSpaceLocal, localDirectionVector);
+				// World space: a local direction is added to the turn the node
+				// already has, so a repeated call kept spinning it.
+				fn(sceneNode, direction, kOgreTransformSpaceWorld, localDirectionVector);
 				return true;
 			}
 			__except (Seh::Filter(GetExceptionCode()))

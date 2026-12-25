@@ -293,6 +293,9 @@ namespace ExtraUtilities::Lua::OS
 				return false;
 			}
 
+			// The swap at the end cannot replace a file that is still open here.
+			input.close();
+
 			if (data.empty())
 			{
 				LogNativeSave("[EXU::SaveGame] saved file is empty, skipping description rewrite path={}", filename);
@@ -350,23 +353,11 @@ namespace ExtraUtilities::Lua::OS
 				auto decoded = DecodeHexText(currentValue);
 				if (!decoded.empty())
 				{
-					const auto terminatorIt = std::find(decoded.begin(), decoded.end(), static_cast<uint8_t>(0));
-					const size_t writableBytes = (terminatorIt != decoded.end())
-						? static_cast<size_t>(std::distance(decoded.begin(), terminatorIt))
-						: decoded.size();
-					const size_t maxDescriptionBytes = (writableBytes > 0) ? (writableBytes - 1) : 0;
-					const size_t copyBytes = (writableBytes == 0)
-						? 0
-						: (std::min)(replacement.size(), maxDescriptionBytes);
-
-					if (writableBytes > 0)
-					{
-						std::fill(decoded.begin(), decoded.begin() + writableBytes, static_cast<uint8_t>(0));
-						if (copyBytes > 0)
-						{
-							std::memcpy(decoded.data(), replacement.data(), copyBytes);
-						}
-					}
+					// The field is a fixed-size buffer: its size is the limit, not
+					// the length of the text it held before.
+					const size_t copyBytes = (std::min)(replacement.size(), decoded.size() - 1);
+					std::fill(decoded.begin(), decoded.end(), static_cast<uint8_t>(0));
+					std::memcpy(decoded.data(), replacement.data(), copyBytes);
 
 					rewrittenValue = EncodeHexText(decoded.data(), decoded.size());
 					LogNativeSave(

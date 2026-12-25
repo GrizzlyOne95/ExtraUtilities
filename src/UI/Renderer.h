@@ -22,7 +22,7 @@
 
 namespace ExtraUtilities::Lua::Renderer
 {
-	// Forgets the mission's wireframe request; the next mission's camera is new.
+	// Turns the mission's wireframe off, on the camera too.
 	void ResetMissionState() noexcept;
 
 	int SetWireframe(lua_State* L);

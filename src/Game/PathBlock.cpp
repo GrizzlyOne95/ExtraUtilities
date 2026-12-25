@@ -112,7 +112,8 @@ namespace ExtraUtilities::PathBlock
 
 		// Every call of BlockCells in .text. Preimages are the stock call rel32,
 		// so a site another module already patched is left alone. Installed by
-		// OnInit only while BlockCells' entry is stock (see OwnerOfBlockCells).
+		// OnInit only while BlockCells' entry is stock (see OwnerOfBlockCells);
+		// otherwise only AddObjectCall is, to notice a map's first tunnel.
 		InlinePatch g_sites[] = {
 			InlinePatch(Addr::ProcessBuildingsCall, CallTo(Addr::ProcessBuildingsCall), BasicPatch::Status::INACTIVE, { 0xE8, 0xF4, 0xEC, 0xFF, 0xFF }),
 			InlinePatch(Addr::AddObjectCall, CallTo(Addr::AddObjectCall), BasicPatch::Status::INACTIVE, { 0xE8, 0xE1, 0xD8, 0xFF, 0xFF }),
@@ -123,6 +124,7 @@ namespace ExtraUtilities::PathBlock
 			InlinePatch(Addr::DeployBlockCallB, CallTo(Addr::DeployBlockCallB), BasicPatch::Status::INACTIVE, { 0xE8, 0xFE, 0xB5, 0xEB, 0xFF }),
 			InlinePatch(Addr::DeployBlockCallC, CallTo(Addr::DeployBlockCallC), BasicPatch::Status::INACTIVE, { 0xE8, 0x33, 0x8B, 0xEB, 0xFF }),
 		};
+		constexpr int kAddObjectSite = 1;
 		constexpr int kSiteCount = static_cast<int>(sizeof(g_sites) / sizeof(g_sites[0]));
 
 		struct OdfInfo
@@ -1123,6 +1125,17 @@ namespace ExtraUtilities::PathBlock
 			return false;
 		}
 
+		// PollTunnels runs from the tunnel hooks, which are off while the map has
+		// no tunnel, so the first one built mid-mission has to be seen here.
+		void NoticeFirstTunnel(void* gameObject, bool block)
+		{
+			if (!block || HasTunnels())
+				return;
+			ObjectView view;
+			if (ReadObject(gameObject, view, false) && LookupOdf(view.odf).tunnel)
+				SetTunnelVolumes(ReadTunnelVolumes(true));
+		}
+
 		void __cdecl BlockCellsStub(void* gameObject, bool block)
 		{
 			const auto original = reinterpret_cast<BlockCellsFn>(Addr::BlockCells);
@@ -1136,7 +1149,7 @@ namespace ExtraUtilities::PathBlock
 			bool haveRemoved = false;
 			try
 			{
-				if (!block)
+				if (!block && !g_standDown)
 					haveRemoved = FindAreaRect(gameObject, removed);
 			}
 			catch (...)
@@ -1148,7 +1161,9 @@ namespace ExtraUtilities::PathBlock
 
 			try
 			{
-				AfterBlockCells(gameObject, block, haveRemoved ? &removed : nullptr);
+				if (!g_standDown)
+					AfterBlockCells(gameObject, block, haveRemoved ? &removed : nullptr);
+				NoticeFirstTunnel(gameObject, block);
 			}
 			catch (...)
 			{
@@ -1446,6 +1461,11 @@ namespace ExtraUtilities::PathBlock
 				std::snprintf(g_owner, sizeof(g_owner), "%s", owner);
 				Log("exu: pathing: BlockCells entry is detoured (%s); standing down, that module owns the footprints", owner);
 				SetTunnelVolumes(ReadTunnelVolumes());
+				for (InlinePatch& site : g_sites)
+				{
+					if (&site == &g_sites[kAddObjectSite])
+						site.SetStatus(BasicPatch::Status::ACTIVE);
+				}
 				return;
 			}
 			for (InlinePatch& site : g_sites)

@@ -22,9 +22,11 @@
 #include "Util/ModulePath.h"
 
 #include <fstream>
+#include <iterator>
+#include <sstream>
 
 // Runtime overlay resources: EXU's resource groups and the runtime font (font
-// script, then TrueType, then the sprite-table image fallback), and the
+// script, then TrueType, then the stock font sheet), and the
 // filesystem search that finds their assets.
 //
 // Ownership (audit P2-8): EXU provides one default overlay font. Its name,
@@ -35,7 +37,7 @@
 // discovery (EXU's own folder and its ancestors, the game root, the addon,
 // mods and packaged_mods folders, and the Steam Workshop content folder)
 // remains the fallback. With no assets anywhere the font is built from the
-// stock bzfont.dds sprite table, so the default font exists on every install.
+// stock bzfont.dds sheet, so the default font exists on every install.
 
 namespace ExtraUtilities::Lua::Overlay
 {
@@ -51,16 +53,41 @@ namespace ExtraUtilities::Lua::Overlay
 		constexpr unsigned int kOverlayRuntimeFirstCodePoint = 32u;
 		constexpr unsigned int kOverlayRuntimeLastCodePoint = 126u;
 		constexpr const char* kOverlayRuntimeFontSource = "bzfont.dds";
-		constexpr const char* kOverlayRuntimeFontSpriteTable = "Edit\\stock\\bzfont.st";
+
+		// Where the stock font sheet has the characters 32 to 126, in units of
+		// 1/256 of its width and 1/128 of its height. Each is 9 units high.
+		struct SheetGlyph
+		{
+			unsigned char u;
+			unsigned char v;
+			unsigned char width;
+		};
+		constexpr int kSheetGlyphHeight = 9;
+		constexpr SheetGlyph kSheetGlyphs[] = {
+			{ 0, 0, 6 }, { 8, 0, 2 }, { 12, 0, 6 }, { 20, 0, 10 }, { 32, 0, 10 }, { 44, 0, 10 }, { 56, 0, 10 }, { 68, 0, 4 },
+			{ 74, 0, 6 }, { 82, 0, 6 }, { 90, 0, 10 }, { 102, 0, 10 }, { 114, 0, 4 }, { 120, 0, 10 }, { 132, 0, 2 }, { 136, 0, 10 },
+			{ 148, 0, 10 }, { 160, 0, 10 }, { 172, 0, 10 }, { 184, 0, 10 }, { 196, 0, 10 }, { 208, 0, 10 }, { 220, 0, 10 }, { 232, 0, 10 },
+			{ 244, 0, 10 }, { 0, 10, 10 }, { 12, 10, 2 }, { 16, 10, 2 }, { 20, 10, 6 }, { 28, 10, 10 }, { 40, 10, 6 }, { 48, 10, 10 },
+			{ 60, 10, 10 }, { 72, 10, 10 }, { 84, 10, 10 }, { 96, 10, 10 }, { 108, 10, 10 }, { 120, 10, 10 }, { 132, 10, 10 }, { 144, 10, 10 },
+			{ 156, 10, 10 }, { 168, 10, 2 }, { 172, 10, 10 }, { 184, 10, 10 }, { 196, 10, 10 }, { 208, 10, 10 }, { 220, 10, 10 }, { 232, 10, 10 },
+			{ 244, 10, 10 }, { 0, 20, 10 }, { 12, 20, 10 }, { 24, 20, 10 }, { 36, 20, 10 }, { 48, 20, 10 }, { 60, 20, 10 }, { 72, 20, 10 },
+			{ 84, 20, 10 }, { 96, 20, 10 }, { 108, 20, 10 }, { 120, 20, 6 }, { 128, 20, 10 }, { 140, 20, 6 }, { 148, 20, 10 }, { 160, 20, 10 },
+			{ 172, 20, 4 }, { 178, 20, 10 }, { 190, 20, 10 }, { 202, 20, 10 }, { 214, 20, 10 }, { 226, 20, 10 }, { 238, 20, 10 }, { 0, 30, 10 },
+			{ 12, 30, 10 }, { 24, 30, 2 }, { 28, 30, 10 }, { 40, 30, 10 }, { 52, 30, 10 }, { 64, 30, 10 }, { 76, 30, 10 }, { 88, 30, 10 },
+			{ 100, 30, 10 }, { 112, 30, 10 }, { 124, 30, 10 }, { 136, 30, 10 }, { 148, 30, 10 }, { 160, 30, 10 }, { 172, 30, 10 }, { 184, 30, 10 },
+			{ 196, 30, 10 }, { 208, 30, 10 }, { 220, 30, 10 }, { 232, 30, 6 }, { 240, 30, 2 }, { 244, 30, 6 }, { 0, 40, 10 },
+		};
+		static_assert(std::size(kSheetGlyphs) == kOverlayRuntimeLastCodePoint - kOverlayRuntimeFirstCodePoint + 1);
+
 		constexpr const char* kBattlezoneWorkshopAppId = "301650";
 
 		// Mission-scoped: filled by exu.AddOverlayFontDirectory, cleared when
 		// the mission's Lua state closes.
 		std::vector<std::filesystem::path> registeredFontDirectories;
 
-		// Whether the last resource discovery found a directory holding the
-		// default font's script or TrueType source.
-		bool overlayRuntimeFontAssetsFound = false;
+		// First directory of the last resource discovery that has the default
+		// font's TrueType source; empty when none does.
+		std::filesystem::path overlayRuntimeTrueTypeDirectory;
 
 		std::string GetCurrentModuleDirectory()
 		{
@@ -319,6 +346,7 @@ namespace ExtraUtilities::Lua::Overlay
 
 			bool addedAnyFontLocation = false;
 			bool scriptFromRegisteredDirectory = false;
+			overlayRuntimeTrueTypeDirectory.clear();
 			for (size_t index = 0; index < fontDirectories.size(); ++index)
 			{
 				const std::filesystem::path& fontDirectory = fontDirectories[index];
@@ -348,6 +376,10 @@ namespace ExtraUtilities::Lua::Overlay
 						}
 					}
 				}
+				if (overlayRuntimeTrueTypeDirectory.empty() && IsRegularFile(fontDirectory / kOverlayRuntimeTrueTypeSource))
+				{
+					overlayRuntimeTrueTypeDirectory = fontDirectory;
+				}
 				if (Native::TryAddResourceLocation(fontDirectoryString.c_str(), kOverlayRuntimeResourceGroup))
 				{
 					addedAnyFontLocation = true;
@@ -355,10 +387,9 @@ namespace ExtraUtilities::Lua::Overlay
 				}
 			}
 
-			overlayRuntimeFontAssetsFound = addedAnyFontLocation;
 			if (!addedAnyFontLocation)
 			{
-				// Not fatal: the default font falls back to the stock sprite table.
+				// Not fatal: the default font falls back to the stock font sheet.
 				Logging::LogMessage(
 					"[EXU::Overlay] overlay runtime resources found no font asset directory module=%s gameRoot=%s; using the stock bzfont.dds fallback",
 					moduleDirectory.c_str(),
@@ -536,8 +567,8 @@ namespace ExtraUtilities::Lua::Overlay
 		// "Resource ... already exists". Stage the fontdef and the file it names
 		// into a private directory so the font group contains nothing else.
 		std::string StageOverlayFontScript(
-			const std::filesystem::path& fontScriptPath,
-			const std::string& textureDirectory)
+			const std::string& scriptText,
+			const std::vector<std::filesystem::path>& assetDirectories)
 		{
 			std::error_code error;
 			const std::filesystem::path stageRoot =
@@ -565,18 +596,16 @@ namespace ExtraUtilities::Lua::Overlay
 			}
 			error.clear();
 
-			std::filesystem::copy_file(
-				fontScriptPath,
-				stageDirectory / fontScriptPath.filename(),
-				std::filesystem::copy_options::overwrite_existing,
-				error);
-			if (error)
+			std::ofstream staged(stageDirectory / kOverlayRuntimeFontScript, std::ios::binary | std::ios::trunc);
+			staged << scriptText;
+			staged.close();
+			if (!staged)
 			{
 				return std::string();
 			}
 
 			// Every "source <file>" line names an asset the font loads.
-			std::ifstream script(fontScriptPath);
+			std::istringstream script(scriptText);
 			std::string line;
 			while (std::getline(script, line))
 			{
@@ -594,8 +623,7 @@ namespace ExtraUtilities::Lua::Overlay
 				}
 				const std::string sourceName = line.substr(nameBegin, nameEnd - nameBegin + 1);
 				const std::filesystem::path sourceFile = std::filesystem::path(sourceName).filename();
-				for (const std::filesystem::path& directory :
-					{ fontScriptPath.parent_path(), std::filesystem::path(textureDirectory) })
+				for (const std::filesystem::path& directory : assetDirectories)
 				{
 					std::error_code copyError;
 					if (!directory.empty()
@@ -607,6 +635,78 @@ namespace ExtraUtilities::Lua::Overlay
 				}
 			}
 			return stageDirectory.string();
+		}
+
+		std::string ReadFontScript(const std::filesystem::path& path)
+		{
+			std::ifstream file(path, std::ios::binary);
+			return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+		}
+
+		std::string TrueTypeFontScript()
+		{
+			char text[256] = {};
+			std::snprintf(text, sizeof(text),
+				"%s\n{\n\ttype truetype\n\tsource %s\n\tsize %.0f\n\tresolution %u\n\tcode_points %u-%u\n}\n",
+				kOverlayRuntimeFontName,
+				kOverlayRuntimeTrueTypeSource,
+				kOverlayRuntimeTrueTypeSize,
+				kOverlayRuntimeTrueTypeResolution,
+				kOverlayRuntimeFirstCodePoint,
+				kOverlayRuntimeLastCodePoint);
+			return text;
+		}
+
+		std::string StockSheetFontScript()
+		{
+			std::string text = std::string(kOverlayRuntimeFontName) + "\n{\n\ttype image\n\tsource " + kOverlayRuntimeFontSource + "\n";
+			unsigned int codePoint = kOverlayRuntimeFirstCodePoint;
+			for (const SheetGlyph& glyph : kSheetGlyphs)
+			{
+				char line[96] = {};
+				std::snprintf(line, sizeof(line), "\tglyph u%u %.6f %.6f %.6f %.6f\n", codePoint++,
+					glyph.u / 256.0, glyph.v / 128.0, (glyph.u + glyph.width) / 256.0, (glyph.v + kSheetGlyphHeight) / 128.0);
+				text += line;
+			}
+			return text + "}\n";
+		}
+
+		// Ogre's own parser builds the font, so no Font is created or filled
+		// through SDK classes whose layout differs from the released DLL.
+		bool TryOverlayRuntimeFontScript(
+			const char* mode,
+			const std::string& scriptText,
+			const std::vector<std::filesystem::path>& assetDirectories)
+		{
+			if (scriptText.empty())
+			{
+				return false;
+			}
+			if (!Native::TryResetFontResourceGroupIfStale(kOverlayRuntimeFontName, kOverlayRuntimeFontResourceGroup))
+			{
+				Logging::LogMessage(
+					"[EXU::Overlay] overlay runtime font failed to prepare resource group name=%s group=%s",
+					kOverlayRuntimeFontName,
+					kOverlayRuntimeFontResourceGroup);
+				return false;
+			}
+			const std::string stage = StageOverlayFontScript(scriptText, assetDirectories);
+			if (stage.empty()
+				|| !Native::TryAddResourceLocation(stage.c_str(), kOverlayRuntimeFontResourceGroup)
+				|| !Native::TryParseFontScript(kOverlayRuntimeFontScript, kOverlayRuntimeFontResourceGroup)
+				|| !Native::TryHasFontResource(kOverlayRuntimeFontName, kOverlayRuntimeFontResourceGroup))
+			{
+				return false;
+			}
+
+			overlayRuntimeFontReady = true;
+			Logging::LogMessage(
+				"[EXU::Overlay] overlay runtime font ready name=%s group=%s from=%s mode=%s",
+				kOverlayRuntimeFontName,
+				kOverlayRuntimeFontResourceGroup,
+				assetDirectories.front().string().c_str(),
+				mode);
+			return true;
 		}
 
 		void EnsureOverlayRuntimeFont()
@@ -640,81 +740,30 @@ namespace ExtraUtilities::Lua::Overlay
 				return;
 			}
 
-			if (!Native::TryResetFontResourceGroupIfStale(kOverlayRuntimeFontName, kOverlayRuntimeFontResourceGroup))
-			{
-				Logging::LogMessage(
-					"[EXU::Overlay] overlay runtime font failed to prepare resource group name=%s group=%s",
-					kOverlayRuntimeFontName,
-					kOverlayRuntimeFontResourceGroup);
-				return;
-			}
-
+			const std::filesystem::path sheetDirectory = ResolveFontTextureDirectory(GetCurrentModuleDirectory(), gameRootDirectory);
 			if (!overlayRuntimeFontScriptPath.empty())
 			{
-				const std::filesystem::path fontScriptPath(overlayRuntimeFontScriptPath);
-				const std::string stockTextureDirectory = ResolveFontTextureDirectory(GetCurrentModuleDirectory(), gameRootDirectory);
-				const std::string fontScriptDirectory = StageOverlayFontScript(fontScriptPath, stockTextureDirectory);
-				if (!fontScriptDirectory.empty()
-					&& Native::TryAddResourceLocation(fontScriptDirectory.c_str(), kOverlayRuntimeFontResourceGroup)
-					&& Native::TryParseFontScript(kOverlayRuntimeFontScript, kOverlayRuntimeFontResourceGroup)
-					&& Native::TryHasFontResource(kOverlayRuntimeFontName, kOverlayRuntimeFontResourceGroup))
+				const std::filesystem::path scriptPath(overlayRuntimeFontScriptPath);
+				if (TryOverlayRuntimeFontScript("script", ReadFontScript(scriptPath), { scriptPath.parent_path(), sheetDirectory }))
 				{
-					overlayRuntimeFontReady = true;
-					Logging::LogMessage(
-						"[EXU::Overlay] overlay runtime font ready name=%s group=%s script=%s mode=script",
-						kOverlayRuntimeFontName,
-						kOverlayRuntimeFontResourceGroup,
-						overlayRuntimeFontScriptPath.c_str());
 					return;
 				}
 			}
-
-			if (overlayRuntimeFontAssetsFound && Native::TryEnsureTrueTypeFont(
-				kOverlayRuntimeFontName,
-				kOverlayRuntimeResourceGroup,
-				kOverlayRuntimeTrueTypeSource,
-				kOverlayRuntimeTrueTypeSize,
-				kOverlayRuntimeTrueTypeResolution,
-				kOverlayRuntimeFirstCodePoint,
-				kOverlayRuntimeLastCodePoint))
+			if (!overlayRuntimeTrueTypeDirectory.empty()
+				&& TryOverlayRuntimeFontScript("truetype", TrueTypeFontScript(), { overlayRuntimeTrueTypeDirectory }))
 			{
-				overlayRuntimeFontReady = true;
-				Logging::LogMessage(
-					"[EXU::Overlay] overlay runtime font ready name=%s group=%s source=%s mode=truetype size=%.1f resolution=%u range=%u-%u",
-					kOverlayRuntimeFontName,
-					kOverlayRuntimeResourceGroup,
-					kOverlayRuntimeTrueTypeSource,
-					kOverlayRuntimeTrueTypeSize,
-					kOverlayRuntimeTrueTypeResolution,
-					kOverlayRuntimeFirstCodePoint,
-					kOverlayRuntimeLastCodePoint);
 				return;
 			}
-
-			const std::string spriteTablePath = gameRootDirectory + "\\" + kOverlayRuntimeFontSpriteTable;
-			if (Native::TryEnsureImageFontFromSpriteTable(
-				kOverlayRuntimeFontName,
-				kOverlayRuntimeResourceGroup,
-				kOverlayRuntimeFontSource,
-				spriteTablePath.c_str()))
+			if (TryOverlayRuntimeFontScript("stock-sheet", StockSheetFontScript(), { sheetDirectory }))
 			{
-				overlayRuntimeFontReady = true;
-				Logging::LogMessage(
-					"[EXU::Overlay] overlay runtime font ready name=%s group=%s source=%s spriteTable=%s mode=image-fallback",
-					kOverlayRuntimeFontName,
-					kOverlayRuntimeResourceGroup,
-					kOverlayRuntimeFontSource,
-					spriteTablePath.c_str());
 				return;
 			}
 
 			Logging::LogMessage(
-				"[EXU::Overlay] overlay runtime font unavailable name=%s group=%s truetype=%s image=%s spriteTable=%s",
+				"[EXU::Overlay] overlay runtime font unavailable name=%s group=%s sheet=%s",
 				kOverlayRuntimeFontName,
-				kOverlayRuntimeResourceGroup,
-				kOverlayRuntimeTrueTypeSource,
-				kOverlayRuntimeFontSource,
-				spriteTablePath.c_str());
+				kOverlayRuntimeFontResourceGroup,
+				sheetDirectory.string().c_str());
 		}
 	}
 }
