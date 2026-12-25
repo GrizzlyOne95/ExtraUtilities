@@ -33,7 +33,8 @@
 
 namespace ExtraUtilities::Lua::Environment
 {
-		constexpr int kOgreTransformSpaceLocal = 0;
+		// Ogre::Node::TransformSpace (local 0, parent 1, world 2).
+		constexpr int kOgreTransformSpaceWorld = 2;
 
 		using CreateParticleSystemFn = void*(__thiscall*)(void*, const std::string&, const std::string&);
 		using DestroyParticleSystemFn = void(__thiscall*)(void*, const std::string&);

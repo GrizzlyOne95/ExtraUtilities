@@ -26,6 +26,7 @@
 #include "Util/Logging.h"
 #include "Util/EngineAddresses.generated.h"
 #include "Util/PatternMatch.h"
+#include "Util/SehGuard.h"
 
 #include <cmath>
 #include <cstdint>
@@ -136,6 +137,9 @@ namespace ExtraUtilities::Lua::Radar
 			return snapshot;
 		}
 
+		// EXU wrote the projection base this mission.
+		bool g_projectionScaled = false;
+
 		void ApplyCockpitWireframeScale(float scale)
 		{
 			const CockpitWireframeScaleBaselines& baselines = GetCockpitWireframeScaleBaselines();
@@ -153,6 +157,7 @@ namespace ExtraUtilities::Lua::Radar
 			}
 
 			*BZR::Radar::cockpitWireframeProjectionBase = scaledProjectionBase;
+			g_projectionScaled = true;
 			BZR::Radar::RefreshCockpitWireframeAnchor();
 		}
 
@@ -337,6 +342,16 @@ namespace ExtraUtilities::Lua::Radar
 	void InstallRefreshLayoutHooks()
 	{
 		InstallRefreshLayoutCallSiteHooks();
+	}
+
+	void ResetProjectionScale() noexcept
+	{
+		if (!g_projectionScaled || !RuntimeGate::IsSupported())
+		{
+			return;
+		}
+		Seh::Guard("Radar::ResetProjectionScale", [] { ApplyCockpitWireframeScale(sizeScale.Read()); });
+		g_projectionScaled = false;
 	}
 
 	int GetState(lua_State* L)

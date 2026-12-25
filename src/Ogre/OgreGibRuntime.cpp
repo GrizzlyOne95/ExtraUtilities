@@ -191,7 +191,14 @@ namespace ExtraUtilities::OgreGibRuntime
 				p = {};
 				return;
 			}
-			auto* count = reinterpret_cast<volatile LONG*>(static_cast<uint8_t*>(p.info) + 4);
+			// The released Ogre keeps the count at +14h, not the SDK's +4
+			// (see OgreRuntimeReference.h).
+			auto* count = reinterpret_cast<volatile LONG*>(static_cast<uint8_t*>(p.info) + 0x14);
+			if (*count <= 0 || *count >= 0x10000000)
+			{
+				p = {};
+				return;
+			}
 			if (InterlockedDecrement(count) == 0)
 			{
 				auto destructor = reinterpret_cast<DestructorFn>((*static_cast<void***>(p.info))[0]);

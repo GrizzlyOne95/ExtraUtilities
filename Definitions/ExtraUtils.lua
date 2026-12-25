@@ -2483,7 +2483,7 @@ function exu.SetOverlayTextFont(name, fontName) end
 --- Registers a directory of overlay font assets for this mission (cleared when the mission's Lua state closes).
 --- `directory` is absolute or relative to the game root. The directory, and an `OverlayFont` folder inside it,
 --- are searched before EXU's built-in locations for the default font's assets; call it before the first
---- `SetOverlayTextFont`, since the default font is built once per game session. Every other `.fontdef` in the
+--- `SetOverlayTextFont`, since the default font (also the stock-face fallback) is built once per game session. Every other `.fontdef` in the
 --- directory is parsed, so the fonts it defines can be bound by name with `exu.SetOverlayTextFont`.
 --- ```lua
 --- local registered, parsedScripts = exu.AddOverlayFontDirectory("Addon\\my_fonts")

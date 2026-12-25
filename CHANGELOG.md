@@ -51,6 +51,27 @@ Fixed:
   or the game itself, and a loop that turns each one off reaches them all.
 - The headlight calls ignore a unit whose light no longer exists. They could switch off or
   recolour the map's sun instead.
+- `SetParticleSystemDirection` faces the effect along the given world direction. It added
+  the direction to the turn the effect already had, so calling it again kept spinning it
+  (#233).
+- The first tunnel built during a mission is noticed. Until then only maps that started
+  with a tunnel had working ones (#234).
+- `SaveGame` with a description renames the save. The rewrite always failed, and a new
+  description was cut to the length of the old one (#235).
+- First-person animation layers: clearing a layer no longer stops a clip the game itself
+  has started playing since (#236).
+- `CRBZoneOverlayFont` works without any font files in the mod: both fallbacks (`BZONE.ttf`
+  and the game's own font sheet) always failed (#237).
+- Skinned gibs no longer leak an open file for each effect script read (#238).
+- `SetRadarSizeScale` no longer leaves the radar grid at the wrong size in the next mission
+  when OpenShim is absent (#239).
+- Without OpenShim, `RequestRenderProfile("inherit")` and `"redux"` undo `"retro"` and
+  `"enhanced"` (#240), and the three render profile getters return `"unknown"` as documented
+  (#244).
+- `SetWireframe(true)` no longer carries into the next mission (#241).
+- `SetSkyBox`, `SetSkyDome` and `SetSkyPlane` treat a `nil` `drawFirst` as its default,
+  true (#242).
+- A continuity snapshot of exactly `maxObjects` objects is no longer marked truncated (#243).
 
 ## 1.3.7 - 2026-12-12
 

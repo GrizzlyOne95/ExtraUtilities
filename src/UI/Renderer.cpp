@@ -55,6 +55,13 @@ namespace ExtraUtilities::Lua::Renderer
 
 	void ResetMissionState() noexcept
 	{
+		if (g_isWireframe)
+		{
+			if (void* camera = GetCurrentOgreCamera())
+			{
+				Seh::Guard("Renderer::ResetMissionState", [camera] { ExtraUtilities::Ogre::SetCameraPolygonMode(camera, kPolygonModeSolid); });
+			}
+		}
 		g_isWireframe = false;
 	}
 

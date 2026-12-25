@@ -474,7 +474,7 @@ namespace ExtraUtilities::Lua::Environment
 
 		const char* const materialNameArg = luaL_checkstring(L, 1);
 		const float distance = static_cast<float>(luaL_optnumber(L, 2, 5000.0));
-		const bool drawFirst = lua_gettop(L) < 3 || lua_toboolean(L, 3) != 0;
+		const bool drawFirst = lua_isnoneornil(L, 3) || lua_toboolean(L, 3) != 0;
 		const std::string resourceGroup = CheckOptionalSkyResourceGroup(L, 4);
 		const std::string materialName(materialNameArg);
 
@@ -532,7 +532,7 @@ namespace ExtraUtilities::Lua::Environment
 		const float curvature = static_cast<float>(luaL_optnumber(L, 2, 10.0));
 		const float tiling = static_cast<float>(luaL_optnumber(L, 3, 8.0));
 		const float distance = static_cast<float>(luaL_optnumber(L, 4, 4000.0));
-		const bool drawFirst = lua_gettop(L) < 5 || lua_toboolean(L, 5) != 0;
+		const bool drawFirst = lua_isnoneornil(L, 5) || lua_toboolean(L, 5) != 0;
 		const int xsegments = luaL_optint(L, 6, 16);
 		const int ysegments = luaL_optint(L, 7, 16);
 		const int ysegmentsKeep = luaL_optint(L, 8, -1);
@@ -604,7 +604,7 @@ namespace ExtraUtilities::Lua::Environment
 		TryReadSkyPlane(L, 2, plane);
 		const float scale = static_cast<float>(luaL_optnumber(L, 3, 1000.0));
 		const float tiling = static_cast<float>(luaL_optnumber(L, 4, 10.0));
-		const bool drawFirst = lua_gettop(L) < 5 || lua_toboolean(L, 5) != 0;
+		const bool drawFirst = lua_isnoneornil(L, 5) || lua_toboolean(L, 5) != 0;
 		const float bow = static_cast<float>(luaL_optnumber(L, 6, 0.0));
 		const int xsegments = luaL_optint(L, 7, 1);
 		const int ysegments = luaL_optint(L, 8, 1);

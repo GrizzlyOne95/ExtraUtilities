@@ -472,6 +472,18 @@ namespace ExtraUtilities::Lua::FirstPersonLayers
 		// 3. Cleared layers must not stay frozen enabled on the current entity.
 		for (std::uint32_t i = 0; i < reconciliation.removedCount; ++i)
 		{
+			// The engine is playing this clip now; disabling it would freeze the
+			// arms. It never sets a weight, so the layer's must not stay behind.
+			if (IsEngineOwned(reconciliation.removed[i], engineClip))
+			{
+				void* const state = LookupState(firstPersonEntity, reconciliation.removed[i]);
+				if (state != nullptr && !GameObject::Detail::TrySetAnimationWeight(state, results.baseWeight))
+				{
+					LatchFault("clear", reconciliation.removed[i]);
+					return;
+				}
+				continue;
+			}
 			DisableRemoved(firstPersonEntity, reconciliation.removed[i]);
 			if (g_faulted.load(std::memory_order_relaxed))
 			{

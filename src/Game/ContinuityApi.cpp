@@ -817,12 +817,6 @@ namespace ExtraUtilities::Lua::ContinuityApi
 
 				while (true)
 				{
-					if (scanned >= options.maxObjects)
-					{
-						truncated = true;
-						break;
-					}
-
 					lua_pushvalue(L, iteratorIndex);
 					lua_pushvalue(L, stateIndex);
 					lua_pushvalue(L, controlIndex);
@@ -838,6 +832,14 @@ namespace ExtraUtilities::Lua::ContinuityApi
 					if (lua_isnil(L, -1))
 					{
 						lua_pop(L, 1);
+						break;
+					}
+
+					// Only another object past the limit is a truncation.
+					if (scanned >= options.maxObjects)
+					{
+						lua_pop(L, 1);
+						truncated = true;
 						break;
 					}
 

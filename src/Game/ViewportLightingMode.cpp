@@ -772,7 +772,12 @@ namespace ExtraUtilities::Lua::Environment
 				g_desiredLightingMode = ViewportLightingMode::Default;
 				break;
 			}
-			EnforceDesiredLightingMode();
+			// Not EnforceDesiredLightingMode: it leaves the viewports alone for
+			// Default, so inherit and redux never undid retro or enhanced.
+			if (const ActiveViewportSet activeViewports = GetActiveViewports(); activeViewports.count > 0)
+			{
+				ApplyLightingModeToActiveViewports(activeViewports, g_desiredLightingMode);
+			}
 			lua_pushboolean(L, 1);
 			return 1;
 		}
@@ -785,7 +790,7 @@ namespace ExtraUtilities::Lua::Environment
 	{
 		if (!RenderProfileBridge::HasRenderProfileApi())
 		{
-			lua_pushstring(L, ProfileToLegacyName(RenderProfileBridge::Profile::Unknown));
+			lua_pushliteral(L, "unknown");
 			return 1;
 		}
 		lua_pushstring(
@@ -798,7 +803,7 @@ namespace ExtraUtilities::Lua::Environment
 	{
 		if (!RenderProfileBridge::HasRenderProfileApi())
 		{
-			lua_pushstring(L, ProfileToLegacyName(RenderProfileBridge::Profile::Unknown));
+			lua_pushliteral(L, "unknown");
 			return 1;
 		}
 		lua_pushstring(L, ProfileToLegacyName(RenderProfileBridge::GetEffective()));
@@ -809,7 +814,7 @@ namespace ExtraUtilities::Lua::Environment
 	{
 		if (!RenderProfileBridge::HasRenderProfileApi())
 		{
-			lua_pushstring(L, ProfileToLegacyName(RenderProfileBridge::Profile::Unknown));
+			lua_pushliteral(L, "unknown");
 			return 1;
 		}
 		lua_pushstring(L, ProfileToLegacyName(RenderProfileBridge::GetUserPreference()));
