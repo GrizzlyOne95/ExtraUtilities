@@ -3816,6 +3816,106 @@
         "description": "Native sprite records, stride 36 bytes. Width and height at short indices 2/3, verified in released sprite-draw body.",
         "pattern": null
       }
+    },
+    "UnitPerformance": {
+      "HealthPerformance": {
+        "address": "0x004E9610",
+        "type": "function: float __cdecl(float healthRatio)",
+        "description": "The low-health slowdown: 1 at 0.5 or more, 0.5r+0.75 from 0.25, r+0.5 from 0, and 0 below 0. Result in st(0). The simulation of every moving unit multiplies its class speeds, accelerations and turn rates by it on each step; the value is not stored. EXU calls it and never patches it, because OpenShim's NoDamageSlowdown checks the entry and NOPs the jb at +0x12.",
+        "pattern": "55 8B EC 83 EC 08 F3 0F 10 45 08 0F 2F 05 84 25 8A 00",
+        "pattern_kind": "code",
+        "note": "Stops before the jb that OpenShim's NoDamageSlowdown patches. Verified unique in GOG 2.2.301 2026-12-27."
+      },
+      "HoverCall": {
+        "address": "0x004EC413",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in HoverCraft::Simulate (0x004EBFD0), used by every hovering unit, and by undeployed turret tanks, howitzers and producers. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 F8 D1 FF FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "ProducerCall": {
+        "address": "0x005AC9B5",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in Producer simulation (0x005AC580), first of its two calls. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 56 CC F3 FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "ProducerDeployedCall": {
+        "address": "0x005AD841",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in Producer simulation (0x005AC580), second of its two calls. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 CA BD F3 FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "SavCall": {
+        "address": "0x005BEBD0",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in SAV::Simulate (0x005BE9A0). The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 3B AA F2 FF 83 C4 04 D9 5D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "TurretCraftCall": {
+        "address": "0x005F0EE9",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in TurretCraft::Simulate (0x005F0D90), the gun tower: turn rate and tracking. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 22 87 EF FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "TurretTankDeployingCall": {
+        "address": "0x005F30FE",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in TurretTank::Simulate (0x005F2A40), deploy state 1. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 0D 65 EF FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "TurretTankDeployedCall": {
+        "address": "0x005F3BB1",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in TurretTank::Simulate (0x005F2A40), deploy state 2. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 5A 5A EF FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "TurretTankPackingCall": {
+        "address": "0x005F468C",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in TurretTank::Simulate (0x005F2A40), deploy state 3. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 7F 4F EF FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "TurretTankPackingAimCall": {
+        "address": "0x005F513F",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in TurretTank::Simulate (0x005F2A40), after the state 3 movement, scales the turret turn rate at class +0x5F0. The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 CC 44 EF FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      },
+      "WalkerCall": {
+        "address": "0x0060C6D5",
+        "type": "hook site (call rel32, 5 bytes)",
+        "description": "Call to HealthPerformance in Walker::Simulate (0x0060BD60). The bytes before it load the unit from the caller's frame, push ecx and store [unit+0x200] as the argument; UnitPerformanceCore.h checks them and reads the frame offset.",
+        "pattern": "E8 36 CF ED FF 83 C4 04 D9 9D",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27. OpenShim patches none of these calls."
+      }
+    },
+    "UnitEffects": {
+      "ClearTreeFlags": {
+        "address": "0x0062DE80",
+        "type": "function: void __cdecl(OBJ76* node, uint32_t flags)",
+        "description": "Clears flags in the flags word (+0x14) of a scene node and all its children. The counterpart of Plant.ObjSetFlag. Phantom VIR off (0x004F2D70) and Lua UnHide (0x005CDF70) use it.",
+        "pattern": "55 8B EC 83 7D 08 00 74 33 8B 45 0C F7 D0 8B 4D 08 23 41 14",
+        "pattern_kind": "code",
+        "note": "Verified unique in GOG 2.2.301 2026-12-27."
+      }
     }
   }
 }

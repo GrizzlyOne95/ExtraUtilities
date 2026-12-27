@@ -10,7 +10,8 @@
 
 #pragma once
 
-// Per-receiver damage multipliers as data. No Windows, engine or Lua
+// Per-unit multipliers as data: incoming damage (Patches/UnitDamage.cpp) and
+// movement performance (Patches/UnitPerformance.cpp). No Windows, engine or Lua
 // dependency, so tests/host can check it.
 //
 // A pool address alone is not identity: the engine reuses it after death. Each
@@ -34,12 +35,18 @@ namespace ExtraUtilities::UnitDamage
 		static constexpr size_t kMaxEntries = 4096;
 
 		std::unordered_map<uintptr_t, Entry> m_entries;
+		float m_minimum = 0.0f;
+		float m_maximum = 1.0f;
 
 	public:
+		Policy() = default;
+		// The accepted range. It must contain 1, the stock value.
+		Policy(float minimum, float maximum) : m_minimum(minimum), m_maximum(maximum) {}
+
 		// A multiplier of 1 removes the override.
 		bool Set(uintptr_t object, uint32_t handle, float multiplier)
 		{
-			if (object == 0 || handle == 0 || !std::isfinite(multiplier) || multiplier < 0.0f || multiplier > 1.0f)
+			if (object == 0 || handle == 0 || !std::isfinite(multiplier) || multiplier < m_minimum || multiplier > m_maximum)
 			{
 				return false;
 			}

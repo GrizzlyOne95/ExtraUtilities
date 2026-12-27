@@ -30,6 +30,11 @@ New for mission scripts:
   ground blast the game adds to every craft death, for units that should not burn.
 - `SetCommandCategory(odf, category)`: list a unit under Offense, Defense or Utility
   whatever its class label, for example a tracked service truck under Utility.
+- `SetUnitPerformance(h, multiplier)`: make a unit drive, accelerate and turn slower or
+  faster, for example while it is inside an area. The AI keeps control.
+- `SetRedField(h, on)` and `SetPhantomVir(h, on)`: switch the RED Field or Phantom VIR
+  effect on a vehicle from script, without the weapon. Idea for these three by GoombaBZ,
+  who added them to BZX.
 
 Fixed:
 

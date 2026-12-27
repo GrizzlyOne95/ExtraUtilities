@@ -85,6 +85,7 @@ M.MANUAL = {
 	{ "producer_events_smoke", "needs specific producer handles from its fixture" },
 	{ "tower_power_live", "own lcbench fixture (tools/Test-TowerPowerLive.ps1)" },
 	{ "transition_blend_check", "pilot animation cross-fade, watched by a person" },
+	{ "unit_effects_check", "drives and hides the player's unit; watched by a person" },
 	{ "vehicle_control_live", "own lcbench fixture with its own Start and Update" },
 }
 

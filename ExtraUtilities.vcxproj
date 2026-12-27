@@ -264,11 +264,13 @@
     <ClCompile Include="src\Patches\StatusHud.cpp" />
     <ClCompile Include="src\Patches\ShotConvergence.cpp" />
     <ClCompile Include="src\Patches\UnitDamage.cpp" />
+    <ClCompile Include="src\Patches\UnitPerformance.cpp" />
     <ClCompile Include="src\Patches\TowerPower.cpp" />
     <ClCompile Include="src\Patches\SunKeep.cpp" />
     <ClCompile Include="src\Patches\UnitAggression.cpp" />
     <ClCompile Include="src\Patches\CraftDeathFire.cpp" />
     <ClCompile Include="src\Game\CommandCategory.cpp" />
+    <ClCompile Include="src\Game\UnitEffects.cpp" />
     <ClCompile Include="src\Util\SoundOptions.cpp" />
     <ClCompile Include="src\Util\Soundtrack.cpp" />
     <ClCompile Include="src\Util\EngineBuildSelection.cpp" />
@@ -406,6 +408,7 @@
     <ClInclude Include="src\Patches\StatusHud.h" />
     <ClInclude Include="src\Patches\ShotConvergence.h" />
     <ClInclude Include="src\Patches\UnitDamage.h" />
+    <ClInclude Include="src\Patches\UnitPerformance.h" />
     <ClInclude Include="src\Patches\TowerPower.h" />
     <ClInclude Include="src\Patches\SunKeep.h" />
     <ClInclude Include="src\Patches\UnitAggression.h" />
@@ -414,6 +417,9 @@
     <ClInclude Include="src\Game\CommandCategoryCore.h" />
     <ClInclude Include="src\Patches\CraftDeathFireCore.h" />
     <ClInclude Include="src\Game\UnitDamagePolicy.h" />
+    <ClInclude Include="src\Game\UnitPerformanceCore.h" />
+    <ClInclude Include="src\Game\UnitEffects.h" />
+    <ClInclude Include="src\Game\StealthFlagsCore.h" />
     <ClInclude Include="src\Util\SoundOptions.h" />
     <ClInclude Include="src\Util\Soundtrack.h" />
     <ClInclude Include="src\Util\MusicFade.h" />
