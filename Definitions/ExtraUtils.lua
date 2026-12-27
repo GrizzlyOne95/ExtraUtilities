@@ -6257,7 +6257,7 @@ function exu.ClearUnitDamageMultiplier(h) end
 function exu.ResetUnitDamageMultipliers() end
 
 --- Multiplies how fast a unit drives, accelerates and turns. The AI keeps full
---- control. 1 is stock and clears it; the range is 0.1 to 4, and anything else
+--- control. 1 is stock and clears it; the range is 0.1 to 3, and anything else
 --- is an argument error. It comes on top of the game's own low-health slowdown,
 --- so a damaged unit still slows down, and damage or repair does not reset it.
 --- Works on every vehicle and on gun towers (turn speed). Hovercraft also jump
@@ -6268,7 +6268,7 @@ function exu.ResetUnitDamageMultipliers() end
 --- exu.SetUnitPerformance(h, IsInsideArea("magnet_sea", h) and 0.5 or 1)
 --- ```
 --- @param h Handle
---- @param multiplier number 0.1 to 4
+--- @param multiplier number 0.1 to 3
 --- @return boolean applied
 function exu.SetUnitPerformance(h, multiplier) end
 
@@ -6286,7 +6286,8 @@ function exu.GetUnitPerformance(h) end
 --- It costs no ammo, plays no sound and lasts until switched off or the unit
 --- dies. Vehicles only. A unit that carries its own RED Field keeps control of
 --- it: the call returns false and changes nothing. Not saved: set it again after
---- a load. Balance-changing, so decide in the mission who gets it.
+--- a load. In a network game, and on a unit that carries a Phantom VIR, repeat
+--- the call from Update: a network update or the other item can end it.
 --- Multiplayer: every-machine
 --- ```lua
 --- exu.SetRedField(GetHandle("scout1"), true)
@@ -6296,7 +6297,8 @@ function exu.GetUnitPerformance(h) end
 --- @return boolean applied
 function exu.SetRedField(h, on) end
 
---- Whether a vehicle's RED Field is on, from a script or from its own weapon.
+--- Whether a vehicle's RED Field is in full effect on this machine, from a
+--- script or from its own weapon.
 --- ```lua
 --- if exu.IsRedFieldActive(h) then print("jammed") end
 --- ```
@@ -6308,8 +6310,8 @@ function exu.IsRedFieldActive(h) end
 --- Switches the Phantom VIR effect (the unit is not drawn and image-guided
 --- weapons cannot lock it) on or off without the weapon. Same rules as
 --- SetRedField: no ammo, no sound, lasts until switched off, vehicles only,
---- false on a unit that carries its own Phantom VIR, not saved. Both effects can
---- be on at once.
+--- false on a unit that carries its own Phantom VIR, not saved, and in a network
+--- game repeat the call from Update. Both effects can be on at once.
 --- Multiplayer: every-machine
 --- ```lua
 --- exu.SetPhantomVir(GetHandle("scout1"), true)
@@ -6319,7 +6321,8 @@ function exu.IsRedFieldActive(h) end
 --- @return boolean applied
 function exu.SetPhantomVir(h, on) end
 
---- Whether a vehicle's Phantom VIR is on, from a script or from its own weapon.
+--- Whether a vehicle's Phantom VIR is in full effect on this machine, from a
+--- script or from its own weapon.
 --- ```lua
 --- if exu.IsPhantomVirActive(h) then print("invisible") end
 --- ```

@@ -76,10 +76,10 @@ int main()
 
 	CHECK(Core::IsAccepted(0.1));
 	CHECK(Core::IsAccepted(1));
-	CHECK(Core::IsAccepted(4));
+	CHECK(Core::IsAccepted(3));
 	CHECK(!Core::IsAccepted(0));
 	CHECK(!Core::IsAccepted(-1));
-	CHECK(!Core::IsAccepted(4.01));
+	CHECK(!Core::IsAccepted(3.01));
 	CHECK(!Core::IsAccepted(1e300));
 	CHECK(!Core::IsAccepted(std::numeric_limits<double>::quiet_NaN()));
 
@@ -90,10 +90,10 @@ int main()
 	CHECK(policy.Get(0x1000, 124) == 1); // another unit at a reused address
 	CHECK(policy.Get(0x2000, 123) == 1);
 	CHECK(policy.Set(0x1000, 123, static_cast<float>(0.1)));
-	CHECK(policy.Set(0x1000, 123, 4));
+	CHECK(policy.Set(0x1000, 123, 3));
 	CHECK(!policy.Set(0x1000, 123, 0));
-	CHECK(!policy.Set(0x1000, 123, 5));
-	CHECK(policy.Get(0x1000, 123) == 4);
+	CHECK(!policy.Set(0x1000, 123, 4));
+	CHECK(policy.Get(0x1000, 123) == 3);
 	CHECK(policy.Set(0x1000, 123, 1));
 	CHECK(policy.Empty());
 	return HostTest::Finish("unit performance");

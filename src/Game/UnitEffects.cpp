@@ -124,12 +124,14 @@ namespace ExtraUtilities::Lua::UnitEffects
 			return 1;
 		}
 
-		int IsActive(lua_State* L, std::uint32_t bit)
+		// True only while every bit of the effect is there: the other item, or a
+		// network update, can take one away and leave the marker.
+		int IsActive(lua_State* L, std::uint32_t bits)
 		{
 			BZR::GameObject* object = nullptr;
 			std::uint32_t flags = 0;
 			if (Resolve(L, object) && ReadSeh(object, flags))
-				lua_pushboolean(L, (flags & bit) != 0);
+				lua_pushboolean(L, (flags & bits) == bits);
 			else
 				lua_pushnil(L);
 			return 1;
@@ -142,7 +144,7 @@ namespace ExtraUtilities::Lua::UnitEffects
 		const bool live = Resolve(L, object);
 		const lua_Number multiplier = luaL_checknumber(L, 2);
 		if (!ExtraUtilities::UnitPerformance::IsAccepted(multiplier))
-			return luaL_argerror(L, 2, "expected a multiplier from 0.1 to 4");
+			return luaL_argerror(L, 2, "expected a multiplier from 0.1 to 3");
 		lua_pushboolean(L, live && Patch::UnitPerformance::Set(object, static_cast<std::uint32_t>(CheckHandle(L, 1)), static_cast<float>(multiplier)));
 		return 1;
 	}
@@ -158,7 +160,7 @@ namespace ExtraUtilities::Lua::UnitEffects
 	}
 
 	int SetRedField(lua_State* L) { return Set(L, Effect::Red); }
-	int IsRedFieldActive(lua_State* L) { return IsActive(L, Flags::kRed); }
+	int IsRedFieldActive(lua_State* L) { return IsActive(L, Flags::kRed | Flags::kHidden); }
 	int SetPhantomVir(lua_State* L) { return Set(L, Effect::Vir); }
-	int IsPhantomVirActive(lua_State* L) { return IsActive(L, Flags::kVir); }
+	int IsPhantomVirActive(lua_State* L) { return IsActive(L, Flags::kVir | Flags::kCloaked); }
 }

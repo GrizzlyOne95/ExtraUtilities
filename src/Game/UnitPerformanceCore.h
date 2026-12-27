@@ -19,14 +19,15 @@
 
 namespace ExtraUtilities::UnitPerformance
 {
-	// The scaled values include alphaDamp, which the engine integrates with a
-	// plain Euler step: the turn is stable only while alphaDamp * multiplier * dt
-	// stays below 2. Stock units go up to alphaDamp 5, so 4 holds down to 10
-	// frames per second (and at the network game's longest step, 0.1 s). At 0 a
+	// For producers, SAVs, walkers, deployed turret tanks and gun towers the
+	// scaled values include alphaDamp (hovercraft load it unscaled). The engine
+	// applies it as a plain Euler step, stable only while alphaDamp * multiplier *
+	// dt stays below 2. Stock units go up to 5, so 3 gives 1.5 at 10 frames per
+	// second, which is also the network game's longest step (0.1 s). At 0 a
 	// producer or walker could neither brake nor stay upright; the engine's own
 	// value never drops below 0.5 on a living unit.
 	constexpr float kMinimum = 0.1f;
-	constexpr float kMaximum = 4.0f;
+	constexpr float kMaximum = 3.0f;
 
 	constexpr bool IsAccepted(double multiplier) noexcept
 	{

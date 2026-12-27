@@ -9,7 +9,7 @@ return function(exu, h)
     local function fails(...) assert(not pcall(...), "expected a Lua argument error") end
 
     fails(exu.SetUnitPerformance, h, 0)
-    fails(exu.SetUnitPerformance, h, 5)
+    fails(exu.SetUnitPerformance, h, 4)
     fails(exu.SetUnitPerformance, h, "fast")
     fails(exu.SetRedField, h, 1)
     assert(exu.GetUnitPerformance(h) == 1)
