@@ -56,6 +56,7 @@
 #include "Game/ExplosionEvents.h"
 #include "Patches/CraftDeathFire.h"
 #include "Game/CommandCategory.h"
+#include "Game/UnitEffects.h"
 #include "Exports.h"
 #include "Util/BuildValidation.h"
 #include "Util/DiagnosticReportApi.h"
@@ -1288,6 +1289,12 @@ namespace ExtraUtilities::Lua
 			{ "SetUnitDamageMultiplier", &DamageResistance::SetUnitDamageMultiplier },
 			{ "ClearUnitDamageMultiplier", &DamageResistance::ClearUnitDamageMultiplier },
 			{ "ResetUnitDamageMultipliers", &DamageResistance::ResetUnitDamageMultipliers },
+			{ "SetUnitPerformance", &UnitEffects::SetUnitPerformance },
+			{ "GetUnitPerformance", &UnitEffects::GetUnitPerformance },
+			{ "SetRedField", &UnitEffects::SetRedField },
+			{ "IsRedFieldActive", &UnitEffects::IsRedFieldActive },
+			{ "SetPhantomVir", &UnitEffects::SetPhantomVir },
+			{ "IsPhantomVirActive", &UnitEffects::IsPhantomVirActive },
 			{ "GetAiUnitTuning", &Patches::GetAiUnitTuning },
 			{ "ClearAiUnitTuning", &Patches::ClearAiUnitTuning },
 			{ "ClearAllAiUnitTuning", &Patches::ClearAllAiUnitTuning },

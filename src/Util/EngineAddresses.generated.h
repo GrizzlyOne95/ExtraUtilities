@@ -24,7 +24,7 @@
 namespace ExtraUtilities::EngineAddresses
 {
 	inline constexpr const char* kCatalogVersion = "2.2.301";
-	inline constexpr unsigned kEntryCount = 494u;
+	inline constexpr unsigned kEntryCount = 506u;
 
 	struct BuildAddresses
 	{
@@ -43,7 +43,7 @@ namespace ExtraUtilities::EngineAddresses
 
 	namespace Builds
 	{
-		// 2.2.301 (base build): 494 of 494 entries
+		// 2.2.301 (base build): 506 of 506 entries
 		inline constexpr uint32_t k0_2_2_301_Stamps[] = { 0x58D9D6CCu };
 		inline constexpr uintptr_t k0_2_2_301_Table[kEntryCount] =
 		{
@@ -541,13 +541,25 @@ namespace ExtraUtilities::EngineAddresses
 			0x0068C560u, // InterfacePresentation::Small
 			0x00689EB0u, // InterfacePresentation::Scale
 			0x025F8F40u, // InterfacePresentation::Rects
+			0x004E9610u, // UnitPerformance::HealthPerformance
+			0x004EC413u, // UnitPerformance::HoverCall
+			0x005AC9B5u, // UnitPerformance::ProducerCall
+			0x005AD841u, // UnitPerformance::ProducerDeployedCall
+			0x005BEBD0u, // UnitPerformance::SavCall
+			0x005F0EE9u, // UnitPerformance::TurretCraftCall
+			0x005F30FEu, // UnitPerformance::TurretTankDeployingCall
+			0x005F3BB1u, // UnitPerformance::TurretTankDeployedCall
+			0x005F468Cu, // UnitPerformance::TurretTankPackingCall
+			0x005F513Fu, // UnitPerformance::TurretTankPackingAimCall
+			0x0060C6D5u, // UnitPerformance::WalkerCall
+			0x0062DE80u, // UnitEffects::ClearTreeFlags
 		};
 	}
 
 	// Base build first, then exu.json build_overlays in file order.
 	inline constexpr BuildAddresses kBuilds[] =
 	{
-		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 494u, true, nullptr, 0u }
+		{ "2.2.301", Builds::k0_2_2_301_Stamps, sizeof(Builds::k0_2_2_301_Stamps) / sizeof(uint32_t), Builds::k0_2_2_301_Table, 506u, true, nullptr, 0u }
 	};
 	inline constexpr size_t kBuildCount = sizeof(kBuilds) / sizeof(kBuilds[0]);
 
@@ -1748,5 +1760,37 @@ namespace ExtraUtilities::EngineAddresses
 		inline const uintptr_t& Scale = g_activeTable[492];
 		// data
 		inline const uintptr_t& Rects = g_activeTable[493];
+	}
+
+	namespace UnitPerformance
+	{
+		// function: float __cdecl(float healthRatio)
+		inline const uintptr_t& HealthPerformance = g_activeTable[494];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& HoverCall = g_activeTable[495];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& ProducerCall = g_activeTable[496];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& ProducerDeployedCall = g_activeTable[497];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& SavCall = g_activeTable[498];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& TurretCraftCall = g_activeTable[499];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& TurretTankDeployingCall = g_activeTable[500];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& TurretTankDeployedCall = g_activeTable[501];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& TurretTankPackingCall = g_activeTable[502];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& TurretTankPackingAimCall = g_activeTable[503];
+		// hook site (call rel32, 5 bytes)
+		inline const uintptr_t& WalkerCall = g_activeTable[504];
+	}
+
+	namespace UnitEffects
+	{
+		// function: void __cdecl(OBJ76* node, uint32_t flags)
+		inline const uintptr_t& ClearTreeFlags = g_activeTable[505];
 	}
 }

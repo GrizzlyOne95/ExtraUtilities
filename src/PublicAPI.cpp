@@ -75,6 +75,7 @@
 #include "Patches/KillMessages.h"
 #include "Patches/TargetChangedCallback.h"
 #include "Patches/UnitDamage.h"
+#include "Patches/UnitPerformance.h"
 #include "Patches/SunKeep.h"
 #include "Patches/TowerPower.h"
 #include "Patches/UnitAggression.h"
@@ -162,6 +163,7 @@ namespace ExtraUtilities::Lua
 		Logging::ResetLogFileForCurrentProcess("exu_material_debug.log");
 		InitializeDebugConsole();
 		DamageResistance::ResetMissionState();
+		Patch::UnitPerformance::Reset();
 		VehicleControl::ResetMissionState();
 		ExtraUtilities::WeaponBarrels::Reset();
 		Patch::TargetChanged::HandleLuaStateAttached();
@@ -204,6 +206,7 @@ namespace ExtraUtilities::Lua
 		ExtraUtilities::Culling::ResetMissionState();
 		Patch::ResetTurboMissionState();
 		DamageResistance::ResetMissionState();
+		Patch::UnitPerformance::Reset();
 		VehicleControl::ResetMissionState();
 		ExtraUtilities::WeaponBarrels::Reset();
 		Patch::ResetUnitVoMissionState();
@@ -252,6 +255,7 @@ namespace ExtraUtilities::Lua
 			BettyVoice::Shutdown();
 			SmallCalls::ShutdownSatelliteOverride();
 			Patch::UnitDamage::Shutdown();
+			Patch::UnitPerformance::Shutdown();
 			Patch::TowerPower::Shutdown();
 			Patch::SunKeep::Shutdown();
 			Patch::UnitAggression::Shutdown();
@@ -286,6 +290,7 @@ namespace ExtraUtilities::Lua
 			VehicleControl::Shutdown();
 			PlayerControls::Shutdown();
 			DamageResistance::ResetMissionState();
+			Patch::UnitPerformance::Reset();
 			ShellCasings::Shutdown();
 			SkinnedGibs::Shutdown();
 			MuzzleFlash::Shutdown();
