@@ -1622,6 +1622,8 @@ function exu.SetParticleEmitterEnabled(name, emitterIndex, enabled) end
 function exu.SetParticleEmitterEmissionRate(name, emitterIndex, rate) end
 
 --- Sets the emission direction of one emitter. Used to drive precipitation from a wind vector.
+--- For area emitters (Box, Ring, Ellipsoid, HollowEllipsoid, Cylinder), this also rotates the
+--- emission volume to match the new direction.
 --- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetParticleEmitterDirection("exhaust1", 0, SetVector(0, -1, 0))

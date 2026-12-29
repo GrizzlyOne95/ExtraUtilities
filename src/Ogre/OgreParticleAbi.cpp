@@ -17,6 +17,8 @@
 */
 
 #include "OgreParticleAbi.h"
+#include "Ogre/OgreParticleVtable.h"
+#include "Util/SehGuard.h"
 
 namespace ExtraUtilities::Lua::Environment
 {
@@ -304,6 +306,65 @@ namespace ExtraUtilities::Lua::Environment
 		{
 			static EmitterSetDirectionFn fn = ResolveOgreProc<EmitterSetDirectionFn>("?setDirection@ParticleEmitter@Ogre@@UAEXABVVector3@2@@Z");
 			return fn;
+		}
+
+		const void* const* ResolveParticleEmitterVtable()
+		{
+			static const void* const* vtable = ResolveOgreProc<const void* const*>("??_7ParticleEmitter@Ogre@@6B@");
+			return vtable;
+		}
+
+		namespace
+		{
+			bool TryFindEmitterSetDirectionVtableSlotSeh(
+				const void* const* baseVtable,
+				const void* baseMethod,
+				std::size_t& outSlot) noexcept
+			{
+				outSlot = 0;
+				__try
+				{
+					return OgreAbi::FindUniqueVtableSlot(
+						baseVtable,
+						baseMethod,
+						OgreAbi::kMaxParticleEmitterVtableSlots,
+						outSlot);
+				}
+				__except (Seh::Filter(GetExceptionCode()))
+				{
+					outSlot = 0;
+					return false;
+				}
+			}
+		}
+
+		bool ResolveEmitterSetDirectionVtableSlot(std::size_t& outSlot)
+		{
+			struct CachedSlot
+			{
+				bool valid = false;
+				std::size_t slot = 0;
+			};
+
+			static const CachedSlot cached = []() {
+				CachedSlot result{};
+				const void* const* baseVtable = ResolveParticleEmitterVtable();
+				const void* baseMethod = reinterpret_cast<const void*>(ResolveEmitterSetDirection());
+				if (baseVtable != nullptr && baseMethod != nullptr)
+				{
+					result.valid = TryFindEmitterSetDirectionVtableSlotSeh(baseVtable, baseMethod, result.slot);
+				}
+				return result;
+			}();
+
+			if (!cached.valid)
+			{
+				outSlot = 0;
+				return false;
+			}
+
+			outSlot = cached.slot;
+			return true;
 		}
 
 		EmitterSetPositionFn ResolveEmitterSetPosition()

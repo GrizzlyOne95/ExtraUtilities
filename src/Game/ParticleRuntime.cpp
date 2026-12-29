@@ -19,6 +19,7 @@
 #include "EnvironmentInternal.h"
 #include "Util/SehGuard.h"
 
+#include "Ogre/OgreParticleVtable.h"
 #include "Ogre/OgreRenderOrigin.h"
 
 // EXU-managed particle systems: creation and teardown in the current scene,
@@ -1598,20 +1599,35 @@ namespace ExtraUtilities::Lua::Environment
 
 		bool TrySetEmitterDirectionSeh(void* emitter, const BZR::VECTOR_3D& direction)
 		{
-			const auto fn = ResolveEmitterSetDirection();
-			if (emitter == nullptr || fn == nullptr)
+			// Dispatch virtually through ParticleEmitter's primary vtable so
+			// AreaEmitter::setDirection (Box, Ring, Ellipsoid, HollowEllipsoid,
+			// Cylinder) runs genAreaAxes() and rotates the emission volume.
+			// Calling the base export directly skips that override.
+			std::size_t slot = 0;
+			if (emitter == nullptr || !ResolveEmitterSetDirectionVtableSlot(slot))
 			{
 				return false;
 			}
 
 			__try
 			{
+				const void* entry = OgreAbi::ReadPrimaryVtableEntryUnsafe(emitter, slot);
+				if (entry == nullptr)
+				{
+					return false;
+				}
+
+				const auto fn = reinterpret_cast<EmitterSetDirectionFn>(entry);
 				fn(emitter, direction);
 				return true;
 			}
 			__except (Seh::Filter(GetExceptionCode()))
 			{
-				LogEnvironmentFault("[EXU::Particle] emitter setDirection crashed emitter=%p code=0x%08X", emitter, GetExceptionCode());
+				LogEnvironmentFault(
+					"[EXU::Particle] emitter setDirection crashed emitter=%p slot=%u code=0x%08X",
+					emitter,
+					static_cast<unsigned>(slot),
+					GetExceptionCode());
 				return false;
 			}
 		}
