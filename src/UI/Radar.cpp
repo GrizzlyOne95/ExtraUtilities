@@ -538,6 +538,25 @@ namespace ExtraUtilities::Lua::Radar
                 *BZR::Radar::cockpitWireframeCenterY);
         }
 
+        // The backdrop is a call without stack arguments, so removing it is safe
+        // whoever it goes to. OpenShim's 1.5 HUD sends it to its own backdrop;
+        // that call is taken as the original and put back on release.
+        std::vector<uint8_t> BackdropCall(const PresentationSite& site)
+        {
+            const auto* bytes = reinterpret_cast<const uint8_t*>(site.address);
+            if (site.address != 0 && SignatureResolver::IsReadableRange(bytes, site.expected.size()) && bytes[0] == 0xE8)
+                return { bytes, bytes + site.expected.size() };
+            return site.expected;
+        }
+
+        std::unique_ptr<InlinePatch> MakeBackdropPatch(const PresentationSite& site)
+        {
+            auto original = BackdropCall(site);
+            return std::make_unique<InlinePatch>(site.address,
+                std::vector<uint8_t>(original.size(), BasicPatch::NOP),
+                BasicPatch::Status::INACTIVE, std::move(original));
+        }
+
         void RestorePresentation()
         {
             HudOwnership::Update(HudOwnership::Radar,false);
@@ -600,8 +619,8 @@ namespace ExtraUtilities::Lua::Radar
                 switch (site.kind)
                 {
                 case Kind::Backdrop:
-                    std::fill(payload.begin(), payload.end(), BasicPatch::NOP);
-                    break;
+                    presentationPatches.emplace_back(MakeBackdropPatch(site));
+                    continue;
                 case Kind::Project:
                     target = reinterpret_cast<uintptr_t>(&ProjectPresentation) - (site.address + 5);
                     std::memcpy(payload.data() + 1, &target, 4);
@@ -615,6 +634,13 @@ namespace ExtraUtilities::Lua::Radar
                 presentationPatches.emplace_back(std::make_unique<InlinePatch>(
                     site.address, std::move(payload), BasicPatch::Status::INACTIVE, site.expected));
             }
+        }
+        // Another module may have redirected the backdrop, or put it back, since
+        // the patch was made.
+        for (size_t i = 0; i < presentationPatches.size(); ++i)
+        {
+            if (presentationSites[i].kind == Kind::Backdrop && !presentationPatches[i]->IsActive())
+                presentationPatches[i] = MakeBackdropPatch(presentationSites[i]);
         }
         // Atomic group: a foreign patch or failed preimage returns the entire
         // native radar, instead of mixing two projections or losing its frame.
