@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Game/VehicleControlPolicy.h"
+#include "Util/MsvcRtti.h"
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -52,6 +53,17 @@ namespace ExtraUtilities::PlayerControlPolicy
     inline void Inject(Gas& gas, const InjectedInputs& inputs) noexcept
     {
         std::memcpy(gas.data(), &inputs, sizeof(inputs));
+    }
+
+    // All player-drivable craft (HoverCraft, Walker, TurretCraft, Person)
+    // inherit Craft -> GameObject at displacement 0, so GameObject+0x1A0 holds
+    // Carrier*. Caller must hold SEH when inspecting engine vtables.
+    inline constexpr const char* kFireCraftPrimaryBase = ".?AVCraft@@";
+    inline bool IsFireSupportedCraftVtableUnsafe(std::uintptr_t vtable, std::uintptr_t knownHoverCraftVtable) noexcept
+    {
+        if (vtable == 0) return false;
+        if (knownHoverCraftVtable != 0 && vtable == knownHoverCraftVtable) return true;
+        return ExtraUtilities::MsvcRtti::HasPrimaryBaseUnsafe(vtable, kFireCraftPrimaryBase);
     }
 
     // One scripted lease for the local player; Lua must renew it before timeout.

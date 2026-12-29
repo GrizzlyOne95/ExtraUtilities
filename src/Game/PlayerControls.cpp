@@ -1,6 +1,8 @@
 // Copyright (C) 2026 GrizzlyOne95. LGPL-3.0-or-later.
 #include "Game/PlayerControls.h"
 #include "Game/PlayerControlPolicy.h"
+#include "Game/GameObjectInternal.h"
+#include "Game/WeaponControlCore.h"
 #include "EntryDetour32.h"
 #include "Util/BuildValidation.h"
 #include "Util/AddressBytes.h"
@@ -79,7 +81,8 @@ namespace ExtraUtilities::Lua::PlayerControls
             __except(Seh::Filter(GetExceptionCode())) { return NAN; }
         }
 
-        // Scripted fire reuses the AI path (Carrier::FireSelected) on ordinary hovercraft only.
+        // Scripted fire reuses the AI path (Carrier::FireSelected) on Craft
+        // subclasses (HoverCraft, Walker, TurretCraft, Person).
         bool FireQualified() noexcept
         {
             static const bool cached = [] {
@@ -96,20 +99,35 @@ namespace ExtraUtilities::Lua::PlayerControls
             return cached;
         }
 
-        // Ordinary player craft are Wingman (and other HoverCraft subclasses),
-        // not bare HoverCraft. Accept a primary vtable whose RTTI lists
-        // .?AVHoverCraft@@ as a non-virtual base at displacement 0, so the
-        // carrier offset stays valid. Caller holds SEH; cached per vtable.
-        bool IsHoverCraft(std::uintptr_t vtable) noexcept
+        // Accept any primary vtable whose RTTI lists .?AVCraft@@ as a
+        // non-virtual base at displacement 0 (HoverCraft, Wingman, TurretTank,
+        // Walker, TurretCraft, Person), so GameObject+0x1A0 holds Carrier*.
+        // Caller holds SEH; cached per vtable.
+        bool IsFireSupportedCraft(std::uintptr_t vtable) noexcept
         {
+            if (vtable == 0) return false;
             if (vtable == EngineAddresses::VehicleControl::HoverCraftVtable) return true;
             static std::uintptr_t cachedVtable = 0;
             static bool cachedResult = false;
             if (vtable == cachedVtable) return cachedResult;
-            const bool result = MsvcRtti::HasPrimaryBaseUnsafe(vtable, ".?AVHoverCraft@@");
+            const bool result = IsFireSupportedCraftVtableUnsafe(
+                vtable, EngineAddresses::VehicleControl::HoverCraftVtable);
             cachedVtable = vtable;
             cachedResult = result;
             return result;
+        }
+
+        // False only when the local player currently occupies a non-Craft
+        // object that cannot safely use GameObject+0x1A0 Carrier*.
+        bool CurrentUserSupportsFire() noexcept
+        {
+            __try
+            {
+                auto* user = *reinterpret_cast<std::uint8_t**>(BZR::GameObject::p_userObject);
+                if (!user) return true;
+                return IsFireSupportedCraft(*reinterpret_cast<std::uintptr_t*>(user));
+            }
+            __except(Seh::Filter(GetExceptionCode())) { return false; }
         }
 
         // Writes GAS_CTRL slots 0..5 after stock UserProcess::Execute, the same
@@ -129,9 +147,24 @@ namespace ExtraUtilities::Lua::PlayerControls
                 std::memcpy(values.data(), gas+0xC4, sizeof(values));
                 PlayerControlPolicy::Inject(values, inputs);
                 std::memcpy(gas+0xC4, values.data(), sizeof(values));
-                if (fire && IsHoverCraft(*reinterpret_cast<std::uintptr_t*>(object)))
-                    if (auto* carrier = *reinterpret_cast<void**>(object+0x1A0))
-                    { reinterpret_cast<void(__thiscall*)(void*)>(EngineAddresses::VehicleControl::FireSelected)(carrier); ++fires; }
+                if (fire && IsFireSupportedCraft(*reinterpret_cast<std::uintptr_t*>(object)))
+                {
+                    using Carrier = GameObject::Detail::CarrierWeaponSelectionLayout;
+                    auto* carrier = *reinterpret_cast<Carrier**>(object+0x1A0);
+                    if (carrier && carrier->owner == object)
+                    {
+                        const void* weapons[ExtraUtilities::WeaponControl::kSlotCount] = {};
+                        for (int i = 0; i < ExtraUtilities::WeaponControl::kSlotCount; ++i)
+                            weapons[i] = carrier->weapon[i];
+                        const std::uint32_t nonNull = ExtraUtilities::WeaponControl::NonNullMask(weapons);
+                        if (ExtraUtilities::WeaponControl::SafeTriggerSelectedMask(
+                                carrier->selectedMask, carrier->enabledMask, nonNull) != 0u)
+                        {
+                            reinterpret_cast<void(__thiscall*)(void*)>(EngineAddresses::VehicleControl::FireSelected)(carrier);
+                            ++fires;
+                        }
+                    }
+                }
                 return true;
             }
             __except(Seh::Filter(GetExceptionCode())) { return false; }
@@ -300,7 +333,9 @@ namespace ExtraUtilities::Lua::PlayerControls
         c.timeout = number("timeout",0.01,5,0.5);
         // All argument errors precede any state change.
         const char* reason = !RuntimeGate::IsSupported() ? "unsupported-build" :
-            (c.fire && !FireQualified()) ? "fire-qualification-failed" : !Install() ? "qualification-failed" : nullptr;
+            (c.fire && !FireQualified()) ? "fire-qualification-failed" :
+            (c.fire && !CurrentUserSupportsFire()) ? "fire-unsupported-craft" :
+            !Install() ? "qualification-failed" : nullptr;
         const float now = reason ? 0.f : Now();
         if (!reason && !std::isfinite(now)) reason = "clock-unavailable";
         if (!reason && !injection.Set(c,now)) reason = "invalid-command";

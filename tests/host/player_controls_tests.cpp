@@ -78,5 +78,87 @@ int main()
         bad=c; bad.inputs.turbo=2; assert(!lease.Set(bad,10));
         assert(lease.Set(c,10)); lease.Clear(); assert(!lease.active && !lease.Live(10));
     }
-    std::cout << "PASS: 4096 channel combinations, UI/key preservation, gas smoothing, owner isolation/capacity/reset, input injection/lease\n";
+    // Fire craft RTTI acceptance: Craft subclasses (HoverCraft, Walker,
+    // TurretCraft, Person) pass; non-Craft objects and non-primary vtables fail.
+    {
+        using namespace ExtraUtilities::MsvcRtti;
+        struct FakeTypeDescriptor
+        {
+            void* pVFTable;
+            void* spare;
+            char name[32];
+        };
+        auto makeTd = [](const char* n) {
+            FakeTypeDescriptor td{};
+            const std::size_t len = std::strlen(n);
+            assert(len < sizeof(td.name));
+            std::memcpy(td.name, n, len);
+            return td;
+        };
+        auto tdCraft = makeTd(".?AVCraft@@");
+        auto tdGameObject = makeTd(".?AVGameObject@@");
+        auto tdWalker = makeTd(".?AVWalker@@");
+        auto tdHoverCraft = makeTd(".?AVHoverCraft@@");
+        auto tdWingman = makeTd(".?AVWingman@@");
+        auto tdTurretCraft = makeTd(".?AVTurretCraft@@");
+        auto tdPerson = makeTd(".?AVPerson@@");
+        auto tdBuilding = makeTd(".?AVBuilding@@");
+
+        auto makeBase = [](FakeTypeDescriptor& td, int mdisp = 0, int pdisp = -1) {
+            BaseClassDescriptor b{};
+            b.pTypeDescriptor = reinterpret_cast<TypeDescriptor*>(&td);
+            b.where = Pmd{ mdisp, pdisp, 0 };
+            return b;
+        };
+        auto bCraft = makeBase(tdCraft);
+        auto bCraftShifted = makeBase(tdCraft, 16, -1);
+        auto bCraftVirtual = makeBase(tdCraft, 0, 4);
+        auto bGameObject = makeBase(tdGameObject);
+        auto bWalker = makeBase(tdWalker);
+        auto bHoverCraft = makeBase(tdHoverCraft);
+        auto bWingman = makeBase(tdWingman);
+        auto bTurretCraft = makeBase(tdTurretCraft);
+        auto bPerson = makeBase(tdPerson);
+        auto bBuilding = makeBase(tdBuilding);
+
+        auto checkHierarchy = [](FakeTypeDescriptor& selfTd, BaseClassDescriptor** bases, std::uint32_t count, std::uint32_t colOffset = 0) {
+            ClassHierarchyDescriptor chd{};
+            chd.numBaseClasses = count;
+            chd.pBaseClassArray = bases;
+            CompleteObjectLocator col{};
+            col.signature = 0;
+            col.offset = colOffset;
+            col.pTypeDescriptor = reinterpret_cast<TypeDescriptor*>(&selfTd);
+            col.pClassDescriptor = &chd;
+            void* vtableMem[2] = { &col, nullptr };
+            return IsFireSupportedCraftVtableUnsafe(reinterpret_cast<std::uintptr_t>(&vtableMem[1]), 0);
+        };
+
+        BaseClassDescriptor* walkerBases[] = { &bWalker, &bCraft, &bGameObject };
+        assert(checkHierarchy(tdWalker, walkerBases, 3));
+
+        BaseClassDescriptor* wingmanBases[] = { &bWingman, &bHoverCraft, &bCraft, &bGameObject };
+        assert(checkHierarchy(tdWingman, wingmanBases, 4));
+
+        BaseClassDescriptor* turretCraftBases[] = { &bTurretCraft, &bCraft, &bGameObject };
+        assert(checkHierarchy(tdTurretCraft, turretCraftBases, 3));
+
+        BaseClassDescriptor* personBases[] = { &bPerson, &bCraft, &bGameObject };
+        assert(checkHierarchy(tdPerson, personBases, 3));
+
+        BaseClassDescriptor* buildingBases[] = { &bBuilding, &bGameObject };
+        assert(!checkHierarchy(tdBuilding, buildingBases, 2));
+
+        // Secondary vtable or displaced/virtual Craft base must fail closed.
+        assert(!checkHierarchy(tdWalker, walkerBases, 3, 24));
+        BaseClassDescriptor* shiftedBases[] = { &bWalker, &bCraftShifted };
+        assert(!checkHierarchy(tdWalker, shiftedBases, 2));
+        BaseClassDescriptor* virtualBases[] = { &bWalker, &bCraftVirtual };
+        assert(!checkHierarchy(tdWalker, virtualBases, 2));
+
+        // Fast-path known HoverCraft vtable and null vtable handling.
+        assert(IsFireSupportedCraftVtableUnsafe(0x12345678u, 0x12345678u));
+        assert(!IsFireSupportedCraftVtableUnsafe(0u, 0x12345678u));
+    }
+    std::cout << "PASS: 4096 channel combinations, UI/key preservation, gas smoothing, owner isolation/capacity/reset, input injection/lease, fire craft RTTI\n";
 }
