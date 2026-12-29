@@ -77,6 +77,8 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			float renderingDistance = 0.0f;
 			bool castShadows = false;
 			bool visible = true;
+			bool hasRenderQueueGroup = false;
+			uint8_t renderQueueGroup = 0;
 		};
 
 		struct Record
@@ -92,6 +94,8 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			float renderingDistance = 0.0f;
 			bool castShadows = false;
 			bool visible = true;
+			bool hasRenderQueueGroup = false;
+			uint8_t renderQueueGroup = 0;
 		};
 
 		std::map<std::string, Record> g_records;
@@ -104,6 +108,7 @@ namespace ExtraUtilities::Lua::StaticGeometry
 		using StaticGeometrySetVectorFn = void(__thiscall*)(void*, const OgreVector3Value&);
 		using StaticGeometrySetFloatFn = void(__thiscall*)(void*, float);
 		using StaticGeometrySetBoolFn = void(__thiscall*)(void*, bool);
+		using StaticGeometrySetUint8Fn = void(__thiscall*)(void*, uint8_t);
 		using StaticGeometryAddEntityFn = void(__thiscall*)(
 			void*, void*, const OgreVector3Value&, const OgreQuaternionValue&, const OgreVector3Value&);
 		using StaticGeometryBuildFn = void(__thiscall*)(void*);
@@ -178,6 +183,13 @@ namespace ExtraUtilities::Lua::StaticGeometry
 		{
 			static auto fn = ResolveOgreProc<StaticGeometrySetBoolFn>(
 				"?setVisible@StaticGeometry@Ogre@@UAEX_N@Z");
+			return fn;
+		}
+
+		StaticGeometrySetUint8Fn ResolveSetRenderQueueGroup()
+		{
+			static auto fn = ResolveOgreProc<StaticGeometrySetUint8Fn>(
+				"?setRenderQueueGroup@StaticGeometry@Ogre@@UAEXE@Z");
 			return fn;
 		}
 
@@ -380,6 +392,29 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			options.castShadows = ReadBoolField(L, tableIndex, "castShadows", false);
 			options.visible = ReadBoolField(L, tableIndex, "visible", true);
 
+			lua_getfield(L, tableIndex, "renderQueueGroup");
+			if (!lua_isnil(L, -1))
+			{
+				if (!lua_isnumber(L, -1))
+				{
+					lua_pop(L, 1);
+					luaL_argerror(L, tableIndex, "renderQueueGroup must be an integer in 0..105");
+				}
+				const double rawQueue = lua_tonumber(L, -1);
+				lua_pop(L, 1);
+				if (!std::isfinite(rawQueue) || std::floor(rawQueue) != rawQueue ||
+					rawQueue < 0.0 || rawQueue > 105.0)
+				{
+					luaL_argerror(L, tableIndex, "renderQueueGroup must be an integer in 0..105");
+				}
+				options.hasRenderQueueGroup = true;
+				options.renderQueueGroup = static_cast<uint8_t>(rawQueue);
+			}
+			else
+			{
+				lua_pop(L, 1);
+			}
+
 			if (!IsFiniteScalar(options.regionDimensions.x) ||
 				!IsFiniteScalar(options.regionDimensions.y) ||
 				!IsFiniteScalar(options.regionDimensions.z) ||
@@ -453,6 +488,11 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			lua_setfield(L, -2, "castShadows");
 			lua_pushboolean(L, record.visible ? 1 : 0);
 			lua_setfield(L, -2, "visible");
+			if (record.hasRenderQueueGroup)
+			{
+				lua_pushinteger(L, static_cast<lua_Integer>(record.renderQueueGroup));
+				lua_setfield(L, -2, "renderQueueGroup");
+			}
 		}
 
 		size_t CountRegions(const std::vector<Instance>& instances, const Options& options)
@@ -601,6 +641,15 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			setRenderingDistance(geometry, renderOptions.renderingDistance);
 			setCastShadows(geometry, renderOptions.castShadows);
 			setVisible(geometry, renderOptions.visible);
+			if (renderOptions.hasRenderQueueGroup)
+			{
+				const auto setRenderQueueGroup = ResolveSetRenderQueueGroup();
+				if (setRenderQueueGroup == nullptr)
+				{
+					throw std::runtime_error("Ogre StaticGeometry::setRenderQueueGroup export is unavailable");
+				}
+				setRenderQueueGroup(geometry, renderOptions.renderQueueGroup);
+			}
 
 			entity = createEntity(sceneManager, mesh);
 			if (!material.empty())
@@ -635,6 +684,8 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			record.renderingDistance = options.renderingDistance;
 			record.castShadows = options.castShadows;
 			record.visible = options.visible;
+			record.hasRenderQueueGroup = options.hasRenderQueueGroup;
+			record.renderQueueGroup = options.renderQueueGroup;
 
 			const auto inserted = g_records.emplace(name, std::move(record));
 			// The render origin is logged because a zero or stale one is the
@@ -642,12 +693,13 @@ namespace ExtraUtilities::Lua::StaticGeometry
 			// perfectly and sits outside the render world.
 			Logging::LogMessage(
 				"[EXU::StaticGeometry] built name=%s mesh=%s material=%s instances=%u regions=%u "
-				"buildMs=%llu renderOrigin=(%.2f,%.2f,%.2f) firstRenderPos=(%.2f,%.2f,%.2f)",
+				"queue=%d buildMs=%llu renderOrigin=(%.2f,%.2f,%.2f) firstRenderPos=(%.2f,%.2f,%.2f)",
 				name.c_str(),
 				mesh.c_str(),
 				material.empty() ? "<mesh-default>" : material.c_str(),
 				static_cast<unsigned int>(instances.size()),
 				static_cast<unsigned int>(inserted.first->second.regionCount),
+				options.hasRenderQueueGroup ? static_cast<int>(options.renderQueueGroup) : -1,
 				static_cast<unsigned long long>(buildMilliseconds),
 				static_cast<double>(renderOrigin.x),
 				static_cast<double>(renderOrigin.y),
