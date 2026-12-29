@@ -41,6 +41,7 @@
     <ClCompile Include="src\Game\ConsoleRegistry.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Game\ProjectionBindings.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Game\TerrainPlacement.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Game\ObjectBounds.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Game\WeaponBarrels.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Game\WeaponControl.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\Ogre\OgreCameraRuntime.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -403,6 +404,8 @@
     <ClInclude Include="src\Game\ProjectionBindings.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\SteamIdentity.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Game\TerrainPlacement.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Game\ObjectBounds.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Game\ObjectBoundsCore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Ogre\CameraProjection.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Ogre\OgreCameraRuntime.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\Util\FeatureQualification.h"><Filter>Header Files</Filter></ClInclude>

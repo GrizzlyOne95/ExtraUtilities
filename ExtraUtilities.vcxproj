@@ -171,6 +171,7 @@
     <ClCompile Include="src\Game\ConstructionHologram.cpp" />
     <ClCompile Include="src\Ogre\OgrePreviewModel.cpp" />
     <ClCompile Include="src\Game\TerrainPlacement.cpp" />
+    <ClCompile Include="src\Game\ObjectBounds.cpp" />
     <ClCompile Include="src\Game\ConsoleRegistry.cpp" />
     <ClCompile Include="src\Game\ProjectionBindings.cpp" />
     <ClCompile Include="src\Ogre\OgreCameraRuntime.cpp" />
@@ -365,6 +366,8 @@
     <ClInclude Include="src\Game\ProjectionBindings.h" />
     <ClInclude Include="src\Game\SteamIdentity.h" />
     <ClInclude Include="src\Game\TerrainPlacement.h" />
+    <ClInclude Include="src\Game\ObjectBounds.h" />
+    <ClInclude Include="src\Game\ObjectBoundsCore.h" />
     <ClInclude Include="src\Ogre\CameraProjection.h" />
     <ClInclude Include="src\Ogre\OgreCameraRuntime.h" />
     <ClInclude Include="src\Util\FeatureQualification.h" />
