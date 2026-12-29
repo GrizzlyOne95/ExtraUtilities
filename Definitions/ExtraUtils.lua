@@ -2788,7 +2788,8 @@ function exu.SetEntityMaterial(h, materialName, resourceGroup) end
 --- template and a bulk list of transforms. Each instance accepts `position`
 --- (`{x,y,z}`), `yaw` in radians or `orientation` (`{w,x,y,z}`), and `scale`
 --- as either one number or `{x,y,z}`. Options accept `regionDimensions`,
---- `origin`, `renderingDistance`, `castShadows`, and `visible`.
+--- `origin`, `renderingDistance`, `castShadows`, `visible`, and
+--- `renderQueueGroup` (optional integer 0..105, Ogre render queue group ID).
 --- Positions and `origin` are ordinary simulation coordinates, the same ones
 --- `GetPosition` returns; EXU converts them into Redux's render space.
 --- Reusing an EXU-owned name replaces its previous geometry. On success the
