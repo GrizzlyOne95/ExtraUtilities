@@ -312,6 +312,7 @@
     <ClInclude Include="src\Patches\EngineFlameColor.h" />
     <ClInclude Include="src\Game\Environment.h" />
     <ClInclude Include="src\Ogre\OgreParticleAbi.h" />
+    <ClInclude Include="src\Ogre\OgreParticleVtable.h" />
     <ClInclude Include="src\Ogre\OgreSceneRuntime.h" />
     <ClInclude Include="src\Game\EnvironmentLog.h" />
     <ClInclude Include="src\Game\EnvironmentInternal.h" />

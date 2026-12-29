@@ -137,6 +137,8 @@ namespace ExtraUtilities::Lua::Environment
 		EmitterSetEmissionRateFn ResolveEmitterSetEmissionRate();
 		EmitterGetEmissionRateFn ResolveEmitterGetEmissionRate();
 		EmitterSetDirectionFn ResolveEmitterSetDirection();
+		const void* const* ResolveParticleEmitterVtable();
+		bool ResolveEmitterSetDirectionVtableSlot(std::size_t& outSlot);
 		EmitterSetPositionFn ResolveEmitterSetPosition();
 		EmitterSetVelocityRangeFn ResolveEmitterSetVelocityRange();
 		EmitterSetAngleFn ResolveEmitterSetAngle();
