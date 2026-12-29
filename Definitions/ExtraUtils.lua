@@ -35,6 +35,10 @@ error("This is a definition file, use require(\"exu\")")
 --- @field Const_x number Normalized coordinates
 --- @field Const_y number Normalized coordinates (Const_x negated)
 
+--- @class ObjectBounds
+--- @field min Vector Minimum world-space corner of the world-aligned AABB (metres).
+--- @field max Vector Maximum world-space corner of the world-aligned AABB (metres).
+
 --- @class Color
 --- @field r number
 --- @field g number
@@ -7668,6 +7672,56 @@ function exu.AllBuildings() end
 --- @return Vector? adjustedPosition
 --- @return string reason 'buildable', 'blocked', 'outside-map', 'power-required', 'invalid-odf', 'unsupported-class', 'unavailable'.
 function exu.IsTerrainBuildable(team, odf, proposedPosition, facingDirection) end
+
+--- Returns the live object's world-aligned axis-aligned bounding box (AABB) in
+--- metres as `{ min = Vector, max = Vector }`.
+--- Works on buildings, craft, people, and scenery objects, and updates as the
+--- object moves or rotates.
+--- Returns nil for nil/invalid/dead handles, objects with no geometry bounds
+--- yet, or on an unsupported build.
+--- ```lua
+--- local bounds = exu.GetObjectBounds(h)
+--- if bounds then
+---     local size = bounds.max - bounds.min
+--- end
+--- ```
+--- @nodiscard
+--- @param h Handle?
+--- @return ObjectBounds?
+function exu.GetObjectBounds(h) end
+
+--- Returns the live object's bounding-sphere radius in metres.
+--- Works on buildings, craft, people, and scenery objects.
+--- Returns nil for nil/invalid/dead handles, objects with no geometry bounds
+--- yet, or on an unsupported build.
+--- ```lua
+--- local radius = exu.GetObjectRadius(h)
+--- ```
+--- @nodiscard
+--- @param h Handle?
+--- @return number?
+function exu.GetObjectRadius(h) end
+
+--- Tests whether a world-space sphere `(position, radius)` is clear of all
+--- live objects, testing against each object's oriented bounding box (OBB)
+--- rather than only object centres.
+--- Accepts `position` as a Vector/table (`exu.IsAreaClear(pos, radius, ignore)`)
+--- or as three numbers (`exu.IsAreaClear(x, y, z, radius, ignore)`).
+--- `ignoreHandle` may be omitted, a single handle, or a table of handles to skip.
+--- Returns nil on an unsupported build.
+--- ```lua
+--- if exu.IsAreaClear(pos, 12.0, { builder, target }) then
+---     -- space is clear
+--- end
+--- ```
+--- @nodiscard
+--- @param position Vector|table|number World position (Vector/table) or X coordinate.
+--- @param radius number Sphere radius in metres (>= 0), or Y coordinate when passing `x, y, z`.
+--- @param ignoreHandle? Handle|Handle[]|number Optional handle(s) to ignore, or Z coordinate when passing `x, y, z`.
+--- @param radiusIfSingles? number Sphere radius in metres when passing `x, y, z`.
+--- @param ignoreIfSingles? Handle|Handle[] Optional handle(s) to ignore when passing `x, y, z`.
+--- @return boolean? clear
+function exu.IsAreaClear(position, radius, ignoreHandle, radiusIfSingles, ignoreIfSingles) end
 
 --- Reads the live network player's Steam identity as a decimal string, preserving all 64 bits.
 --- Uses a network ID from AddPlayer/Receive/GetMyNetID, not a team or object handle.

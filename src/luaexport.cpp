@@ -29,6 +29,7 @@
 #include "Game/ProducerScrap.h"
 #include "Game/ConstructionHologram.h"
 #include "Game/TerrainPlacement.h"
+#include "Game/ObjectBounds.h"
 #include "Game/ConsoleRegistry.h"
 #include "Game/Culling.h"
 #include "Game/DamageResistance.h"
@@ -1450,6 +1451,9 @@ namespace ExtraUtilities::Lua
             { "SetCommandPriority", &ProducerScrap::SetCommandPriority },
             { "AllBuildings", &ProducerScrap::AllBuildings },
             { "IsTerrainBuildable", &TerrainPlacementBindings::IsTerrainBuildable },
+            { "GetObjectBounds", &ObjectBounds::GetObjectBounds },
+            { "GetObjectRadius", &ObjectBounds::GetObjectRadius },
+            { "IsAreaClear", &ObjectBounds::IsAreaClear },
             { "RegisterConsoleCommand", &ConsoleRegistry::RegisterCommand },
             { "RegisterConsoleVariable", &ConsoleRegistry::RegisterVariable },
             { "UnregisterConsoleItem", &ConsoleRegistry::Unregister },
