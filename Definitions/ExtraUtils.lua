@@ -4270,7 +4270,7 @@ function exu.GetPlayerControlState() end
 ---@field throttle? number -1..1
 ---@field turbo? boolean
 ---@field jump? boolean
----@field fire? boolean  selected weapon; hovercraft and subclasses (e.g. wingman)
+---@field fire? boolean  selected weapon; Craft subclasses with a weapon carrier (hovercraft, walkers, turret craft, pilots)
 ---@field timeout? number seconds 0.01..5, default 0.5
 
 --- Drive the LOCAL player's current vehicle as if by input, for a short lease.
@@ -4279,8 +4279,10 @@ function exu.GetPlayerControlState() end
 --- driven controls once. In a network session it drives only the local player
 --- on each peer that calls it (untested in multiplayer). Returns false plus a reason
 --- (unsupported-build, qualification-failed,
---- fire-qualification-failed, clock-unavailable, invalid-command). Bad fields
---- raise a Lua error. Verified on a wingman-class tank; pilot-on-foot is untested.
+--- fire-qualification-failed, fire-unsupported-craft, clock-unavailable,
+--- invalid-command). Bad fields raise a Lua error. Verified on wingman-class
+--- hovercraft; walkers and other Craft subclasses use the same GameObject+0x1A0
+--- weapon carrier path.
 --- Multiplayer: local
 --- ```lua
 --- local accepted, reason = exu.SetPlayerInputs({ throttle = 1, steer = 0.25, timeout = 0.5 })
