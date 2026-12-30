@@ -29,6 +29,7 @@
 #include <limits>
 
 #include "About.h"
+#include "Patches/StatusHud.h"
 #include "Ogre/OgreCameraRuntime.h"
 #include "Game/TerrainPlacement.h"
 #include "Game/Steam.h"
@@ -198,6 +199,7 @@ namespace ExtraUtilities::Lua
 		PlayOption::RestoreScriptChanges();
 		ExtraUtilities::NativeHud::ResetMissionState();
 		ControlPanel::ResetMissionState();
+		Lua::Patches::ResetStockHudVisibility();
 		Renderer::ResetMissionState();
 		GameObject::ResetUnitTints();
 		OgreSurfaceParameters::Clear();

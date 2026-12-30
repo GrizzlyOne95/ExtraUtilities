@@ -72,6 +72,7 @@ namespace ExtraUtilities::Lua::Overlay
 		extern bool overlaySuppressionActive;
 		extern volatile long overlayMissionSimulationState;
 		void EnsureOverlayRuntimeFont();
+		bool TryLoadCustomOverlayFont(const std::string& fontName);
 		const char* GetOverlayRuntimeFontName() noexcept;
 		bool RegisterOverlayFontDirectory(const char* directory, unsigned int& outParsedScripts);
 		void ClearRegisteredOverlayFontDirectories() noexcept;

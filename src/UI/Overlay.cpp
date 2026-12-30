@@ -1041,7 +1041,8 @@ namespace ExtraUtilities::Lua::Overlay
 				return 1;
 			}
 		}
-		else if (!Native::TryHasFontResource(fontName.c_str(), nullptr))
+		else if (!Native::TryHasFontResource(fontName.c_str(), nullptr)
+			&& !TryLoadCustomOverlayFont(fontName))
 		{
 			Logging::LogMessage("[EXU::Overlay] SetOverlayTextFont skipped name=%s font=%s reason=unknown-font", name.c_str(), fontName.c_str());
 			lua_pushboolean(L, 0);

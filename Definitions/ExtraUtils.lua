@@ -2474,8 +2474,9 @@ function exu.SetOverlayCaption(name, text) end
 --- compatibility). EXU builds it on first use from `CRBZoneOverlay.fontdef` or `BZONE.ttf`, found first in
 --- directories registered with `exu.AddOverlayFontDirectory`, then in an `OverlayFont` folder next to EXU,
 --- the game root, `addon`, `mods`, `packaged_mods` or the Steam Workshop content folder; with none of those
---- it is built from the stock `bzfont.dds`. Any other name must already be a loaded Ogre font, for example
---- one defined by a `.fontdef` in a registered directory.
+--- it is built from the stock `bzfont.dds`. Any other name is bound when Ogre already knows it, or
+--- discovered on demand from `.fontdef` files in registered directories, `addon`, `mods`, `packaged_mods`,
+--- or the Steam Workshop content folder.
 --- Multiplayer: local
 --- ```lua
 --- local ok = exu.SetOverlayTextFont("myText", "my_font")
@@ -5010,6 +5011,31 @@ function exu.GetStockStatusHudVisible(part) end
 --- @param visible boolean
 --- @return boolean applied
 function exu.SetStockStatusHudVisible(part, visible) end
+
+--- Returns whether the stock BZR HUD is currently visible (i.e. not hidden via `exu.SetStockHudVisible`,
+--- OpenShim's `Ctrl+=` toggle, Photo Mode, or the stock HUD option).
+--- Returns `true` when OpenShim is absent or predates the stock-HUD visibility bridge.
+--- Multiplayer: local
+--- ```lua
+--- local visible = exu.GetStockHudVisible()
+--- ```
+--- @nodiscard
+--- @return boolean visible
+function exu.GetStockHudVisible() end
+
+--- Shows or hides the entire stock BZR HUD (unit command menus, 3D cockpit radar, stock reticle,
+--- scrap/pilot readouts, hull/ammo/weapons, target camera, sniper scope, and OpenShim HUD painters)
+--- while leaving custom Ogre 2D overlays intact.
+--- Requires OpenShim with the `OpenShimSetStockHudVisible` bridge; returns `false` when OpenShim is
+--- absent, older, or on an unsupported build.
+--- Mission scoped: automatically restored to visible when the mission ends or Lua state closes.
+--- Multiplayer: local
+--- ```lua
+--- local applied = exu.SetStockHudVisible(false)
+--- ```
+--- @param visible boolean
+--- @return boolean applied
+function exu.SetStockHudVisible(visible) end
 
 --- Gets whether or not the global turbo mode patch is enabled (default false).
 --- ```lua

@@ -1241,6 +1241,8 @@ namespace ExtraUtilities::Lua
 			{ "SetHeatFlashEnabled", &Patches::SetHeatFlashEnabled },
 			{ "GetStockStatusHudVisible", &Patches::GetStockStatusHudVisible },
 			{ "SetStockStatusHudVisible", &Patches::SetStockStatusHudVisible },
+			{ "GetStockHudVisible", &Patches::GetStockHudVisible },
+			{ "SetStockHudVisible", &Patches::SetStockHudVisible },
 			{ "GetInfiniteAmmo", &Patches::GetInfiniteAmmo },
 			{ "SetInfiniteAmmo", &Patches::SetInfiniteAmmo },
 			{ "GetInfiniteScrap", &Patches::GetInfiniteScrap },

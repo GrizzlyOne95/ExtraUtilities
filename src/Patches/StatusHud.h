@@ -31,4 +31,7 @@ namespace ExtraUtilities::Lua::Patches
 {
 	int GetStockStatusHudVisible(lua_State* L);
 	int SetStockStatusHudVisible(lua_State* L);
+	int GetStockHudVisible(lua_State* L);
+	int SetStockHudVisible(lua_State* L);
+	void ResetStockHudVisibility() noexcept;
 }

@@ -20,6 +20,7 @@
 
 #include "InlinePatch.h"
 #include "Util/EngineAddresses.generated.h"
+#include "OpenShimBridge.h"
 #include "UI/HudOwnership.h"
 
 #include <array>
@@ -176,5 +177,71 @@ namespace ExtraUtilities::Lua::Patches
 		if (!matches && !visible && HudOwnership::HasProtocol()) HudOwnership::Update(group.area,false);
 		lua_pushboolean(L, matches);
 		return 1;
+	}
+
+	namespace
+	{
+		using OpenShimSetStockHudVisibleFn = BOOL(WINAPI*)(BOOL);
+		using OpenShimGetStockHudVisibleFn = BOOL(WINAPI*)(void);
+
+		bool g_stockHudSuppressedByScript = false;
+
+		OpenShimSetStockHudVisibleFn ResolveSetStockHudVisibleBridge()
+		{
+			static constinit OpenShimBridge::CachedExport<OpenShimSetStockHudVisibleFn> bridge{
+				"OpenShimSetStockHudVisible",
+				"[EXU::StatusHud] OpenShim stock HUD visibility bridge unavailable" };
+			return bridge.Get();
+		}
+
+		OpenShimGetStockHudVisibleFn ResolveGetStockHudVisibleBridge()
+		{
+			static constinit OpenShimBridge::CachedExport<OpenShimGetStockHudVisibleFn> bridge{
+				"OpenShimGetStockHudVisible" };
+			return bridge.Get();
+		}
+	}
+
+	int GetStockHudVisible(lua_State* L)
+	{
+		if (OpenShimGetStockHudVisibleFn fn = ResolveGetStockHudVisibleBridge())
+		{
+			lua_pushboolean(L, fn() != FALSE ? 1 : 0);
+			return 1;
+		}
+		lua_pushboolean(L, 1);
+		return 1;
+	}
+
+	int SetStockHudVisible(lua_State* L)
+	{
+		luaL_checktype(L, 1, LUA_TBOOLEAN);
+		const bool visible = lua_toboolean(L, 1) != 0;
+		OpenShimSetStockHudVisibleFn fn = ResolveSetStockHudVisibleBridge();
+		if (fn == nullptr)
+		{
+			lua_pushboolean(L, 0);
+			return 1;
+		}
+		const bool applied = fn(visible ? TRUE : FALSE) != FALSE;
+		if (applied)
+		{
+			g_stockHudSuppressedByScript = !visible;
+		}
+		lua_pushboolean(L, applied ? 1 : 0);
+		return 1;
+	}
+
+	void ResetStockHudVisibility() noexcept
+	{
+		if (!g_stockHudSuppressedByScript)
+		{
+			return;
+		}
+		g_stockHudSuppressedByScript = false;
+		if (OpenShimSetStockHudVisibleFn fn = ResolveSetStockHudVisibleBridge())
+		{
+			fn(TRUE);
+		}
 	}
 }
