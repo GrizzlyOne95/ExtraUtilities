@@ -17,6 +17,7 @@
 */
 
 #include "OverlayInternal.h"
+#include "OverlayFontDefDiscovery.h"
 
 #include "Util/AsciiString.h"
 #include "Util/ModulePath.h"
@@ -88,6 +89,11 @@ namespace ExtraUtilities::Lua::Overlay
 		// First directory of the last resource discovery that has the default
 		// font's TrueType source; empty when none does.
 		std::filesystem::path overlayRuntimeTrueTypeDirectory;
+
+		// Custom fonts that already failed discovery/loading in this session, so
+		// repeated SetOverlayTextFont calls with a bogus name do not rescan disk.
+		std::unordered_set<std::string> failedCustomOverlayFonts;
+		unsigned int customOverlayFontCounter = 0;
 
 		std::string GetCurrentModuleDirectory()
 		{
@@ -189,6 +195,8 @@ namespace ExtraUtilities::Lua::Overlay
 			{
 				return;
 			}
+
+			AppendUniquePath(candidates, seen, root);
 
 			std::error_code error;
 			for (std::filesystem::recursive_directory_iterator it(root, std::filesystem::directory_options::skip_permission_denied, error), end;
@@ -299,6 +307,36 @@ namespace ExtraUtilities::Lua::Overlay
 			return stageDirectory.string();
 		}
 
+		std::vector<std::filesystem::path> BuildOverlayFontCandidateDirectories(
+			const std::filesystem::path& moduleDirectoryPath,
+			const std::filesystem::path& gameRootDirectoryPath,
+			size_t* outRegisteredCandidateCount = nullptr)
+		{
+			std::vector<std::filesystem::path> fontDirectories;
+			std::unordered_set<std::string> seenFontDirectories;
+
+			for (const std::filesystem::path& registered : registeredFontDirectories)
+			{
+				AppendOverlayFontCandidatesForBase(registered, fontDirectories, seenFontDirectories);
+			}
+			if (outRegisteredCandidateCount != nullptr)
+			{
+				*outRegisteredCandidateCount = fontDirectories.size();
+			}
+
+			// Legacy discovery, kept as the fallback so Campaign Reimagined's
+			// OverlayFont folder and standalone addon/<mod>/ folders resolve
+			// without requiring an explicit AddOverlayFontDirectory call.
+			AppendNearbyOverlayFontCandidates(moduleDirectoryPath, 5, fontDirectories, seenFontDirectories);
+			AppendOverlayFontCandidatesForBase(gameRootDirectoryPath, fontDirectories, seenFontDirectories);
+			AppendOverlayFontCandidatesUnder(gameRootDirectoryPath / "addon", 2, fontDirectories, seenFontDirectories);
+			AppendOverlayFontCandidatesUnder(gameRootDirectoryPath / "mods", 2, fontDirectories, seenFontDirectories);
+			AppendOverlayFontCandidatesUnder(gameRootDirectoryPath / "packaged_mods", 2, fontDirectories, seenFontDirectories);
+			AppendOverlayFontCandidatesUnder(GetWorkshopContentDirectory(gameRootDirectoryPath), 3, fontDirectories, seenFontDirectories);
+
+			return fontDirectories;
+		}
+
 		void EnsureOverlayRuntimeResources()
 		{
 			if (overlayRuntimeResourcesReady || overlayRuntimeResourcesAttempted)
@@ -325,24 +363,12 @@ namespace ExtraUtilities::Lua::Overlay
 
 			const std::filesystem::path moduleDirectoryPath(moduleDirectory);
 			const std::filesystem::path gameRootDirectoryPath(gameRootDirectory);
-			std::vector<std::filesystem::path> fontDirectories;
-			std::unordered_set<std::string> seenFontDirectories;
+			size_t registeredCandidateCount = 0;
+			const std::vector<std::filesystem::path> fontDirectories = BuildOverlayFontCandidateDirectories(
+				moduleDirectoryPath,
+				gameRootDirectoryPath,
+				&registeredCandidateCount);
 			std::vector<std::string> addedFontDirectories;
-
-			for (const std::filesystem::path& registered : registeredFontDirectories)
-			{
-				AppendOverlayFontCandidatesForBase(registered, fontDirectories, seenFontDirectories);
-			}
-			const size_t registeredCandidateCount = fontDirectories.size();
-
-			// Legacy discovery, kept as the fallback so Campaign Reimagined's
-			// OverlayFont folder keeps resolving without any script change.
-			AppendNearbyOverlayFontCandidates(moduleDirectoryPath, 5, fontDirectories, seenFontDirectories);
-			AppendOverlayFontCandidatesForBase(gameRootDirectoryPath, fontDirectories, seenFontDirectories);
-			AppendOverlayFontCandidatesUnder(gameRootDirectoryPath / "addon", 2, fontDirectories, seenFontDirectories);
-			AppendOverlayFontCandidatesUnder(gameRootDirectoryPath / "mods", 2, fontDirectories, seenFontDirectories);
-			AppendOverlayFontCandidatesUnder(gameRootDirectoryPath / "packaged_mods", 2, fontDirectories, seenFontDirectories);
-			AppendOverlayFontCandidatesUnder(GetWorkshopContentDirectory(gameRootDirectoryPath), 3, fontDirectories, seenFontDirectories);
 
 			bool addedAnyFontLocation = false;
 			bool scriptFromRegisteredDirectory = false;
@@ -457,6 +483,7 @@ namespace ExtraUtilities::Lua::Overlay
 			{
 				registeredFontDirectories.push_back(path);
 			}
+			failedCustomOverlayFonts.clear();
 
 			// The default font has not been built yet this session: rerun
 			// discovery on next use so this directory is searched first.
@@ -517,6 +544,11 @@ namespace ExtraUtilities::Lua::Overlay
 			registeredFontDirectories.clear();
 		}
 
+		void ResetCustomOverlayFontCache() noexcept
+		{
+			failedCustomOverlayFonts.clear();
+		}
+
 		bool overlayRuntimeResourcesReady = false;
 		bool overlayRuntimeResourcesAttempted = false;
 		bool overlayRuntimeFontReady = false;
@@ -561,6 +593,49 @@ namespace ExtraUtilities::Lua::Overlay
 			}
 		}
 
+		bool StageFontScriptIntoDirectory(
+			const std::filesystem::path& stageDirectory,
+			const std::string& scriptFileName,
+			const std::string& scriptText,
+			const std::vector<std::filesystem::path>& assetDirectories)
+		{
+			std::error_code error;
+			std::filesystem::create_directories(stageDirectory, error);
+			if (error)
+			{
+				return false;
+			}
+
+			std::ofstream staged(stageDirectory / scriptFileName, std::ios::binary | std::ios::trunc);
+			staged << scriptText;
+			staged.close();
+			if (!staged)
+			{
+				return false;
+			}
+
+			// Every "source <file>" line names an asset the font loads.
+			for (const std::string& sourceName : FontDefDiscovery::ExtractFontDefSources(scriptText))
+			{
+				const std::filesystem::path sourceFile = std::filesystem::path(sourceName).filename();
+				if (sourceFile.empty())
+				{
+					continue;
+				}
+				for (const std::filesystem::path& directory : assetDirectories)
+				{
+					std::error_code copyError;
+					if (!directory.empty()
+						&& std::filesystem::copy_file(directory / sourceFile, stageDirectory / sourceFile,
+							std::filesystem::copy_options::overwrite_existing, copyError))
+					{
+						break;
+					}
+				}
+			}
+			return true;
+		}
+
 		// initialiseResourceGroup parses EVERY script in the group's locations.
 		// The font script usually sits in an addon root that also holds mission
 		// programs/materials Ogre already defined, so parsing the group fails with
@@ -588,51 +663,45 @@ namespace ExtraUtilities::Lua::Overlay
 				return std::string();
 			}
 
-			// Drop leftovers from an older font so only the current one is staged.
+			// Drop file leftovers from an older default font, leaving nested
+			// subdirectories (sheet/ and custom/) intact.
 			for (std::filesystem::directory_iterator it(stageDirectory, error), end; !error && it != end; it.increment(error))
 			{
+				std::error_code entryError;
+				if (it->is_directory(entryError))
+				{
+					continue;
+				}
 				std::error_code removeError;
 				std::filesystem::remove(it->path(), removeError);
 			}
-			error.clear();
 
-			std::ofstream staged(stageDirectory / kOverlayRuntimeFontScript, std::ios::binary | std::ios::trunc);
-			staged << scriptText;
-			staged.close();
-			if (!staged)
+			if (!StageFontScriptIntoDirectory(stageDirectory, kOverlayRuntimeFontScript, scriptText, assetDirectories))
 			{
 				return std::string();
 			}
+			return stageDirectory.string();
+		}
 
-			// Every "source <file>" line names an asset the font loads.
-			std::istringstream script(scriptText);
-			std::string line;
-			while (std::getline(script, line))
+		std::string StageCustomOverlayFontScript(
+			unsigned int customIndex,
+			const std::string& scriptFileName,
+			const std::string& scriptText,
+			const std::vector<std::filesystem::path>& assetDirectories)
+		{
+			std::error_code error;
+			const std::filesystem::path stageRoot =
+				std::filesystem::temp_directory_path(error) / "EXUOverlayFontRuntime";
+			if (error)
 			{
-				const size_t begin = line.find_first_not_of(" \t");
-				if (begin == std::string::npos || line.compare(begin, 6, "source") != 0
-					|| line.size() <= begin + 6 || (line[begin + 6] != ' ' && line[begin + 6] != '\t'))
-				{
-					continue;
-				}
-				const size_t nameBegin = line.find_first_not_of(" \t", begin + 6);
-				const size_t nameEnd = line.find_last_not_of(" \t\r\n");
-				if (nameBegin == std::string::npos || nameEnd < nameBegin)
-				{
-					continue;
-				}
-				const std::string sourceName = line.substr(nameBegin, nameEnd - nameBegin + 1);
-				const std::filesystem::path sourceFile = std::filesystem::path(sourceName).filename();
-				for (const std::filesystem::path& directory : assetDirectories)
-				{
-					std::error_code copyError;
-					if (!directory.empty()
-						&& std::filesystem::copy_file(directory / sourceFile, stageDirectory / sourceFile,
-							std::filesystem::copy_options::overwrite_existing, copyError))
-					{
-						break;
-					}
-				}
+				return std::string();
+			}
+			RemoveDeadOverlayFontStages(stageRoot);
+			const std::filesystem::path stageDirectory =
+				stageRoot / std::to_string(GetCurrentProcessId()) / "custom" / std::to_string(customIndex);
+			if (!StageFontScriptIntoDirectory(stageDirectory, scriptFileName, scriptText, assetDirectories))
+			{
+				return std::string();
 			}
 			return stageDirectory.string();
 		}
@@ -764,6 +833,78 @@ namespace ExtraUtilities::Lua::Overlay
 				kOverlayRuntimeFontName,
 				kOverlayRuntimeFontResourceGroup,
 				sheetDirectory.string().c_str());
+		}
+
+		bool EnsureCustomOverlayFont(const std::string& fontName)
+		{
+			if (fontName.empty() || failedCustomOverlayFonts.find(fontName) != failedCustomOverlayFonts.end())
+			{
+				return false;
+			}
+
+			EnsureOverlaySupport();
+
+			const std::string moduleDirectory = GetCurrentModuleDirectory();
+			const std::string gameRootDirectory = ModulePath::GetGameRootDirectory();
+			if (gameRootDirectory.empty())
+			{
+				failedCustomOverlayFonts.insert(fontName);
+				return false;
+			}
+
+			const std::filesystem::path moduleDirectoryPath(moduleDirectory);
+			const std::filesystem::path gameRootDirectoryPath(gameRootDirectory);
+			const std::vector<std::filesystem::path> candidateDirectories = BuildOverlayFontCandidateDirectories(
+				moduleDirectoryPath,
+				gameRootDirectoryPath);
+
+			const FontDefDiscovery::DiscoveredFontDef discovered =
+				FontDefDiscovery::FindFontDefInDirectories(candidateDirectories, fontName);
+			if (!discovered.found)
+			{
+				failedCustomOverlayFonts.insert(fontName);
+				return false;
+			}
+
+			const unsigned int customIndex = ++customOverlayFontCounter;
+			const std::string customGroup = "EXUOverlayFontCustom_" + std::to_string(customIndex);
+			const std::string stagedScriptName = "custom_" + std::to_string(customIndex) + ".fontdef";
+			const std::filesystem::path scriptDir = discovered.scriptPath.parent_path();
+			const std::filesystem::path stockTextureDir =
+				gameRootDirectoryPath / "BZ_ASSETS" / "pc" / "textures" / "MISC_DDS";
+
+			const std::vector<std::filesystem::path> assetDirectories = {
+				scriptDir,
+				scriptDir.parent_path(),
+				moduleDirectoryPath,
+				stockTextureDir
+			};
+
+			const std::string stage = StageCustomOverlayFontScript(
+				customIndex,
+				stagedScriptName,
+				discovered.blockText,
+				assetDirectories);
+			if (stage.empty()
+				|| !Native::TryAddResourceLocation(stage.c_str(), customGroup.c_str())
+				|| !Native::TryParseFontScript(stagedScriptName.c_str(), customGroup.c_str())
+				|| !Native::TryHasFontResource(fontName.c_str(), customGroup.c_str()))
+			{
+				Logging::LogMessage(
+					"[EXU::Overlay] custom overlay font failed name=%s group=%s from=%s",
+					fontName.c_str(),
+					customGroup.c_str(),
+					discovered.scriptPath.string().c_str());
+				failedCustomOverlayFonts.insert(fontName);
+				return false;
+			}
+
+			Logging::LogMessage(
+				"[EXU::Overlay] custom overlay font ready name=%s group=%s from=%s",
+				fontName.c_str(),
+				customGroup.c_str(),
+				discovered.scriptPath.string().c_str());
+			return true;
 		}
 	}
 }
